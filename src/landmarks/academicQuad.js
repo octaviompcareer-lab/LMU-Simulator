@@ -87,7 +87,7 @@ export function vonDerAhe({ building, material }) {
   // brown brick panels above a band, a glazed ground floor below, a white cornice. North, on Palm Walk: the newer
   // addition, white stucco with a recessed glass ground floor under a deep white canopy on slim columns, a ribbon of
   // glass above, tall tan-brick stair towers banded in white, and the entrance with its steps, ramp and name.
-  const out = offset(ring, 0.18), top = building.h, grp = new THREE.Group(), brick = '#9a7457';
+  const out = offset(ring, 0.18), top = building.h, grp = new THREE.Group(), brick = '#9a7457'; let lobbyName = null;
   for (let i = 0; i < out.length; i++) { const a = out[i], b = out[(i + 1) % out.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (L < 5) continue;
     const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = uz, nz = -ux;
@@ -101,7 +101,15 @@ export function vonDerAhe({ building, material }) {
     } else {                                            // the original block
       const n = Math.max(1, Math.round(L / 6.5)), s = L / n;
       for (let j = 0; j <= n; j++) at(j * s, 0.55, 0.5, 0, top + 0.1, C.white);
-      for (let j = 0; j < n; j++) { const t = (j + 0.5) * s; at(t, s - 0.6, 0.3, 4.2, top - 0.7, '#a98263'); at(t, s - 0.6, 0.3, 0.3, 3.6, '#2f3d45'); }
+      const east = nx > 0.7 && L > 30;                  // the mall front: the main entrance in the fourth bay, a blank white bay south of it
+      for (let j = 0; j < n; j++) { const t = (j + 0.5) * s; at(t, s - 0.6, 0.3, 4.2, top - 0.7, '#a98263');
+        if (east && j == 3) { at(t, s - 0.6, 0.3, 0.3, 3.6, '#e9e5dd', -1.6); at(t, s - 1.2, 0.3, 1.1, 3.0, '#262f35', -1.5);   // recessed lobby doors
+          for (let q = -2; q <= 2; q++) at(t + q * 1.1, 0.08, 0.35, 1.1, 3.0, '#aeb3b5', -1.45);
+          at(t, s - 0.6, 1.9, 3.0, 3.6, C.white, -0.8); at(t, s - 0.6, 0.12, 3.6, 4.2, C.white, 0.05);
+          at(t - s / 2 + 0.55, 0.3, 1.8, 0, 3.6, C.white, -0.8); at(t + s / 2 - 0.55, 0.3, 1.8, 0, 3.6, C.white, -0.8);   // reveals
+          lobbyName = [a[0] + ux * t + nx * 0.14, a[1] + uz * t + nz * 0.14, ang]; }
+        else if (east && j == 4) at(t, s - 0.6, 0.3, 0.3, 3.6, C.white);
+        else at(t, s - 0.6, 0.3, 0.3, 3.6, '#2f3d45'); }
       at(L / 2, L + 0.5, 0.55, 3.6, 4.2, C.white); at(L / 2, L + 0.5, 0.6, top - 0.7, top + 0.2, C.white); } }
   // brick stair towers on the north side, standing proud and above the roof, banded in white
   for (const [x, z, w, d] of [[1559, -567.5, 6.5, 5], [1529.5, -575.5, 5, 6]]) {
@@ -120,7 +128,8 @@ export function vonDerAhe({ building, material }) {
     x.fillStyle = '#8f8b83'; x.font = 'bold 40px Helvetica, Arial, sans-serif'; x.textBaseline = 'middle'; if (x.letterSpacing !== undefined) x.letterSpacing = '6px';
     x.fillText('CHARLES VON DER AHE BUILDING', 30, 34); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(11, 0.7).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
-    m.position.set(1552, building.base + 3.75, -569.3); grp.add(m); }
+    m.position.set(1552, building.base + 3.75, -569.3); grp.add(m);
+    if (lobbyName) { const m2 = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.36).rotateY(Math.PI / 2), m.material); m2.position.set(lobbyName[0] + 0.02, building.base + 3.3, lobbyName[1]); grp.add(m2); } }
   return grp;
 }
 

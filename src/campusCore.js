@@ -218,7 +218,16 @@ export function buildCore(heightAt, material) {
   // ground floor, and a flight of steps up to its door
   { const x = 1579.15, y = hy(1580, -545);
     // (the piers and brick panels are drawn all round the building in academicQuad.js)
-    for (let i = 0; i < 4; i++) box(1580 + i * 0.4, -547, 0.4, 6, y - 0.4, y + 0.6 - i * 0.15, '#dcd7cc'); }
+    // a broad flight up from the mall to the lobby (Street View): a landing, seven risers, three steel handrails
+    const zc = -544.45, W = 11, R = 0.16, T = 0.42, x0 = 1579.3;
+    box(x0 + 1, zc, 2, W, y - 0.4, y + 7 * R, '#d8d3c8');
+    for (let i = 0; i < 7; i++) box(x0 + 2 + i * T + T / 2, zc, T, W, y - 0.4, y + (7 - i - 0.5) * R, '#d8d3c8');
+    for (const dz of [-W / 2 + 0.3, -1.6, W / 2 - 0.3]) { const xa = x0 + 2, xb = x0 + 2 + 7 * T;
+      add(new THREE.BoxGeometry(Math.hypot(xb - xa, 7 * R), 0.05, 0.05).rotateZ(-Math.atan2(7 * R, xb - xa)).translate((xa + xb) / 2, y + 3.5 * R + 0.9, zc + dz), '#aeb3b5');
+      box(x0 + 1, zc + dz, 2, 0.05, y + 7 * R + 0.85, y + 7 * R + 0.92, '#aeb3b5');
+      for (const x of [xa, (xa + xb) / 2, xb]) box(x, zc + dz, 0.05, 0.05, y + (7 - (x - xa) / T) * R, y + (7 - (x - xa) / T) * R + 0.92, '#aeb3b5'); }
+    // blue bins and bike rack by the door
+    for (const dz of [-3.2, 2.8]) box(1580.6, zc + dz, 0.6, 0.6, y + 7 * R, y + 7 * R + 1.0, '#2c3f73'); }
 
   // --- Doheny Hall: a cross of clay-tile hip roofs (aerial), and the low block inside Sullivan's courtyard
   { const y = hy(1820, -589) + 16.5 + 0.7, T = '#b4583a', D = '#9c4a31';
