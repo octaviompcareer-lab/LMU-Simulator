@@ -136,46 +136,70 @@ export function buildEntrance(heightAt, material, paths) {
     zebra(NODE[0] + LM[0] * 18, NODE[1] + LM[1] * 18, LM, 26);
     zebra(NODE[0] + LN[0] * 22, NODE[1] + LN[1] * 22, LN, 36);
     zebra(NODE[0] - LN[0] * 22, NODE[1] - LN[1] * 22, LN, 36);
-    // the corner where the drive begins: a fountain and the curved stone LMU sign wall facing Lincoln
-    let spot = null;
-    for (let r = 0; r < 40 && !spot; r += 1) for (let t = 0; t < Math.PI * 2 && !spot; t += 0.2) {
-      const x = 890 + Math.cos(t) * r, z = -48 + Math.sin(t) * r;
-      if (roads.every(o => nearestOn(o.pts, x, z).d > o.w / 2 + 8)) spot = [x, z];
-    }
-    if (spot) {
-      const [fx, fz] = spot, fy = hy(fx, fz), face = Math.atan2(NODE[1] - fz, NODE[0] - fx); // towards the junction
-      add(new THREE.CylinderGeometry(4.2, 4.4, 0.7, 32, 1, true).translate(fx, fy + 0.35, fz), '#d9cdb4');
-      add(new THREE.TorusGeometry(4.3, 0.22, 6, 32).rotateX(Math.PI / 2).translate(fx, fy + 0.7, fz), '#e6dcc6');
-      add(new THREE.CylinderGeometry(4.15, 4.15, 0.08, 32).translate(fx, fy + 0.5, fz), '#4f8fa6');          // water
-      add(new THREE.CylinderGeometry(0.45, 0.6, 1.6, 12).translate(fx, fy + 1.1, fz), '#d9cdb4');
-      add(new THREE.CylinderGeometry(1.8, 0.6, 0.35, 20).translate(fx, fy + 1.95, fz), '#e6dcc6');          // lower bowl
-      add(new THREE.CylinderGeometry(1.7, 1.7, 0.05, 20).translate(fx, fy + 2.1, fz), '#5b9cb3');
-      add(new THREE.CylinderGeometry(0.25, 0.35, 1.0, 10).translate(fx, fy + 2.6, fz), '#d9cdb4');
-      add(new THREE.CylinderGeometry(0.9, 0.3, 0.25, 16).translate(fx, fy + 3.2, fz), '#e6dcc6');           // upper bowl
-      const spray = new THREE.MeshBasicMaterial({ color: '#eaf6fb', transparent: true, opacity: 0.55, depthWrite: false, fog: true });
-      const jet = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.6, 10, 1, true), spray); jet.position.set(fx, fy + 4.1, fz); group.add(jet);
-      for (const r of [1.7, 0.9]) { const sheet = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.5, r > 1 ? 1.5 : 1.1, 20, 1, true), spray); sheet.position.set(fx, fy + (r > 1 ? 1.3 : 2.65), fz); group.add(sheet); }
-      // the sign: a low curved wall of stone behind the fountain (as seen from Lincoln), LMU lettering on its face
-      const R = 7, arc = 1.5;
-      for (let i = 0; i < 16; i++) {
-        const t = face + Math.PI + 0.75 + (i / 15 - 0.5) * arc, x = fx + Math.cos(t) * R, z = fz + Math.sin(t) * R, y = hy(x, z);
-        box(x, z, R * arc / 15 + 0.08, 0.8, y - 0.4, y + 2.0, '#cdb995', t + Math.PI / 2);
-        box(x, z, R * arc / 15 + 0.08, 1.0, y + 2.0, y + 2.2, '#e3d4b3', t + Math.PI / 2);
-        add(new THREE.IcosahedronGeometry(0.6, 0).scale(1.2, 0.7, 1.2).translate(x - Math.cos(t) * 1.0, y + 0.35, z - Math.sin(t) * 1.0), i % 3 ? '#5c7c3e' : '#b2327a');
+    // the two corners where the drive begins (from LMU's photos): on the bluff side (north-west of the drive) the
+    // Lincoln Fountain, a round pond ringed with grey boulders and one tall jet; on the other corner the sign, a long
+    // low curved wall of pale stone with raised dark letters LOYOLA MARYMOUNT / UNIVERSITY, red bougainvillea
+    // spilling over its top, and tall palms behind
+    const corner = (side, need, from = 6) => { // nearest clear spot off the junction on one side of the drive
+      const nx = -LM[1] * side, nz = LM[0] * side; // side +1: right of the drive going up, -1: left
+      let best = null;
+      for (let along = from; along <= 70; along += 2) for (let off = 8; off <= 60; off += 2) {
+        const x = NODE[0] + LM[0] * along + nx * off, z = NODE[1] + LM[1] * along + nz * off;
+        if (!roads.every(o => nearestOn(o.pts, x, z).d > o.w / 2 + need)) continue;
+        const d = Math.hypot(x - NODE[0], z - NODE[1]);
+        if (!best || d < best.d) best = { x, z, d };
       }
-      const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
-      g.fillStyle = '#1f2c4d'; g.textAlign = 'center'; g.font = '700 150px Georgia, serif'; g.fillText('LMU', 512, 150);
-      g.font = '600 44px Georgia, serif'; g.fillText('LOYOLA MARYMOUNT UNIVERSITY', 512, 225);
-      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-      // the sign itself: a stone slab beside the fountain, turned to the junction, lettered on both faces
-      const sa = Math.atan2(NODE[1] - fz, NODE[0] - fx) + 0.85, mx = fx + Math.cos(sa) * 8, mz = fz + Math.sin(sa) * 8;
-      const nl = Math.hypot(NODE[0] - mx, NODE[1] - mz), nx = (NODE[0] - mx) / nl, nz = (NODE[1] - mz) / nl, my = hy(mx, mz);
-      box(mx, mz, 7, 1.2, my - 0.3, my + 0.35, '#b9a680', Math.atan2(nx, -nz));
-      box(mx, mz, 6.4, 0.6, my + 0.35, my + 2.1, '#d8c7a2', Math.atan2(nx, -nz));
-      box(mx, mz, 6.6, 0.7, my + 2.1, my + 2.3, '#e8dcc0', Math.atan2(nx, -nz));
-      for (const sd of [1, -1]) {
-        const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, fog: true }));
-        sign.position.set(mx + nx * 0.32 * sd, my + 1.22, mz + nz * 0.32 * sd); sign.rotation.y = Math.atan2(nx * sd, nz * sd); group.add(sign);
+      return best;
+    };
+    const fSpot = corner(-1, 13), sSpot = corner(1, 5, 22); // the sign sits up the drive, clear of the signal poles
+    let spot = null;
+    if (fSpot) {
+      const fx = fSpot.x, fz = fSpot.z, fy = hy(fx, fz), R = 10.5; spot = [fx, fz];
+      add(new THREE.CylinderGeometry(R, R, 0.08, 40).translate(fx, fy + 0.18, fz), '#3f7f98');            // water
+      add(new THREE.CylinderGeometry(R + 0.4, R + 0.6, 0.9, 40).translate(fx, fy - 0.35, fz), '#6f6a60');   // pond bed
+      for (let i = 0; i < 70; i++) { // boulders round the rim, a few spilling inward
+        const t = i / 70 * Math.PI * 2 + (i % 3) * 0.02, rr = R + 0.3 + ((i * 37) % 10) / 10 * 1.4, x = fx + Math.cos(t) * rr, z = fz + Math.sin(t) * rr, s = 0.55 + ((i * 53) % 10) / 10 * 0.6;
+        add(new THREE.DodecahedronGeometry(s, 0).scale(1.3, 0.75, 1.1).rotateY(i).translate(x, hy(x, z) + s * 0.35, z), ['#8d8a83', '#a3a099', '#77746d', '#b3aea3'][i % 4]);
+      }
+      for (let i = 0; i < 9; i++) { const t = i / 9 * Math.PI * 2, x = fx + Math.cos(t) * 2.2, z = fz + Math.sin(t) * 2.2;
+        add(new THREE.DodecahedronGeometry(0.7, 0).scale(1.2, 0.6, 1.2).translate(x, fy + 0.1, z), '#8d8a83'); }
+      const mist = (op) => new THREE.MeshBasicMaterial({ color: '#f2f8fb', transparent: true, opacity: op, depthWrite: false, fog: true });
+      const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 1.3, 20, 14, 1, true).translate(fx, fy + 10.2, fz), mist(0.55)); group.add(jet);
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.5, 18, 10, 1, true).translate(fx, fy + 9.2, fz), mist(0.7)); group.add(core);
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.5, 12, 1, true).rotateX(Math.PI).translate(fx, fy + 19.2, fz), mist(0.3)); group.add(crown);
+      const fall = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 4.2, 14, 16, 1, true).translate(fx, fy + 7.2, fz), mist(0.16)); group.add(fall);
+      const foam = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4.4, 1.4, 20, 1, true).translate(fx, fy + 0.9, fz), mist(0.4)); group.add(foam);
+      for (let i = 0; i < 6; i++) { const t = i / 6 * Math.PI * 2, x = fx + Math.cos(t) * 3, z = fz + Math.sin(t) * 3; // ring of small jets
+        group.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.35, 3.2, 8, 1, true).translate(x, fy + 1.8, z), mist(0.5))); }
+    }
+    if (sSpot) {
+      const cx = sSpot.x, cz = sSpot.z, face = Math.atan2(NODE[1] - cz, NODE[0] - cx); // the wall faces the junction
+      // a shallow arc, its middle nearest the junction: centre of curvature further from the road
+      const Rc = 26, ox = cx - Math.cos(face) * Rc, oz = cz - Math.sin(face) * Rc, span = 22 / Rc, n = 14;
+      for (let i = 0; i < n; i++) {
+        const t = face + (i + 0.5 - n / 2) / n * span, x = ox + Math.cos(t) * Rc, z = oz + Math.sin(t) * Rc, y = hy(x, z), w = Rc * span / n + 0.06, a = t + Math.PI / 2;
+        box(x, z, w, 0.9, y - 0.5, y + 2.4, i % 2 ? '#d6ccb5' : '#d0c5ad', a);                // pale board-marked stone
+        box(x, z, w, 0.95, y + 0.05, y + 0.12, '#bfb39b', a); box(x, z, w, 0.95, y + 1.25, y + 1.3, '#c2b69e', a); // banding
+        const bx = x - Math.cos(t) * 0.7, bz = z - Math.sin(t) * 0.7;                          // planter behind the top
+        box(bx, bz, w, 1.0, y + 2.0, y + 2.55, '#c7bba3', a);
+        for (let j = 0; j < 3; j++) add(new THREE.IcosahedronGeometry(0.7, 0).scale(1.0, 0.7, 0.9).translate(bx + Math.cos(a) * (j - 1) * 0.6 + Math.cos(t) * 0.35, y + 2.85 + (j % 2) * 0.2, bz + Math.sin(a) * (j - 1) * 0.6 + Math.sin(t) * 0.35), j === 1 ? '#3f6a32' : (i + j) % 2 ? '#c8264a' : '#d83a5b');
+        add(new THREE.IcosahedronGeometry(0.45, 0).scale(1, 1.3, 0.6).translate(x + Math.cos(t) * 0.5, y + 2.2, z + Math.sin(t) * 0.5), '#c8264a'); // spill over the face
+        add(new THREE.IcosahedronGeometry(0.55, 0).scale(1.2, 0.6, 1.2).translate(x + Math.cos(t) * 1.4, y + 0.2, z + Math.sin(t) * 1.4), i % 3 ? '#6b8a45' : '#7d9a50'); // low shrubs in front
+      }
+      // the lettering: raised dark letters on the middle of the arc (drawn on a transparent plane just proud of the wall)
+      const c = document.createElement('canvas'); c.width = 2048; c.height = 360; const g = c.getContext('2d');
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      const letters = (txt, y, size, spacing) => { g.font = `700 ${size}px Georgia, 'Times New Roman', serif`; if ('letterSpacing' in g) g.letterSpacing = spacing + 'px';
+        g.fillStyle = '#9a917f'; g.fillText(txt, 1024 + 6, y + 6); g.fillStyle = '#3b3631'; g.fillText(txt, 1024, y); };
+      letters('LOYOLA MARYMOUNT', 120, 158, 4); letters('UNIVERSITY', 285, 88, 56);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      const sy = hy(cx, cz), sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.6), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, fog: true }));
+      sign.position.set(cx + Math.cos(face) * 0.48, sy + 1.05, cz + Math.sin(face) * 0.48); sign.rotation.y = Math.atan2(Math.cos(face), Math.sin(face)); group.add(sign);
+      // tall palms behind the wall
+      for (const [u, d] of [[-8, 5], [-3, 7], [2, 5.5], [7, 7.5]]) {
+        const t = face + u / Rc, x = ox + Math.cos(t) * (Rc - d), z = oz + Math.sin(t) * (Rc - d), y = hy(x, z), H = 13 + (u + 8) % 4;
+        add(new THREE.CylinderGeometry(0.22, 0.32, H, 7).translate(x, y + H / 2, z), '#8a7a63');
+        for (let j = 0; j < 11; j++) { const q = j / 11 * Math.PI * 2; add(new THREE.ConeGeometry(0.5, 4.2, 4).scale(1, 1, 0.25).translate(0, 2.1, 0).rotateX(Math.PI / 2 + 0.55).rotateY(-q + Math.PI / 2).translate(x, y + H, z), j % 2 ? '#6d8a45' : '#5d7d3c'); }
       }
     }
     // black construction fencing along the drive's west side, past the junction
