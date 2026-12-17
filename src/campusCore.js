@@ -182,12 +182,35 @@ export function buildCore(heightAt, material) {
     box(1661.5, -614.2, 17.5, 3.2, ly + 3.5, ly + 3.75, '#2f3d5c');
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.0), new THREE.MeshBasicMaterial({ map: lairTexture(), toneMapped: false, fog: true }));
     sign.position.set(1661.5, ly + 4.4, -615.55); g.add(sign); box(1661.5, -615.75, 8.4, 0.1, ly + 3.8, ly + 5.0, '#22282a');
-    for (let i = 0; i < 14; i++) { const x = L.x0 + 2 + (i % 5) * 4.8 + (Math.floor(i / 5) % 2) * 2.4, z = L.z0 + 4.5 + Math.floor(i / 5) * 4.6, y = hy(x, z) + 0.06;
-      if (x > L.x1 - 1) continue;
-      add(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 10).translate(x, y + 0.75, z), '#2d3331');
-      add(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 5).translate(x, y + 1.2, z), '#ccc');
-      add(new THREE.ConeGeometry(1.4, 0.5, 8).translate(x, y + 2.5, z), '#c8392b');
-      for (let j = 0; j < 3; j++) box(x + Math.cos(j * 2.1) * 0.9, z + Math.sin(j * 2.1) * 0.9, 0.42, 0.42, y + 0.4, y + 0.46, '#8a8f93'); }
+    // the dining patio (Street View): black metal tables with four seats, white umbrellas, square white tree planters
+    const table = (x, z, umb) => { const y = hy(x, z) + 0.06;
+      add(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 12).translate(x, y + 0.75, z), '#26292b');
+      add(new THREE.CylinderGeometry(0.05, 0.08, 0.75, 6).translate(x, y + 0.37, z), '#26292b');
+      for (let j = 0; j < 4; j++) { const q = j * Math.PI / 2 + 0.4, sx = x + Math.cos(q) * 0.95, sz = z + Math.sin(q) * 0.95;
+        box(sx, sz, 0.42, 0.42, y + 0.42, y + 0.47, '#2b2e30'); box(x + Math.cos(q) * 1.15, z + Math.sin(q) * 1.15, 0.42, 0.05, y + 0.47, y + 0.85, '#2b2e30', -q + Math.PI / 2); }
+      if (umb) { add(new THREE.CylinderGeometry(0.035, 0.035, 2.5, 5).translate(x, y + 1.25, z), '#e9e6df');
+        add(new THREE.ConeGeometry(1.6, 0.55, 8).translate(x, y + 2.55, z), '#f1eee6'); } };
+    for (let i = 0; i < 12; i++) { const x = L.x0 + 3 + (i % 4) * 5.6 + (Math.floor(i / 4) % 2) * 2.2, z = L.z0 + 4 + Math.floor(i / 4) * 4.3;
+      if (x > L.x1 - 1.5 || (Math.abs(x - 1652.5) < 2.6 && Math.abs(z - -607) < 2.6)) continue; table(x, z, i % 3 === 0); }
+    for (const [x, z] of [[1652.5, -607], [1667, -611]]) { const y = hy(x, z);                       // tree planters
+      box(x, z, 3.2, 3.2, y - 0.2, y + 0.55, '#f2efe8'); box(x, z, 2.8, 2.8, y + 0.4, y + 0.6, '#6b4f3a');
+      add(new THREE.CylinderGeometry(0.1, 0.14, 3, 6).translate(x, y + 2, z), '#7a6650');
+      add(new THREE.IcosahedronGeometry(1.8, 0).scale(1, 0.85, 1).translate(x, y + 4.2, z), '#5d7d3c'); }
+    // along Palm Walk the patio sits up behind a white wall topped by glass panels, with steps and a ramp at its west
+    // end beside a long planter of agaves lettered STUDENT PLAZA
+    { const wy = hy(1657, -597), glass = new THREE.MeshBasicMaterial({ color: '#d6e8ec', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
+      box(1659.5, -597.3, 21, 0.5, wy - 0.4, wy + 0.9, '#f2efe8');                                  // the wall
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(21, 1.1, 0.04).translate(1659.5, wy + 1.45, -597.3), glass));
+      for (let x = 1649.5; x <= 1670; x += 2.1) box(x, -597.3, 0.06, 0.06, wy + 0.9, wy + 2.0, '#cfd3d4');
+      box(1659.5, -597.3, 21, 0.1, wy + 1.98, wy + 2.04, '#cfd3d4');
+      for (let i = 0; i < 4; i++) box(1646.8, -596.2 + i * 0.4 - 1.6, 4.4, 0.4, wy - 0.4, wy + 0.22 * (i + 1), '#e4e0d7'); // steps
+      box(1644.2, -598, 0.25, 4, wy, wy + 1.0, '#f2efe8');                                          // ramp rail wall
+      const py = hy(1641, -596);
+      box(1641.5, -596.5, 5.0, 2.6, py - 0.3, py + 0.95, '#f2efe8'); box(1641.5, -596.5, 4.6, 2.2, py + 0.9, py + 1.0, '#6b4f3a');
+      for (let x = 1639.6; x < 1644; x += 0.9) for (const z of [-597.2, -595.9]) for (let j = 0; j < 5; j++)
+        add(new THREE.ConeGeometry(0.08, 0.75, 3).translate(0, 0.37, 0).rotateZ(0.6).rotateY(j * 1.26 + x).translate(x, py + 1.0, z), j % 2 ? '#4b6b40' : '#5c7a48');
+      const lbl = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.42), new THREE.MeshBasicMaterial({ map: plazaTexture(), transparent: true, toneMapped: false }));
+      lbl.position.set(1641.5, py + 0.45, -595.18); g.add(lbl); }
     // Foley Annex (x 1698-1720): a low awning on its west face and a planter strip
     const ay = hy(1696, -550); box(1696.5, -550, 2.2, 40, ay + 2.8, ay + 3.0, '#a3263b');
     for (let z = -569; z <= -531; z += 6) box(1695.5, z, 0.14, 0.14, ay, ay + 2.8, '#22282a');
@@ -278,5 +301,13 @@ function lionsTexture(col = '#eef0f0') {
   x.fillStyle = col; x.font = 'bold 118px Georgia, "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   if (x.letterSpacing !== undefined) x.letterSpacing = '28px';
   x.fillText('GO LIONS', 512, 122);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+function plazaTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#6f6b63'; x.font = '600 34px Georgia, "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (x.letterSpacing !== undefined) x.letterSpacing = '4px';
+  x.fillText('STUDENT PLAZA', 256, 34);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
