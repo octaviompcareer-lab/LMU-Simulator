@@ -33,6 +33,9 @@ Click to look around, WASD or arrows to walk, Shift to run, Space to jump.
   a campus footpath crosses a road (`src/parking.js`).
 - West of the chapel: Xavier Hall and Arrupe House with a patio of umbrella tables, plus Casa Rodriguez and
   Ignatian Commons; residence halls have bike racks by their entrances.
+- The academic quad: the Conrad Hilton Center's roof of mechanical units and fans, St. Robert's Hall's clay-tile
+  roof, Von der Ahe's solar array, and Lawton Plaza's white pavilion and curved stepped seating
+  (`src/landmarks/academicQuad.js`). Roof fixes per building live in `ROOFS` in `src/landmarks/index.js`.
 - Rides: press 1-4 (or use the buttons) to walk, skateboard, e-scooter or bike. Rides keep momentum, lean into
   turns, slow on hills and the camera swings in behind (`src/rides.js`, `src/player.js`).
 - A student character with swinging arms and legs, lamp posts, benches and trash cans along the campus paths (`src/props.js`), and a

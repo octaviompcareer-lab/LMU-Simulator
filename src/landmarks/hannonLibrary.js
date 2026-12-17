@@ -22,10 +22,11 @@ export default function hannonLibrary({ building, material }) {
     }
   }
   prism(offset(ring, 1.6), H, H + 0.9, C.roof);                      // overhanging roof plate
-  // skylight drum over the round reading room
-  const [bx0, bz0, , bz1] = building.box, cx = bx0 + 29, cz = (bz0 + bz1) / 2 + 2; // the drum's centre, from the footprint
-  add(new THREE.CylinderGeometry(7.5, 7.5, 3.2, 20).translate(cx, H + 0.9 + 1.6, cz), C.sky);
-  add(new THREE.CylinderGeometry(8.3, 8.3, 0.5, 20).translate(cx, H + 0.9 + 3.4, cz), C.cream);
-  add(new THREE.CylinderGeometry(5.5, 8.0, 0.8, 20).translate(cx, H + 0.9 + 4.0, cz), C.sky);
+  // square skylight over the round reading room: a low glazed lantern with a pale frame, as it shows from the air
+  const [bx0, bz0, , bz1] = building.box, cx = bx0 + 29, cz = (bz0 + bz1) / 2 + 2; // centre, from the footprint
+  box(cx, cz, 17, 17, H + 0.9, H + 1.5, C.cream);
+  box(cx, cz, 15.6, 15.6, H + 1.5, H + 3.1, C.sky);
+  box(cx, cz, 16.4, 16.4, H + 3.1, H + 3.5, C.cream);
+  box(cx, cz, 11, 11, H + 3.5, H + 4.3, C.sky);
   return k.mesh(material, building.base);
 }

@@ -12,6 +12,7 @@ import burnsRecCenter from './burnsRecCenter.js';
 import cStore from './cStore.js';
 import residenceHall from './residenceHall.js';
 import xavierHall from './xavierHall.js';
+import { hiltonCenter, hiltonEast, stRoberts, vonDerAhe, lawtonPlaza } from './academicQuad.js';
 
 export const LANDMARKS = {
   s4: exampleTower,              // "Tower" in the offline data/sample.json
@@ -19,6 +20,15 @@ export const LANDMARKS = {
   w420670217: hannonLibrary,     // William H. Hannon Library
   w1377085429: burnsRecCenter,   // Burns Recreation Center
   w420830500: cStore,            // Founders Pavilion: the C-Store and Kikka Sushi
+  w1372589054: lawtonPlaza,      // Lawton Plaza: the white pavilion and the curved stepped seating
+};
+
+// Roof shape for map buildings whose real roof the default guess (buildings.js autoRoof) gets wrong: null = flat.
+export const ROOFS = {
+  w420831008: null,  // Conrad Hilton Center for Business: flat, full of mechanical units
+  w1077824463: null, // Hilton's east wing
+  w420829717: null,  // St. Robert's Hall: flat extrusion, its tile roof is built in academicQuad.js
+  w420829720: null,  // Von der Ahe: flat, with solar panels
 };
 
 // Detail added ON TOP of an extruded building (the building itself stays): porticos, rooftop units, planting.
@@ -31,6 +41,10 @@ export const DECOR = {
   w420831421: xavierHall,    // Xavier Hall and Arrupe House, west of the chapel
   w420670736: residenceHall, // Casa Rodriguez
   w420830318: residenceHall, // Ignatian Commons
+  w420831008: hiltonCenter,  // Conrad Hilton Center for Business
+  w1077824463: hiltonEast,   // Hilton's east wing
+  w420829717: stRoberts,     // St. Robert's Hall
+  w420829720: vonDerAhe,     // Charles Von der Ahe Building
 };
 
 export function buildLandmarks(records, heightAt) {

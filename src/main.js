@@ -17,7 +17,7 @@ import { createMinimap } from './minimap.js';
 import { createPlayer } from './player.js';
 import { RIDES, ORDER } from './rides.js';
 import { installDebug } from './debug.js';
-import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
+import { LANDMARKS, ROOFS, buildLandmarks } from './landmarks/index.js';
 import { toPts, inside, area } from './geom.js';
 
 const $ = id => document.getElementById(id);
@@ -58,7 +58,7 @@ async function main() {
   scene.add(buildTerrain(field, ground.texture, data.terrain.sea));
 
   bar(0.6, 'Buildings'); await tick();
-  const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
+  const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)), ROOFS);
   const landmarks = buildLandmarks(buildings.records, heightAt);
   scene.add(buildings.group, landmarks.group);
 

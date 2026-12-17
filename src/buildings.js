@@ -115,13 +115,14 @@ function pitchedRoof(B, box, shape, eave, rise, wallCol, roofCol, base) {
   }
 }
 
-export function buildBuildings(data, heightAt, skip = new Set()) {
+export function buildBuildings(data, heightAt, skip = new Set(), roofs = {}) {
   const chunks = new Map(), grid = new Grid(16), records = [];
   let extruded = 0;
   // Most of the map has no roof tags. Around here the honest default is a clay-tile hip roof: the campus is Spanish
   // revival stucco, and the neighbourhood is low pitched-roof houses. Big boxes (malls, offices, parking) stay flat.
   const campus = data.areas.filter(a => a.k === 'campus' && /Loyola/.test(a.name || '')).map(a => a.rings.map(toPts));
   const autoRoof = (b, outer) => {
+    if (b.id in roofs) return roofs[b.id]; // per-building fixes (landmarks/index.js ROOFS)
     if (b.roof) return b.roof;
     const A = Math.abs(area(outer)), [x, z] = outer[0];
     if (campus.some(r => inside(r, x, z))) return A < 3500 && b.h < 22 ? 'hipped' : null;
