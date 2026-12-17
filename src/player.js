@@ -20,23 +20,36 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
   const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false };
   const keys = new Set();
 
-  // character: body + head + a pack on the back (shows facing) merged into one mesh; two feet animate with the phase
+  // character: a student in an LMU-crimson tee, khaki shorts and white sneakers. Torso, head and hair are one merged
+  // mesh; each arm and leg is its own small mesh hung from its joint so it can swing with the step phase.
   const mat = solidMaterial();
+  const C = { skin: '#c99a76', hair: '#3a2a22', tee: palette.accent, shorts: '#c9b48a', shoe: '#f2efe8', pack: '#2f3d5c' };
+  const P = (geo, col) => paint(geo.index ? geo.toNonIndexed() : geo, col);
   const body = new THREE.Mesh(mergeGeometries([
-    paint(new THREE.CapsuleGeometry(0.3, 0.75, 4, 10).translate(0, 0.95, 0), palette.body),
-    paint(new THREE.SphereGeometry(0.22, 12, 8).translate(0, 1.68, 0), palette.body),
-    paint(new THREE.BoxGeometry(0.4, 0.45, 0.2).translate(0, 1.15, 0.3), palette.accent),
-  ]), mat);
-  const foot = () => new THREE.Mesh(paint(new THREE.BoxGeometry(0.16, 0.12, 0.3), palette.accent), mat);
-  const feet = [foot(), foot()];
+    P(new THREE.CapsuleGeometry(0.2, 0.36, 3, 10).scale(1.1, 1, 0.75).translate(0, 1.2, 0), C.tee),            // torso
+    P(new THREE.CylinderGeometry(0.2, 0.19, 0.2, 10).scale(1.1, 1, 0.8).translate(0, 0.88, 0), C.shorts),      // hips
+    P(new THREE.CylinderGeometry(0.06, 0.07, 0.12, 8).translate(0, 1.52, 0), C.skin),                         // neck
+    P(new THREE.SphereGeometry(0.15, 12, 9).scale(0.95, 1.08, 1).translate(0, 1.7, 0), C.skin),                // head
+    P(new THREE.SphereGeometry(0.158, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(0.98, 1.05, 1.04).translate(0, 1.72, 0.012), C.hair),
+    P(new THREE.BoxGeometry(0.32, 0.36, 0.14).translate(0, 1.2, 0.2), C.pack),                                 // backpack (shows facing)
+  ].map(g => { g.deleteAttribute('uv'); return g; })), mat);
+  const limb = (parts) => { const g = new THREE.Group(); g.add(new THREE.Mesh(mergeGeometries(parts.map(([geo, col]) => { const x = P(geo, col); x.deleteAttribute('uv'); return x; })), mat)); return g; };
+  const leg = () => limb([[new THREE.CylinderGeometry(0.085, 0.08, 0.3, 8).translate(0, -0.15, 0), C.shorts],
+    [new THREE.CylinderGeometry(0.065, 0.055, 0.5, 8).translate(0, -0.52, 0), C.skin],
+    [new THREE.BoxGeometry(0.12, 0.09, 0.26).translate(0, -0.8, -0.04), C.shoe]]);
+  const arm = () => limb([[new THREE.CylinderGeometry(0.06, 0.055, 0.22, 8).translate(0, -0.11, 0), C.tee],
+    [new THREE.CylinderGeometry(0.045, 0.04, 0.42, 8).translate(0, -0.43, 0), C.skin]]);
+  const legs = [leg(), leg()], arms = [arm(), arm()];
+  legs.forEach((l, i) => l.position.set(i ? 0.1 : -0.1, 0.86, 0));
+  arms.forEach((a, i) => { a.position.set(i ? 0.27 : -0.27, 1.43, 0); a.rotation.z = i ? 0.08 : -0.08; });
   const rig = new THREE.Group();
-  rig.add(body, ...feet);
+  rig.add(body, ...legs, ...arms);
 
   // ---- input
   addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space' && st.ground) { st.vy = 5; st.ground = false; } });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
-  dom.addEventListener('click', () => dom.requestPointerLock?.());
+  dom.addEventListener('click', () => { try { dom.requestPointerLock?.()?.catch?.(() => {}); } catch {} });
   addEventListener('mousemove', e => {
     if (document.pointerLockElement !== dom) return;
     st.camYaw -= e.movementX * 0.0025;
@@ -91,8 +104,11 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     const swing = Math.sin(st.phase * Math.PI * 2) * Math.min(1, moved / dt / WALK);
     rig.position.copy(pos);
     rig.rotation.y = st.yaw;
-    body.position.y = st.ground ? Math.abs(swing) * 0.05 : 0;
-    feet.forEach((f, i) => { const s = i ? swing : -swing; f.position.set(i ? 0.13 : -0.13, 0.06 + Math.max(0, s) * 0.12, -s * 0.32); });
+    const bob = st.ground ? Math.abs(swing) * 0.04 : 0;
+    body.position.y = bob;
+    const k = st.sprint ? 0.75 : 0.5, air = st.ground ? 0 : 0.5;
+    legs.forEach((l, i) => { l.rotation.x = (i ? swing : -swing) * k + air * (i ? 0.6 : -0.2); l.position.y = 0.86 + bob; });
+    arms.forEach((a, i) => { a.rotation.x = (i ? -swing : swing) * k * 0.9 - air; a.position.y = 1.43 + bob; });
 
     // camera: orbit the pivot, pull in when blocked
     const pivot = new THREE.Vector3(pos.x, pos.y + EYE, pos.z);

@@ -40,6 +40,8 @@
   #place { top: 14px; left: 50%; transform: translateX(-50%); font-size: 17px; letter-spacing: .03em; }
   #place:empty { display: none; }
   #hint { left: 12px; bottom: 12px; font-size: 13px; opacity: .85; }
+  #minimap { right: 14px; top: 14px; width: 168px; height: 168px; padding: 0; border-radius: 50%; border: 2px solid var(--edge); box-shadow: 0 4px 18px rgb(52 34 58 / .35); }
+  @media (max-width: 600px) { #minimap { width: 120px; height: 120px; } }
   #credit { right: 6px; bottom: 6px; font-size: 11px; opacity: .8; }
   body.title .hud:not(#credit) { display: none; }
 </style>
@@ -47,7 +49,8 @@
 <body class="title">
 <canvas id="view" tabindex="0"></canvas>
 <div id="place" class="hud panel"></div>
-<div id="hint" class="hud panel">Click to look around · WASD to walk · Shift to run · Space to jump</div>
+<div id="hint" class="hud panel">Click to look around · WASD to walk · Shift to run · Space to jump · M map</div>
+<canvas id="minimap" class="hud"></canvas>
 <div id="credit" class="hud panel">© OpenStreetMap contributors</div>
 <div id="title" class="gone">
   <h1>Lions Bluff</h1>

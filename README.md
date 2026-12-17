@@ -6,6 +6,8 @@ with or endorsed by Loyola Marymount University.
 
 ![Sacred Heart Chapel from the Sunken Garden](docs/screens/chapel-front.jpg)
 
+Play it online: https://octaviompcareer-lab.github.io/LMU-Simulator/
+
 ## Play it locally
 
 ```sh
@@ -24,6 +26,8 @@ Click to look around, WASD or arrows to walk, Shift to run, Space to jump.
   and on the neighbourhood houses.
 - A summer-evening look (`src/look.js`): low sun over the Pacific, apricot-to-dusk sky, cream stucco, clay tile,
   palms, lavender shade, and the ocean with sun glitter (`src/ocean.js`).
+- A student character with swinging arms and legs, lamp posts and benches along the campus paths (`src/props.js`), and a
+  heading-up minimap (`src/minimap.js`, M toggles it).
 - Design notes and the art direction it follows: `DESIGN.md`.
 
 Rebuild the map data (needs network; about two minutes):
