@@ -134,9 +134,9 @@ export function buildCore(heightAt, material) {
   }
 
   // --- Palm Walk: the long east-west walk from Hannon Library past Lawton Plaza, across Ignatian Circle and along
-  // Von der Ahe to the plaza by Foley, lined on both sides with tall palms (satellite). Gaps at the road crossing
+  // Von der Ahe, past Malone and Foley Annex and across Ignatian Circle to Doheny Hall, lined on both sides with tall palms (satellite). Gaps at the road crossing
   { const zs = [-583.2, -590.6];
-    for (let x = 1386; x <= 1612; x += 7.2) { if (x > 1477 && x < 1500) continue;
+    for (let x = 1386; x <= 1796; x += 7.2) { if ((x > 1477 && x < 1500) || (x > 1717 && x < 1738)) continue; // gaps at the two road crossings
       for (const z0 of zs) { const z = z0 + (x > 1490 ? -0.6 : 0), H = 15 + ((x * 7 + z0) % 3), y = hy(x, z); palm(k, x, y, z, H); } }
   }
 
@@ -182,7 +182,6 @@ export function buildCore(heightAt, material) {
       add(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 5).translate(x, y + 1.2, z), '#ccc');
       add(new THREE.ConeGeometry(1.4, 0.5, 8).translate(x, y + 2.5, z), '#c8392b');
       for (let j = 0; j < 3; j++) box(x + Math.cos(j * 2.1) * 0.9, z + Math.sin(j * 2.1) * 0.9, 0.42, 0.42, y + 0.4, y + 0.46, '#8a8f93'); }
-    for (let x = 1676; x <= 1716; x += 5) palm(k, x, hy(x, -590), -590, 10 + (x % 3));             // palm row south of Malone
     // Foley Annex (x 1698-1720): a low awning on its west face and a planter strip
     const ay = hy(1696, -550); box(1696.5, -550, 2.2, 40, ay + 2.8, ay + 3.0, '#a3263b');
     for (let z = -569; z <= -531; z += 6) box(1695.5, z, 0.14, 0.14, ay, ay + 2.8, '#22282a');
