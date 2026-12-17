@@ -44,7 +44,7 @@ export function prepareCore(data) {
     { k: 'paving', rings: [rect(1502, -592.6, 1622, -579.6)] });
   for (const [x, z] of [[1559, -601], [1574, -606.5], [1537, -604], [1527, -598], [1566, -596.5]]) data.trees.push(x, z);
   // the mall's lawns are kept clear of the map's trees (its own rows of trees are built here)
-  { const t = data.trees, keep = []; for (let i = 0; i < t.length; i += 2) if (!(t[i] > 1589 && t[i] < 1617 && t[i + 1] > -580 && t[i + 1] < -420)) keep.push(t[i], t[i + 1]); data.trees = keep; }
+  { const t = data.trees, keep = []; for (let i = 0; i < t.length; i += 2) if (!(t[i] > 1589 && t[i] < 1617 && t[i + 1] > -580 && t[i + 1] < -384)) keep.push(t[i], t[i + 1]); data.trees = keep; }
   // the lawn south of Regents Terrace has only its own palms (built here); drop the map's trees there
   { const t = data.trees, keep = []; for (let i = 0; i < t.length; i += 2) if (!(t[i] > 1592 && t[i] < 1622 && t[i + 1] > -634 && t[i + 1] < -600)) keep.push(t[i], t[i + 1]); data.trees = keep; }
   data.areas.push(
@@ -56,8 +56,9 @@ export function prepareCore(data) {
     { k: 'grass', rings: [rect(1595, -632.5, 1619, -600)] },
     { k: 'paving', name: 'Palm Walk', rings: [rect(1622, -592.6, 1718, -579.6)] },
     // the mall running south from Palm Walk (aerial): concrete walks either side of a chain of lawns and a paved court
-    { k: 'paving', rings: [rect(1590, -580, 1594.5, -420)] }, { k: 'paving', rings: [rect(1611.5, -580, 1616, -420)] },
-    ...[[-579.5, -558], [-552, -516.5], [-510.5, -482], [-477, -440], [-434, -421]].map(([z0, z1]) => ({ k: 'grass', rings: [rect(1595, z0, 1611, z1)] })),
+    { k: 'paving', rings: [rect(1590, -580, 1594.5, -399)] }, { k: 'paving', rings: [rect(1611.5, -580, 1616, -399)] },
+    { k: 'paving', rings: [rect(1584, -400, 1622, -376.5)] },                          // the forecourt at Ignatian Circle's roundabout
+    ...[[-579.5, -558], [-552, -516.5], [-510.5, -482], [-477, -440], [-434, -401]].map(([z0, z1]) => ({ k: 'grass', rings: [rect(1595, z0, 1611, z1)] })),
     ...[-558, -516.5, -482, -440].map(z => ({ k: 'paving', rings: [rect(1594.5, z, 1611.5, z + 6)] })),
     ...[-548, -471.5].map(z => ({ k: 'paving', rings: [rect(1598.3, z, 1607.6, z + 27)] })),   // the two sunken-ledge courts   // the wide concrete walk east of Foley's pool
     { k: 'paving', rings: [rect(1737, -592.6, 1798, -580.6)] },
@@ -167,7 +168,7 @@ export function buildCore(heightAt, material) {
   // down the east side towards Foley's pool
   { const curb = (x0, z0, x1, z1) => { for (const [x, z, w, d] of [[(x0 + x1) / 2, z0, x1 - x0, 0.3], [(x0 + x1) / 2, z1, x1 - x0, 0.3], [x0, (z0 + z1) / 2, 0.3, z1 - z0], [x1, (z0 + z1) / 2, 0.3, z1 - z0]]) {
         const y = hy(x, z); box(x, z, w, d, y - 0.3, y + 0.18, '#e6e1d6'); } };
-    for (const [z0, z1] of [[-579.5, -558], [-552, -516.5], [-510.5, -482], [-477, -440], [-434, -421]]) curb(1595, z0, 1611, z1);
+    for (const [z0, z1] of [[-579.5, -558], [-552, -516.5], [-510.5, -482], [-477, -440], [-434, -401]]) curb(1595, z0, 1611, z1);
     const planter = (x, z, w, d) => { const y = hy(x, z); box(x, z, w, d, y - 0.2, y + 0.6, '#ece7dc'); box(x, z, w - 0.3, d - 0.3, y + 0.5, y + 0.65, '#6b4f3a');
       for (let i = 0; i < Math.round(w * d * 1.2); i++) { const px = x + (hash2(x * 3 + i) - 0.5) * (w - 0.6), pz = z + (hash2(z * 5 + i * 7) - 0.5) * (d - 0.6);
         add(new THREE.IcosahedronGeometry(0.2, 0).translate(px, y + 0.78, pz), i % 3 ? '#c23a4a' : '#4f7a38'); } };
@@ -188,18 +189,30 @@ export function buildCore(heightAt, material) {
       { const x = 1602.9, z = zN + 13.5, y = hy(x, z); box(x, z, 3.2, 3.0, y - 0.2, y + 0.55, '#f1eee7'); box(x, z, 2.8, 2.6, y + 0.48, y + 0.6, '#6b4f3a');
         cordyline(x, y + 0.6, z, 30, j => j % 2 ? '#6f7a3c' : '#8c8f4a'); } }
     // lamp posts with banners down both walks, a bronze plaque on the lawn edge
-    for (let z = -572; z < -430; z += 16) for (const x of [1592, 1614]) { const y = hy(x, z);
+    for (let z = -572; z < -400; z += 16) for (const x of [1592, 1614]) { const y = hy(x, z);
       add(new THREE.CylinderGeometry(0.08, 0.1, 5.0, 6).translate(x, y + 2.5, z), '#2c3133');
       box(x, z + 0.45, 0.04, 0.8, y + 3.1, y + 4.5, (Math.round(z) & 1) ? '#7d1f2e' : '#1f2b4a'); }
     { const y = hy(1593, -515); box(1593.2, -515, 0.1, 1.2, y + 0.4, y + 1.3, '#5b4330'); box(1593.2, -515, 0.12, 0.08, y, y + 0.45, '#2c3133'); }
     // shade trees down the west side, trees and palms down the east side
-    for (let z = -576; z < -425; z += 7.5) { if ([-555, -513.5, -479, -437].some(c => Math.abs(z - c) < 3)) continue;
+    for (let z = -576; z < -402; z += 7.5) { if ([-555, -513.5, -479, -437].some(c => Math.abs(z - c) < 3)) continue;
       const y = hy(1587.5, z); add(new THREE.CylinderGeometry(0.2, 0.28, 3.2, 6).translate(1587.5, y + 1.6, z), '#6f5d48');
       add(new THREE.IcosahedronGeometry(3.0, 0).scale(1, 0.8, 1).translate(1587.5, y + 4.6, z), (Math.round(z) & 1) ? '#4f6f35' : '#5a7a3c'); }
-    for (let z = -574; z < -425; z += 9) { const x = 1618.5, y = hy(x, z);
+    for (let z = -574; z < -402; z += 9) { const x = 1618.5, y = hy(x, z);
       if (Math.round(z / 9) % 2) palm(k, x, y, z, 12 + (Math.abs(z) % 3));
       else { add(new THREE.CylinderGeometry(0.22, 0.3, 3.5, 6).translate(x, y + 1.75, z), '#6f5d48'); add(new THREE.IcosahedronGeometry(3.2, 0).scale(1, 0.85, 1).translate(x, y + 5, z), '#4c6b33'); } }
   }
+
+  // --- the mall's foot (aerial): a paved forecourt with a row of bollards where it meets Ignatian Circle, and the
+  // planted island in the middle of the roundabout ringed by a yellow curb
+  { for (let x = 1590; x <= 1616; x += 2.6) { const y = hy(x, -378); add(new THREE.CylinderGeometry(0.16, 0.18, 0.9, 8).translate(x, y + 0.45, -378), '#d9d4c8'); }
+    const cx = 1600.5, cz = -364, y = hy(cx, cz);
+    for (let i = 0; i < 72; i++) { const q0 = i / 72 * Math.PI * 2, q1 = (i + 1) / 72 * Math.PI * 2, qm = (q0 + q1) / 2, rm = 9;   // the roundabout's ring of road
+      const px = cx + Math.cos(qm) * rm, pz = cz + Math.sin(qm) * rm, py = hy(px, pz);
+      add(new THREE.BoxGeometry(7, 0.3, rm * (q1 - q0) + 0.4).rotateY(-qm).translate(px, py - 0.08, pz), '#6f665d'); }
+    add(new THREE.CylinderGeometry(5.4, 5.6, 0.4, 28).translate(cx, y + 0.05, cz), '#d8b74a');
+    add(new THREE.CylinderGeometry(5.0, 5.0, 0.45, 28).translate(cx, y + 0.1, cz), '#7a6a4a');
+    for (let i = 0; i < 40; i++) { const r = 4.4 * Math.sqrt(hash2(i * 1.7)), q = hash2(i * 3.1) * Math.PI * 2;
+      add(new THREE.IcosahedronGeometry(0.45 + hash2(i) * 0.3, 0).translate(cx + Math.cos(q) * r, y + 0.6, cz + Math.sin(q) * r), i % 5 == 0 ? '#c2a14a' : i % 3 ? '#6f8a44' : '#8f9a52'); } }
 
   // --- Von der Ahe's east face on the mall (Street View): white piers framing tall brown brick panels over a glazed
   // ground floor, and a flight of steps up to its door
