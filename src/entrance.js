@@ -11,8 +11,8 @@ import { kit } from './landmarks/kit.js';
 import { golfCart } from './landmarks/universityHall.js';
 
 // LMU Drive's two carriageways (from the data): W runs down to Lincoln, E runs up from it
-const W = [[1043, -335], [986, -225], [969, -190], [948, -155]];
-const E = [[957, -150], [972, -170], [1042, -308], [1051, -326]];
+const W = [[1043, -335], [986, -225], [969, -190], [948, -155], [934, -142], [901, -115]];
+const E = [[909, -107], [946, -138], [957, -150], [972, -170], [1042, -308], [1051, -326]];
 const ROADW = 7, NODE = [852, -24];
 const nearestOn = (line, x, z) => {
   let best = null;
@@ -36,7 +36,8 @@ for (let i = 0; i + 1 < E.length - 1; i++) {
   }
 }
 export const ENTRANCE_AREAS = [{ k: 'grass', name: 'LMU Drive median', rings: [[...MED.map(m => m.e), ...MED.slice().reverse().map(m => m.w)].flat()] }];
-const GATE = MED.reduce((b, m) => Math.abs(m.c[1] + 268) < Math.abs(b.c[1] + 268) ? m : b, MED[0]);
+// the guard booth stands low on the hill, just up the drive from Lincoln, where the median first opens out
+const GATE = MED.filter(m => m.gap >= 10).reduce((b, m) => Math.hypot(m.c[0] - 925, m.c[1] + 125) < Math.hypot(b.c[0] - 925, b.c[1] + 125) ? m : b);
 export const ENTRANCE_CLEAR = [[...GATE.c, 9]];
 
 const C = { curb: '#d9d4c9', granite: '#7f7b77', glass: '#9fb8c6', frame: '#2f3438', roof: '#e9e5dc', pole: '#2a2d30', blue: '#2c5aa0', crimson: '#8c1d2f',
@@ -135,11 +136,53 @@ export function buildEntrance(heightAt, material, paths) {
     zebra(NODE[0] + LM[0] * 18, NODE[1] + LM[1] * 18, LM, 26);
     zebra(NODE[0] + LN[0] * 22, NODE[1] + LN[1] * 22, LN, 36);
     zebra(NODE[0] - LN[0] * 22, NODE[1] - LN[1] * 22, LN, 36);
+    // the corner where the drive begins: a fountain and the curved stone LMU sign wall facing Lincoln
+    let spot = null;
+    for (let r = 0; r < 40 && !spot; r += 1) for (let t = 0; t < Math.PI * 2 && !spot; t += 0.2) {
+      const x = 890 + Math.cos(t) * r, z = -48 + Math.sin(t) * r;
+      if (roads.every(o => nearestOn(o.pts, x, z).d > o.w / 2 + 8)) spot = [x, z];
+    }
+    if (spot) {
+      const [fx, fz] = spot, fy = hy(fx, fz), face = Math.atan2(NODE[1] - fz, NODE[0] - fx); // towards the junction
+      add(new THREE.CylinderGeometry(4.2, 4.4, 0.7, 32, 1, true).translate(fx, fy + 0.35, fz), '#d9cdb4');
+      add(new THREE.TorusGeometry(4.3, 0.22, 6, 32).rotateX(Math.PI / 2).translate(fx, fy + 0.7, fz), '#e6dcc6');
+      add(new THREE.CylinderGeometry(4.15, 4.15, 0.08, 32).translate(fx, fy + 0.5, fz), '#4f8fa6');          // water
+      add(new THREE.CylinderGeometry(0.45, 0.6, 1.6, 12).translate(fx, fy + 1.1, fz), '#d9cdb4');
+      add(new THREE.CylinderGeometry(1.8, 0.6, 0.35, 20).translate(fx, fy + 1.95, fz), '#e6dcc6');          // lower bowl
+      add(new THREE.CylinderGeometry(1.7, 1.7, 0.05, 20).translate(fx, fy + 2.1, fz), '#5b9cb3');
+      add(new THREE.CylinderGeometry(0.25, 0.35, 1.0, 10).translate(fx, fy + 2.6, fz), '#d9cdb4');
+      add(new THREE.CylinderGeometry(0.9, 0.3, 0.25, 16).translate(fx, fy + 3.2, fz), '#e6dcc6');           // upper bowl
+      const spray = new THREE.MeshBasicMaterial({ color: '#eaf6fb', transparent: true, opacity: 0.55, depthWrite: false, fog: true });
+      const jet = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.6, 10, 1, true), spray); jet.position.set(fx, fy + 4.1, fz); group.add(jet);
+      for (const r of [1.7, 0.9]) { const sheet = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.5, r > 1 ? 1.5 : 1.1, 20, 1, true), spray); sheet.position.set(fx, fy + (r > 1 ? 1.3 : 2.65), fz); group.add(sheet); }
+      // the sign: a low curved wall of stone behind the fountain (as seen from Lincoln), LMU lettering on its face
+      const R = 7, arc = 1.5;
+      for (let i = 0; i < 16; i++) {
+        const t = face + Math.PI + 0.75 + (i / 15 - 0.5) * arc, x = fx + Math.cos(t) * R, z = fz + Math.sin(t) * R, y = hy(x, z);
+        box(x, z, R * arc / 15 + 0.08, 0.8, y - 0.4, y + 2.0, '#cdb995', t + Math.PI / 2);
+        box(x, z, R * arc / 15 + 0.08, 1.0, y + 2.0, y + 2.2, '#e3d4b3', t + Math.PI / 2);
+        add(new THREE.IcosahedronGeometry(0.6, 0).scale(1.2, 0.7, 1.2).translate(x - Math.cos(t) * 1.0, y + 0.35, z - Math.sin(t) * 1.0), i % 3 ? '#5c7c3e' : '#b2327a');
+      }
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+      g.fillStyle = '#1f2c4d'; g.textAlign = 'center'; g.font = '700 150px Georgia, serif'; g.fillText('LMU', 512, 150);
+      g.font = '600 44px Georgia, serif'; g.fillText('LOYOLA MARYMOUNT UNIVERSITY', 512, 225);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      // the sign itself: a stone slab beside the fountain, turned to the junction, lettered on both faces
+      const sa = Math.atan2(NODE[1] - fz, NODE[0] - fx) + 0.85, mx = fx + Math.cos(sa) * 8, mz = fz + Math.sin(sa) * 8;
+      const nl = Math.hypot(NODE[0] - mx, NODE[1] - mz), nx = (NODE[0] - mx) / nl, nz = (NODE[1] - mz) / nl, my = hy(mx, mz);
+      box(mx, mz, 7, 1.2, my - 0.3, my + 0.35, '#b9a680', Math.atan2(nx, -nz));
+      box(mx, mz, 6.4, 0.6, my + 0.35, my + 2.1, '#d8c7a2', Math.atan2(nx, -nz));
+      box(mx, mz, 6.6, 0.7, my + 2.1, my + 2.3, '#e8dcc0', Math.atan2(nx, -nz));
+      for (const sd of [1, -1]) {
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, fog: true }));
+        sign.position.set(mx + nx * 0.32 * sd, my + 1.22, mz + nz * 0.32 * sd); sign.rotation.y = Math.atan2(nx * sd, nz * sd); group.add(sign);
+      }
+    }
     // black construction fencing along the drive's west side, past the junction
     const f0 = [NODE[0] + LM[0] * 30 - LM[1] * 14, NODE[1] + LM[1] * 30 + LM[0] * 14];
     for (let s = 0; s < 26; s += 2.5) {
       const x = f0[0] + LM[0] * s, z = f0[1] + LM[1] * s, y = hy(x, z);
-      if (!clear(x, z)) continue;
+      if (!clear(x, z) || (spot && Math.hypot(x - spot[0], z - spot[1]) < 14)) continue;
       box(x, z, 2.5, 0.06, y, y + 1.9, C.fence, Math.atan2(LM[1], LM[0]));
       add(new THREE.CylinderGeometry(0.04, 0.04, 2.0, 5).translate(x - LM[0] * 1.25, y + 1.0, z - LM[1] * 1.25), '#555');
     }
