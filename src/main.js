@@ -14,6 +14,7 @@ import { buildOcean } from './ocean.js';
 import { buildProps } from './props.js';
 import { EXTRA, buildChapelLawn } from './chapelLawn.js';
 import { DROLLINGER } from './drollinger.js';
+import { sinkGarden, buildSunkenGarden, SG_HOLE } from './sunkenGarden.js';
 import { GROUNDS, UH_AREAS, UH_HOLES } from './landmarks/universityHall.js';
 import { prepareLeavey } from './leaveyArea.js';
 import { buildParking, EXTRA_LOTS } from './parking.js';
@@ -63,14 +64,17 @@ async function main() {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.3, 9000);
 
   bar(0.45, 'Terrain and ground'); await tick();
-  const field = makeHeightField(data.terrain), { heightAt } = field;
+  const field = makeHeightField(data.terrain);
+  if (name === 'lmu') sinkGarden(field); // before anything reads the ground: the garden sits below the walks
+  const { heightAt } = field;
   const ground = paintGround(data, field, renderer);
-  scene.add(buildTerrain(field, ground.texture, data.terrain.sea, name === 'lmu' ? [toPts(DROLLINGER.rings[0]), ...UH_HOLES] : []));
+  scene.add(buildTerrain(field, ground.texture, data.terrain.sea, name === 'lmu' ? [toPts(DROLLINGER.rings[0]), ...UH_HOLES, SG_HOLE] : []));
 
   bar(0.6, 'Buildings'); await tick();
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)), ROOFS);
   const landmarks = buildLandmarks(buildings.records, heightAt);
   scene.add(buildings.group, landmarks.group);
+  if (name === 'lmu') scene.add(buildSunkenGarden(field, landmarks.material, data.paths));
 
   bar(0.8, 'Trees and sky'); await tick();
   const trees = buildTrees(data, heightAt, buildings, ground);
