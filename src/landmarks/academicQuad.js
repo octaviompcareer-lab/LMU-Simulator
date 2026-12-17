@@ -83,18 +83,45 @@ export function vonDerAhe({ building, material }) {
     add(new THREE.BoxGeometry(4.0, 0.06, 1.9).rotateX(-0.22).translate(x, H + 0.85, z), C.panel);
     add(new THREE.BoxGeometry(3.9, 0.5, 0.08).translate(x, H + 0.4, z + 0.8), C.frame);
   }
-  // the walls all round (Street View, aerial): white piers every ~6.5 m framing tall brown brick panels above a band,
-  // a glazed ground floor below, and a white cornice; drawn just proud of the extrusion on every straight edge
-  const out = offset(ring, 0.18), top = building.h;
+  // The walls (Street View, aerial). East, south and west: the original block, white piers every ~6.5 m framing tall
+  // brown brick panels above a band, a glazed ground floor below, a white cornice. North, on Palm Walk: the newer
+  // addition, white stucco with a recessed glass ground floor under a deep white canopy on slim columns, a ribbon of
+  // glass above, tall tan-brick stair towers banded in white, and the entrance with its steps, ramp and name.
+  const out = offset(ring, 0.18), top = building.h, grp = new THREE.Group(), brick = '#9a7457';
   for (let i = 0; i < out.length; i++) { const a = out[i], b = out[(i + 1) % out.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (L < 5) continue;
-    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, n = Math.max(1, Math.round(L / 6.5)), s = L / n;
-    const at = (t, w, d, y0, y1, col) => add(new THREE.BoxGeometry(w, y1 - y0, d).translate(0, (y0 + y1) / 2, 0).rotateY(-ang).translate(a[0] + ux * t, 0, a[1] + uz * t), col);
-    for (let j = 0; j <= n; j++) at(j * s, 0.55, 0.5, 0, top + 0.1, C.white);
-    for (let j = 0; j < n; j++) { const t = (j + 0.5) * s;
-      at(t, s - 0.6, 0.3, 4.2, top - 0.7, '#a98263'); at(t, s - 0.6, 0.3, 0.3, 3.6, '#2f3d45'); }
-    at(L / 2, L + 0.5, 0.55, 3.6, 4.2, C.white); at(L / 2, L + 0.5, 0.6, top - 0.7, top + 0.2, C.white); }
-  return k.mesh(material, building.base);
+    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = uz, nz = -ux;
+    const at = (t, w, d, y0, y1, col, o = 0) => add(new THREE.BoxGeometry(w, y1 - y0, d).translate(0, (y0 + y1) / 2, 0).rotateY(-ang).translate(a[0] + ux * t + nx * o, 0, a[1] + uz * t + nz * o), col);
+    if (nz < -0.7) {                                    // north: the addition
+      at(L / 2, L + 0.4, 0.3, 4.1, top + 0.3, C.white); at(L / 2, L + 0.4, 0.3, 0, 0.3, C.white);
+      at(L / 2, L, 0.1, 0.3, 4.1, '#33434c', 0.05); for (let t = 0.75; t < L; t += 1.5) at(t, 0.08, 0.2, 0.3, 4.1, '#cfd3d4', 0.12);   // glass ground floor under the canopy
+      at(L / 2, L + 0.6, 2.6, 3.5, 4.1, C.white, 1.2); at(L / 2, L + 0.6, 0.12, 3.3, 4.1, '#e9e6df', 2.5);                       // canopy
+      for (let t = 2; t < L - 1; t += 6) at(t, 0.22, 0.22, 0, 3.5, C.white, 2.2);
+      at(L / 2, L - 1, 0.1, 4.9, 7.9, '#4f6676', 0.22); for (let t = 0.5; t < L; t += 1.8) at(t, 0.1, 0.2, 4.9, 7.9, C.white, 0.3);  // upper ribbon
+    } else {                                            // the original block
+      const n = Math.max(1, Math.round(L / 6.5)), s = L / n;
+      for (let j = 0; j <= n; j++) at(j * s, 0.55, 0.5, 0, top + 0.1, C.white);
+      for (let j = 0; j < n; j++) { const t = (j + 0.5) * s; at(t, s - 0.6, 0.3, 4.2, top - 0.7, '#a98263'); at(t, s - 0.6, 0.3, 0.3, 3.6, '#2f3d45'); }
+      at(L / 2, L + 0.5, 0.55, 3.6, 4.2, C.white); at(L / 2, L + 0.5, 0.6, top - 0.7, top + 0.2, C.white); } }
+  // brick stair towers on the north side, standing proud and above the roof, banded in white
+  for (const [x, z, w, d] of [[1559, -567.5, 6.5, 5], [1529.5, -575.5, 5, 6]]) {
+    add(new THREE.BoxGeometry(w, top + 2.6, d).translate(x, (top + 2.6) / 2, z), brick);
+    for (const y of [4.1, 8.2]) add(new THREE.BoxGeometry(w + 0.12, 0.45, d + 0.12).translate(x, y, z), C.white);
+    add(new THREE.BoxGeometry(w + 0.2, 0.35, d + 0.2).translate(x, top + 2.7, z), C.white); }
+  // the entrance off Palm Walk: steps down to the walk, a ramp along a concrete sign wall with steel rails
+  { const ex = 1549.5, ez = -567.4;
+    for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(5, 0.16 * (5 - i), 0.42).translate(ex, 0.08 * (5 - i) - 0.4, ez - 2.6 - i * 0.42), C.step);
+    add(new THREE.BoxGeometry(5.5, 1.2, 0.4).translate(ex - 5.2, 0.1, ez - 4.2), '#c9c5bc');
+    for (const zz of [ez - 3.4, ez - 5.2]) { add(new THREE.BoxGeometry(8, 0.05, 0.05).translate(ex - 7, 0.55, zz), '#aeb3b5');
+      for (let x = ex - 10.8; x <= ex - 3; x += 1.9) add(new THREE.BoxGeometry(0.05, 0.95, 0.05).translate(x, 0.07, zz), '#aeb3b5'); } }
+  grp.add(k.mesh(material, building.base));
+  // the building's name along the canopy fascia
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 64; const x = c.getContext('2d');
+    x.fillStyle = '#8f8b83'; x.font = 'bold 40px Helvetica, Arial, sans-serif'; x.textBaseline = 'middle'; if (x.letterSpacing !== undefined) x.letterSpacing = '6px';
+    x.fillText('CHARLES VON DER AHE BUILDING', 30, 34); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(11, 0.7).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+    m.position.set(1552, building.base + 3.75, -569.3); grp.add(m); }
+  return grp;
 }
 
 // Lawton Plaza: the Drollinger Family Stage on the lawn's east edge (in place of its map box): a raised stage under a
