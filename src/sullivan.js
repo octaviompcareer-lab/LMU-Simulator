@@ -108,5 +108,97 @@ export function buildSullivan(heightAt, material) {
   g.add(k.mesh(material, 0));
   for (const [x, y, z, i] of g.userData.banners) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 2.0), new THREE.MeshBasicMaterial({ map: bannerTexture(i), side: THREE.DoubleSide, toneMapped: false, color: '#e6d6c8' }));
     m.rotation.y = Math.PI / 2; m.position.set(x, y, z); g.add(m); }
+  g.add(buildBallparks(heightAt, material));
+  return g;
+}
+
+// --- the ballparks east of Sullivan Field (aerials, 2025): Page Stadium (baseball), home plate in the north-west corner
+// with the grandstand and press box behind it, outfield to the south-east; Smith Field (softball) to the north, home in
+// its south-west corner. Each gets a painted diamond (grass infield, dirt arc and base paths, mound, warning track,
+// foul lines), an outfield wall, a netted backstop, dugouts, lights; Page also a scoreboard.
+const PARKS = [
+  { rect: [1745, -216, 1858, -104], H: [1752, -210], u: [Math.SQRT1_2, Math.SQRT1_2], base: 27.43, inf: 29, mound: 18.44, R: 104, soft: false },
+  { rect: [1773, -297, 1842, -228], H: [1776.5, -232], u: [Math.SQRT1_2, -Math.SQRT1_2], base: 18.29, inf: 19, mound: 13.1, R: 61, soft: true },
+];
+function diamondTexture(P) {
+  const [X0, Z0, X1, Z1] = P.rect, ppm = 6, c = document.createElement('canvas');
+  c.width = Math.ceil((X1 - X0) * ppm); c.height = Math.ceil((Z1 - Z0) * ppm); const g = c.getContext('2d');
+  g.scale(ppm, ppm); g.translate(-X0, -Z0);
+  g.fillStyle = '#4f8a3c'; g.fillRect(X0, Z0, X1 - X0, Z1 - Z0);
+  const [hx, hz] = P.H, a = Math.atan2(P.u[1], P.u[0]), dirt = '#b9825a';
+  for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)';   // mowing rings
+    g.beginPath(); g.arc(hx, hz, P.R * (i + 1) / 16, a - Math.PI / 4, a + Math.PI / 4); g.arc(hx, hz, P.R * i / 16, a + Math.PI / 4, a - Math.PI / 4, true); g.fill(); }
+  g.fillStyle = dirt; g.beginPath(); g.arc(hx, hz, P.R, a - Math.PI / 4 - 0.02, a + Math.PI / 4 + 0.02); g.arc(hx, hz, P.R - 4.5, a + Math.PI / 4 + 0.02, a - Math.PI / 4 - 0.02, true); g.fill();   // warning track
+  g.beginPath(); g.moveTo(hx, hz); g.arc(hx, hz, P.inf + 0.5, a - Math.PI / 4 - 0.06, a + Math.PI / 4 + 0.06); g.closePath(); g.fill();   // infield dirt
+  g.save(); g.translate(hx, hz); g.rotate(a - Math.PI / 4);
+  if (!P.soft) { g.fillStyle = '#5a9442'; g.fillRect(1.8, 1.8, P.base - 3.6, P.base - 3.6); }    // the grass infield
+  g.fillStyle = dirt; g.beginPath(); g.arc(0, 0, 4, 0, Math.PI * 2); g.fill();
+  const mx = P.mound * Math.SQRT1_2; g.beginPath(); g.arc(mx, mx, P.soft ? 2.4 : 2.75, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f4f2ec'; for (const [bx, bz] of [[P.base, 0], [P.base, P.base], [0, P.base]]) g.fillRect(bx - 0.25, bz - 0.25, 0.5, 0.5);
+  g.fillRect(mx - 0.3, mx - 0.08, 0.6, 0.16);
+  g.strokeStyle = '#f7f5ef'; g.lineWidth = 0.12; g.beginPath(); g.moveTo(0, 0); g.lineTo(P.R, 0); g.moveTo(0, 0); g.lineTo(0, P.R); g.stroke();
+  g.strokeRect(-1.2, -0.9, 0.9, 1.8); g.strokeRect(0.3, -0.9, 0.9, 1.8);
+  g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function scoreTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 192; const x = c.getContext('2d');
+  x.fillStyle = '#16202b'; x.fillRect(0, 0, 512, 192); x.fillStyle = '#2f5fa8'; x.fillRect(0, 0, 512, 44);
+  x.fillStyle = '#fff'; x.font = 'bold 30px Helvetica, Arial, sans-serif'; x.textAlign = 'center'; x.fillText('PAGE STADIUM', 256, 32);
+  x.font = 'bold 22px monospace'; x.textAlign = 'left'; x.fillStyle = '#ffd35a';
+  x.fillText('GUEST  0 0 0 0 0 0 0 0 0', 24, 96); x.fillText('LIONS  0 0 0 0 0 0 0 0 0', 24, 140);
+  x.fillStyle = '#9ad'; x.fillText('B 0  S 0  O 0', 300, 176);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+export function buildBallparks(heightAt, material) {
+  const k = kit(), { box, add } = k, g = new THREE.Group(), hy = (x, z) => heightAt(x, z);
+  for (const P of PARKS) {
+    const [X0, Z0, X1, Z1] = P.rect, [hx, hz] = P.H, ux = P.u[0], uz = P.u[1], a = Math.atan2(uz, ux);
+    const geo = new THREE.PlaneGeometry(X1 - X0, Z1 - Z0, 24, 24).rotateX(-Math.PI / 2), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i) + (X0 + X1) / 2, z = p.getZ(i) + (Z0 + Z1) / 2; p.setXYZ(i, x, hy(x, z) + 0.09, z); }
+    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: diamondTexture(P), color: '#cfd6c4', toneMapped: false, fog: true })));
+    const at = (r, th) => [hx + Math.cos(a + th) * r, hz + Math.sin(a + th) * r];
+    // the outfield wall, padded dark green with a yellow top line, and foul poles
+    const n = Math.round(P.R * Math.PI / 2 / 3.5);
+    for (let i = 0; i < n; i++) { const t0 = -Math.PI / 4 + i / n * Math.PI / 2, t1 = t0 + Math.PI / 2 / n, [xa, za] = at(P.R + 0.3, t0), [xb, zb] = at(P.R + 0.3, t1);
+      const mx = (xa + xb) / 2, mz = (za + zb) / 2, y = hy(mx, mz), L = Math.hypot(xb - xa, zb - za), ang = Math.atan2(zb - za, xb - xa), hgt = P.soft ? 1.8 : 2.8;
+      box(mx, mz, L + 0.05, 0.3, y - 0.2, y + hgt, '#24452f', ang); box(mx, mz, L + 0.05, 0.34, y + hgt, y + hgt + 0.1, '#e8c33a', ang); }
+    for (const th of [-Math.PI / 4, Math.PI / 4]) { const [x, z] = at(P.R + 0.6, th), y = hy(x, z); box(x, z, 0.2, 0.2, y, y + (P.soft ? 7 : 12), '#e8c33a'); }
+    // the netted backstop behind home: tall posts on an arc, a low wall, rails
+    const rb = P.soft ? 9 : 14;
+    for (let i = 0; i <= 8; i++) { const th = Math.PI * 0.6 + i / 8 * Math.PI * 0.8, [x, z] = at(rb, th), y = hy(x, z);
+      box(x, z, 0.2, 0.2, y, y + (P.soft ? 6 : 9), '#3a3f44');
+      if (i < 8) { const [x2, z2] = at(rb, th + Math.PI * 0.1), mx = (x + x2) / 2, mz = (z + z2) / 2, L = Math.hypot(x2 - x, z2 - z), ang = Math.atan2(z2 - z, x2 - x);
+        box(mx, mz, L, 0.3, y - 0.2, y + 1.0, '#2f5fa8', ang);
+        for (const yy of [2, 3, 4, 5, 6, 7, 8, 8.9]) if (yy < (P.soft ? 6 : 9)) box(mx, mz, L, 0.05, y + yy, y + yy + 0.05, '#3a3f44', ang);
+        for (let q = -L / 2 + 0.5; q < L / 2; q += 0.5) box(mx + Math.cos(ang) * q, mz + Math.sin(ang) * q, 0.02, 0.02, y + 1, y + (P.soft ? 6 : 9), '#55606a'); } }
+    // dugouts along each line: a sunken bench under a flat blue roof
+    for (const s of [-1, 1]) { const th = s * Math.PI / 4, ox = Math.cos(a + th + s * Math.PI / 2) * 5, oz = Math.sin(a + th + s * Math.PI / 2) * 5;
+      const [x, z] = at(P.soft ? 13 : 18, th), cx = x + ox, cz = z + oz, y = hy(cx, cz), ang = a + th, L = P.soft ? 10 : 14;
+      box(cx, cz, L, 2.6, y - 0.6, y + 0.9, '#cfd0cc', ang); box(cx, cz, L, 2.2, y - 0.6, y - 0.3, '#5b5f63', ang);
+      box(cx, cz, L + 0.6, 3.2, y + 2.3, y + 2.5, '#2f5fa8', ang); for (const d of [-L / 2, L / 2]) box(cx + Math.cos(ang) * d, cz + Math.sin(ang) * d, 0.2, 0.2, y + 0.9, y + 2.3, '#cfd0cc'); }
+    // lights
+    for (const [r, th] of P.soft ? [[20, -1.2], [20, 1.2], [62, -0.55], [62, 0.55]] : [[24, -1.15], [24, 1.15], [70, -0.95], [70, 0.95], [112, -0.3], [112, 0.3]]) {
+      const [x, z] = at(r, th), y = hy(x, z), H = P.soft ? 18 : 26;
+      add(new THREE.CylinderGeometry(0.22, 0.38, H, 8).translate(x, y + H / 2, z), '#9aa0a5');
+      box(x, z, 3.4, 0.5, y + H - 1, y + H + 1.2, '#cfd3d6', a + th + Math.PI / 2); }
+    if (P.soft) { for (const s of [-1, 1]) { const [x, z] = at(16, s * Math.PI / 4 + s * 0.55), y = hy(x, z);         // small bleachers
+        for (let i = 0; i < 4; i++) box(x, z, 8, 0.7, y, y + 0.35 * (i + 1), i % 2 ? '#c9c5bc' : '#bdb9b0', a + s * Math.PI / 4); } continue; }
+    // Page: grandstand rising behind the backstop, a roof on columns and the press box
+    for (let i = 0; i < 10; i++) { const r = rb + 2 + i * 0.9;
+      for (let j = 0; j < 12; j++) { const t0 = Math.PI * 0.62 + j / 12 * Math.PI * 0.76, t1 = t0 + Math.PI * 0.76 / 12, [xa, za] = at(r, t0), [xb, zb] = at(r, t1);
+        const mx = (xa + xb) / 2, mz = (za + zb) / 2, y = hy(hx, hz), L = Math.hypot(xb - xa, zb - za) + 0.1, ang = Math.atan2(zb - za, xb - xa);
+        box(mx, mz, L, 0.9, y - 0.2, y + 0.5 + i * 0.42, i % 2 ? '#c9c5bc' : '#bdb9b0', ang);
+        box(mx, mz, L - 0.2, 0.42, y + 0.5 + i * 0.42, y + 0.9 + i * 0.42, '#2f5fa8', ang);
+        if (i === 9) { box(mx, mz, L, 0.3, y + 4.6, y + 8.5, '#e9e6df', ang); box(mx, mz, L + 0.1, 9.5, y + 8.5, y + 8.8, '#f4f2ee', ang); } } }
+    { const [x, z] = at(rb + 13, Math.PI), y = hy(hx, hz); box(x, z, 10, 4, y + 8.8, y + 11.8, '#e9e6df', a + Math.PI / 2); box(x, z, 9.6, 4.05, y + 9.6, y + 11.2, '#3c4d59', a + Math.PI / 2); }
+    { const [x, z] = at(P.R + 9, 0.15), y = hy(x, z);                                                      // scoreboard
+      for (const d of [-3.5, 3.5]) box(x + Math.cos(a + Math.PI / 2) * d, z + Math.sin(a + Math.PI / 2) * d, 0.4, 0.4, y, y + 7, '#4a4f55');
+      box(x, z, 10.4, 0.5, y + 6.5, y + 11, '#1b222b', a + Math.PI / 2);
+      g.userData.score = [x - ux * 0.27, y + 8.75, z - uz * 0.27, a]; }
+  }
+  g.add(k.mesh(material, 0));
+  if (g.userData.score) { const [x, y, z, a] = g.userData.score, m = new THREE.Mesh(new THREE.PlaneGeometry(10, 4.2), new THREE.MeshBasicMaterial({ map: scoreTexture(), toneMapped: false, fog: true }));
+    m.position.set(x, y, z); m.rotation.y = -a - Math.PI / 2; g.add(m); }
   return g;
 }

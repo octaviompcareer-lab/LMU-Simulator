@@ -47,6 +47,7 @@ export const ROOFS = {
   w420829720: null,  // Von der Ahe: flat, with solar panels
   w420830479: null,  // Lions Athletic Center: flat white roof (aerial)
   w420830771: null,  // the baseball batting cage: flat
+  w420829774: null, w420831222: null, // Smith Field dugouts: flat
 };
 
 // Detail added ON TOP of an extruded building (the building itself stays): porticos, rooftop units, planting.
