@@ -27,6 +27,8 @@ export function prepareCore(data) {
   hall('w420829713', 'Huesman Hall', 1742, -663, 1815, -598, 1756, -650, 1800, -612, 17);
   hall('w1377073412', 'Sullivan Hall', 1743, -576, 1815, -516, 1758, -562, 1800, -530, 17);
   if (byId.w420831181) { byId.w420831181.name = 'Academic Resource Center'; byId.w420831181.roof = 'hipped'; }
+  // the lawn south of Regents Terrace has only its own palms (built here); drop the map's trees there
+  { const t = data.trees, keep = []; for (let i = 0; i < t.length; i += 2) if (!(t[i] > 1592 && t[i] < 1622 && t[i + 1] > -634 && t[i + 1] < -600)) keep.push(t[i], t[i + 1]); data.trees = keep; }
   data.areas.push(
     { k: 'paving', name: 'Regents Terrace', rings: [rect(TERRACE.x0, TERRACE.z0, TERRACE.x1, TERRACE.z1)] },
     { k: 'paving', rings: [rect(1624.5, POOLF.z0 - 1, POOLF.x1 + 0.5, POOLF.z1 + 1)] },
@@ -104,9 +106,30 @@ export function buildCore(heightAt, material) {
       flowers(1620.5, -652, 1617, -655.3); flowers(1621, -630.5, 1617.5, -633);
     }
     // the lawn below: two palms and a broad sago palm
-    for (const [x, z] of [[1597.6, -621.5], [1616, -621.5]]) palm(k, x, hy(x, z), z, 12);
+    for (const [x, z] of [[1597.6, -621.5], [1616, -621.5]]) palm(k, x, hy(x, z), z, 17);
+    // the terrace's south edge: a low white curb wall bowing gently out over the lawn (Street View)
+    for (let i = 0; i < 16; i++) { const x0 = 1591 + i * 1.9, x1 = x0 + 1.9, bow = t => -632.6 + 1.2 * Math.sin(Math.PI * (t - 1591) / 30.4);
+      const za = bow(x0), zb = bow(x1), yy = hy((x0 + x1) / 2, (za + zb) / 2) + 0.06;
+      box((x0 + x1) / 2, (za + zb) / 2 + 0.2, Math.hypot(x1 - x0, zb - za) + 0.04, 0.45, yy - 0.3, yy + 0.5, white, Math.atan2(zb - za, x1 - x0)); }
+    // walks down both sides of the lawn
+    for (const x of [1593.3, 1620.7]) for (let z = -631; z < -600; z += 2) { const yy = hy(x, z + 1); box(x, z + 1, 2.6, 1.98, yy - 0.4, yy + 0.05, '#d6d2ca'); }
+    // west of the lawn: a long white planter of ornamental grasses and red-flowering shrubs
+    { const yy = hy(1589.5, -620); box(1589.5, -620, 2.4, 20, yy - 0.3, yy + 0.55, white);
+      for (let z = -629.5; z < -610.5; z += 0.8) add(new THREE.ConeGeometry(0.55, 1.2 + hash2(z) * 0.5, 5).translate(1589.5 + (hash2(z + 2) - 0.5) * 1.2, yy + 1.1, z), hash2(z + 4) > 0.75 ? '#b8432f' : hash2(z + 6) > 0.4 ? '#a8946a' : '#7c8a4c'); }
+    // east of the lawn, in the notch west of Malone: the lion sculpture on a plinth behind tall glass panels
+    { const x = 1631, z = -622, yy = hy(x, z) + 0.06, stone = '#e9e5dd';
+      box(x, z, 4.5, 2.2, yy, yy + 0.9, '#dcd7cd');
+      box(x, z, 2.6, 0.9, yy + 0.9, yy + 1.9, stone);                                           // body
+      box(x - 1.2, z, 0.9, 0.85, yy + 1.5, yy + 2.6, stone); box(x - 1.65, z, 0.5, 0.6, yy + 1.9, yy + 2.4, stone); // head, muzzle
+      add(new THREE.IcosahedronGeometry(0.62, 0).scale(1, 1.1, 1.1).translate(x - 1.1, yy + 2.25, z), stone);   // mane
+      for (const dx of [-0.9, 0.9]) for (const dz of [-0.3, 0.3]) box(x + dx, z + dz, 0.3, 0.25, yy + 0.9, yy + 1.4, stone); // legs
+      box(x + 1.4, z, 0.6, 0.15, yy + 1.6, yy + 1.75, stone, -0.5);                               // tail
+      const glass = new THREE.MeshBasicMaterial({ color: '#cfe3e6', transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide });
+      for (let i = 0; i < 5; i++) { const pz = z - 5 + i * 2.5; g.add(new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4).rotateY(Math.PI / 2).translate(x + 3.2, yy + 1.4, pz), glass));
+        box(x + 3.2, pz - 1.2, 0.08, 0.08, yy, yy + 2.6, '#c8ccd0'); }
+      box(x + 3.2, z, 0.08, 12.5, yy + 2.6, yy + 2.68, '#c8ccd0'); }
     { const x = 1609, z = -628.6, yy = hy(x, z); for (let j = 0; j < 18; j++) { const q = j / 18 * Math.PI * 2;
-      k.add(new THREE.ConeGeometry(0.6, 3.6, 4).scale(1, 1, 0.2).translate(0, 1.8, 0).rotateX(Math.PI / 2 - 0.35 - (j % 3) * 0.15).rotateY(-q + Math.PI / 2).translate(x, yy + 0.6, z), j % 2 ? '#3f6a30' : '#4c7a36'); } }
+      k.add(new THREE.ConeGeometry(0.45, 2.4, 4).scale(1, 1, 0.2).translate(0, 1.2, 0).rotateX(Math.PI / 2 - 0.2 - (j % 3) * 0.12).rotateY(-q + Math.PI / 2).translate(x, yy + 0.35, z), j % 2 ? '#3f6a30' : '#4c7a36'); } }
     g.userData.terrace = { y, ...T };
   }
 
