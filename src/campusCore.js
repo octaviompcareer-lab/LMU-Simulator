@@ -253,7 +253,13 @@ export function buildCore(heightAt, material) {
       add(new THREE.CylinderGeometry(0.2, 0.28, 3.4, 6).translate(x, ty + 1.7, z), '#6f5d48'); add(new THREE.IcosahedronGeometry(2.6, 0).scale(1, 0.85, 1).translate(x, ty + 4.6, z), '#55743a'); }
     for (const [x, z, w, d] of [[1784.5, -628.5, 18.6, 2], [1767, -620, 2, 16], [1785, -565, 12, 1.6]]) { const ty = hy(x, z);
       box(x, z, w, d, ty - 0.2, ty + 0.5, '#ece7dc'); box(x, z, w - 0.3, d - 0.3, ty + 0.45, ty + 0.6, '#5a4636');
-      for (let i = 0; i < Math.round(w * d / 2); i++) add(new THREE.IcosahedronGeometry(0.35, 0).translate(x + (hash2(i + x) - 0.5) * (w - 0.6), ty + 0.8, z + (hash2(i * 3 + z) - 0.5) * (d - 0.6)), i % 4 ? '#5c7440' : '#a8566a'); } }
+      for (let i = 0; i < Math.round(w * d / 2); i++) add(new THREE.IcosahedronGeometry(0.35, 0).translate(x + (hash2(i + x) - 0.5) * (w - 0.6), ty + 0.8, z + (hash2(i * 3 + z) - 0.5) * (d - 0.6)), i % 4 ? '#5c7440' : '#a8566a'); }
+    // along Ignatian Circle (aerial): dry gravel beds of low shrubs, grasses and agaves between the walk and both halls
+    for (const [z0, z1] of [[-662, -599], [-575, -517]]) for (let z = z0; z < z1; z += 1.2) { const x = 1739.5, ty = hy(x, z), k = hash2(z * 7.1);
+      box(x, z + 0.6, 4.2, 1.2, ty - 0.2, ty + 0.06, '#c9b99c');
+      if (k < 0.45) add(new THREE.IcosahedronGeometry(0.45 + k, 0).scale(1, 0.6, 1).translate(x - 0.8 + hash2(z) * 1.6, ty + 0.3, z + 0.6), k < 0.2 ? '#7d8a5a' : '#5f7448');
+      else if (k < 0.7) for (let j = 0; j < 7; j++) add(new THREE.ConeGeometry(0.1, 0.8, 3).translate(0, 0.4, 0).rotateZ(0.7).rotateY(j * 0.9).translate(x + 0.6, ty + 0.06, z + 0.6), '#8f9a83');
+      else if (k < 0.8) for (let j = 0; j < 12; j++) add(new THREE.ConeGeometry(0.04, 0.9, 3).translate(0, 0.45, 0).rotateZ(0.25).rotateY(j * 0.52).translate(x - 0.9, ty + 0.06, z + 0.6), '#b7a77c'); } }
 
   // --- Palm Walk: the long east-west walk from Hannon Library past Lawton Plaza, across Ignatian Circle and along
   // Von der Ahe, past Malone and Foley Annex and across Ignatian Circle to Doheny Hall, lined on both sides with tall palms (satellite). Gaps at the road crossing
