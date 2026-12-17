@@ -1,6 +1,7 @@
 // minimap.js: a round map in the corner. The whole area is painted ONCE into an offscreen canvas (2 m per pixel)
 // from the same data and palette as the world; each frame only draws a rotated crop of it around the player and
-// the arrow, so it costs next to nothing. Heading-up: the map turns so the way you face is always up. M toggles it.
+// the arrow, so it costs next to nothing. Heading-up: the map turns so the way you face is always up. The painted
+// map is shared with the full-screen map (bigmap.js), which M or a click on the minimap opens.
 import { palette } from './look.js';
 import { toPts } from './geom.js';
 import { isLot } from './parking.js';
@@ -39,11 +40,7 @@ export function createMinimap(data, field, landmarkIds, el) {
 
   const view = el.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2), size = el.clientWidth || 168;
   el.width = el.height = Math.round(size * dpr);
-  let on = true;
-  addEventListener('keydown', e => { if (e.code === 'KeyM') { on = !on; el.style.display = on ? '' : 'none'; } });
-
-  return function draw(px, pz, yaw) {
-    if (!on) return;
+  function draw(px, pz, yaw) {
     const n = el.width, k = n / 2 / (RANGE * s); // screen px per map px
     view.setTransform(1, 0, 0, 1, 0, 0);
     view.clearRect(0, 0, n, n);
@@ -58,5 +55,7 @@ export function createMinimap(data, field, landmarkIds, el) {
     const a = 7 * dpr;
     view.beginPath(); view.moveTo(n / 2, n / 2 - a * 1.3); view.lineTo(n / 2 + a, n / 2 + a); view.lineTo(n / 2, n / 2 + a * 0.4); view.lineTo(n / 2 - a, n / 2 + a); view.closePath();
     view.fill(); view.stroke();
-  };
+  }
+  draw.painted = { map, x0, z0, s };
+  return draw;
 }

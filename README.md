@@ -43,6 +43,10 @@ Click to look around, WASD or arrows to walk, Shift to run, Space to jump.
   added in `src/parking.js` (`EXTRA_LOTS`), since OSM doesn't map them.
 - The chapel lawn west of the chapel: a curved row of stalls along Lot I, two big shade trees, umbrella tables in
   red, orange and white, and red benches by the walks (`src/chapelLawn.js`).
+- Fly: press 5 (or the Fly button). WASD to move, Space or E to climb, Q or C to sink, Shift to go fast; on-screen
+  arrows do the same.
+- Map: press M or click the minimap for a full-screen map with place names. Drag to pan, scroll to zoom, and click
+  anywhere to go there (`src/bigmap.js`).
 - Rides: press 1-4 (or use the buttons) to walk, skateboard, e-scooter or bike. Rides keep momentum, lean into
   turns, slow on hills and the camera swings in behind (`src/rides.js`, `src/player.js`).
 - A student character with swinging arms and legs, lamp posts, benches and trash cans along the campus paths (`src/props.js`), and a

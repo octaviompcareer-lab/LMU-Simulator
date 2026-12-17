@@ -13,8 +13,9 @@ export const RIDES = {
   skate:   { label: 'Skateboard', max: 7.5, boost: 10,  acc: 3.2, coast: 0.7, turn: 2.6, grade: 0.55, deck: 0.13 },
   scooter: { label: 'E-scooter',  max: 9.5, boost: 12,  acc: 5.0, coast: 2.2, turn: 2.3, grade: 0.25, deck: 0.16 },
   bike:    { label: 'Bike',       max: 9,   boost: 13.5, acc: 3.8, coast: 0.9, turn: 2.0, grade: 0.45, deck: 0.1 },
+  fly:     { label: 'Fly',        speed: 22, boost: 65 }, // no vehicle: Space/E up, Q/C down, Shift for speed
 };
-export const ORDER = ['walk', 'skate', 'scooter', 'bike'];
+export const ORDER = ['walk', 'skate', 'scooter', 'bike', 'fly'];
 
 const C = { crimson: palette.accent, navy: '#2f3d5c', grip: '#2a2a2c', cream: '#f2ead8', metal: '#8b8e92', dark: '#2e3236', tyre: '#1f1f22', seat: '#2a2624', light: '#fff2c4' };
 const P = (geo, col) => { const g = paint(geo.index ? geo.toNonIndexed() : geo, col); g.deleteAttribute('uv'); return g; };

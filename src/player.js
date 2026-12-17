@@ -64,8 +64,8 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
   // ---- input
   addEventListener('keydown', e => {
     keys.add(e.code);
-    if (e.code === 'Space' && st.ground) { st.vy = st.mode === 'walk' ? 5 : 4; st.ground = false; }
-    const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
+    if (e.code === 'Space' && st.ground && st.mode !== 'fly') { st.vy = st.mode === 'walk' ? 5 : 4; st.ground = false; }
+    const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
     if (n >= 0) setRide(ORDER[n]);
   });
   addEventListener('keyup', e => keys.delete(e.code));
@@ -118,9 +118,18 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
     if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
     st.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const x0 = pos.x, z0 = pos.z, y0 = groundAt(x0, z0, pos.y), ride = RIDES[st.mode], riding = st.mode !== 'walk';
+    const x0 = pos.x, z0 = pos.z, y0 = groundAt(x0, z0, pos.y), ride = RIDES[st.mode], flying = st.mode === 'fly', riding = st.mode !== 'walk' && !flying;
+    let climb = 0;
     let turned = 0;
-    if (!riding) {
+    if (flying) {
+      // fly: move where the camera faces, climb and sink with keys (or the on-screen arrows), no gravity
+      const v = st.sprint ? ride.boost : ride.speed;
+      climb = (keys.has('Space') || keys.has('KeyE') || st.up ? 1 : 0) - (keys.has('KeyQ') || keys.has('KeyC') || st.down ? 1 : 0);
+      st.speed += ((move.lengthSq() > 0 ? v : 0) - st.speed) * Math.min(1, dt * 3);
+      if (move.lengthSq() > 0) { move.normalize(); st.yaw += wrap(Math.atan2(-move.x, -move.z) - st.yaw) * Math.min(1, dt * 6); }
+      pos.x -= Math.sin(st.yaw) * st.speed * dt; pos.z -= Math.cos(st.yaw) * st.speed * dt;
+      pos.y = Math.min(y0 + 450, pos.y + climb * v * 0.6 * dt);
+    } else if (!riding) {
       if (move.lengthSq() > 0) {
         move.normalize().multiplyScalar((st.sprint ? SPRINT : WALK) * dt);
         pos.add(move);
@@ -149,9 +158,12 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
       if (st.ground && d > 0.001) st.speed = Math.max(0, Math.min(ride.boost * 1.25, st.speed - 9.8 * ride.grade * (groundAt(pos.x, pos.z, pos.y) - y0) / d * dt));
     }
     const g = groundAt(pos.x, pos.z, pos.y);
-    st.vy -= 14 * dt; pos.y += st.vy * dt;
-    if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
-    else if (st.ground && pos.y - g < 0.4 && st.vy <= 0) pos.y = g; // stick to downhill slopes
+    if (flying) { st.vy = 0; if (pos.y <= g) pos.y = g; st.ground = pos.y <= g + 0.05; }
+    else {
+      st.vy -= 14 * dt; pos.y += st.vy * dt;
+      if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
+      else if (st.ground && pos.y - g < 0.4 && st.vy <= 0) pos.y = g; // stick to downhill slopes
+    }
 
     // step phase by distance: one full cycle per two strides
     const moved = Math.hypot(pos.x - x0, pos.z - z0);
@@ -166,7 +178,14 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     legs.forEach((l, i) => { l.position.set(i ? 0.1 : -0.1, 0.86, 0); l.rotation.set(0, 0, 0); l.scale.set(1, 1, 1); });
     arms.forEach((a, i) => { a.position.set(i ? 0.27 : -0.27, 1.43, 0); a.rotation.set(0, 0, i ? 0.08 : -0.08); });
     const air = st.ground ? 0 : 0.5;
-    if (!riding) {
+    if (flying && !st.ground) {
+      // flying pose: tip forward with speed, one fist out front, legs together; a gentle bob when hovering
+      const f = Math.min(1, st.speed / ride.speed), t = performance.now() / 1000;
+      man.position.y = 0.9 + Math.sin(t * 2) * 0.08 * (1 - f);
+      man.rotation.x = -1.25 * f + climb * 0.25;
+      arms[0].rotation.set(0.4 + 2.6 * f, 0, -0.15); arms[1].rotation.set(0.25 * f, 0, 0.12);
+      legs.forEach((l, i) => { l.rotation.x = (i ? 0.12 : -0.05) * (1 - f) + 0.05; });
+    } else if (!riding) {
       st.phase = (st.phase + moved / (STRIDE * (st.sprint ? 1.6 : 1) * 2)) % 1;
       const swing = Math.sin(st.phase * TAU) * Math.min(1, moved / dt / WALK);
       const bob = st.ground ? Math.abs(swing) * 0.04 : 0, k = st.sprint ? 0.75 : 0.5;
@@ -214,14 +233,14 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     const pivot = new THREE.Vector3(pos.x, pos.y + EYE, pos.z);
     const dir = new THREE.Vector3(Math.sin(st.camYaw) * Math.cos(st.camPitch), -Math.sin(st.camPitch), Math.cos(st.camYaw) * Math.cos(st.camPitch));
     if (riding && st.speed > 1 && performance.now() - st.lastMouse > 1200) st.camYaw += wrap(st.yaw - st.camYaw) * Math.min(1, dt * 1.6);
-    const want = DIST * (riding ? 1.18 : st.sprint ? 1.12 : 1);
+    const want = DIST * (flying ? 1.7 : riding ? 1.18 : st.sprint ? 1.12 : 1);
     let free = want;
     for (let t = 0.3; t <= want; t += 0.25) { const p = pivot.clone().addScaledVector(dir, t); if (solid(p.x, p.y, p.z)) { free = Math.max(0.3, t - 0.3); break; } }
     st.camDist = free < st.camDist ? free : st.camDist + (free - st.camDist) * Math.min(1, dt * 3);
     camera.position.copy(pivot).addScaledVector(dir, st.camDist);
     rig.visible = st.camDist > 1.2; // pressed against a wall: don't fill the screen with the back of the character
     camera.lookAt(pivot);
-    const fov = (camera.aspect < 1 ? 75 : 55) + (riding ? Math.min(9, st.speed * 0.6) : st.sprint && moved > 0 ? 4 : 0);
+    const fov = (camera.aspect < 1 ? 75 : 55) + (riding ? Math.min(9, st.speed * 0.6) : flying ? Math.min(10, st.speed * 0.15) : st.sprint && moved > 0 ? 4 : 0);
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
   }
 

@@ -15,6 +15,7 @@ import { buildProps } from './props.js';
 import { EXTRA, buildChapelLawn } from './chapelLawn.js';
 import { buildParking, EXTRA_LOTS } from './parking.js';
 import { createMinimap } from './minimap.js';
+import { createBigMap } from './bigmap.js';
 import { createPlayer } from './player.js';
 import { RIDES, ORDER } from './rides.js';
 import { installDebug } from './debug.js';
@@ -86,16 +87,24 @@ async function main() {
     b.addEventListener('click', () => { player.setRide(k); canvas.focus(); });
     $('rides').append(b); return [k, b];
   });
-  const showRide = m => buttons.forEach(([k, b]) => b.setAttribute('aria-pressed', k === m));
+  const showRide = m => { buttons.forEach(([k, b]) => b.setAttribute('aria-pressed', k === m)); $('flyctl').hidden = m !== 'fly'; };
+  // fly: on-screen up/down arrows (held), for touch and for anyone who'd rather click than use Space/Q
+  for (const [id, key] of [['up', 'up'], ['down', 'down']]) {
+    const b = $('fly-' + id), set = v => e => { e.preventDefault(); player.state[key] = v; };
+    b.addEventListener('pointerdown', set(true)); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, set(false));
+  }
   player.onRide(showRide); showRide('walk');
   // spawn: the data's own spawn point (LMU: the south end of the Sunken Garden, looking up at Sacred Heart Chapel),
   // else the origin; then the nearest point outside every building (spiral search)
   const chapel = buildings.records.find(b => b.id === 'w420830503');
   const sp = chapel ? { x: (chapel.box[0] + chapel.box[2]) / 2, z: chapel.box[3] + 96, yaw: 0 } : { x: 0, z: 0, yaw: 0 };
-  for (let k = 0, a = 0; k < 400; k++, a += 0.7) {
-    const r = k * 0.8, x = sp.x + Math.cos(a) * r, z = sp.z + Math.sin(a) * r;
-    if (!buildings.grid.at(x, z).some(b => inside(b.rings, x, z))) { player.go(x, z); player.look(sp.yaw, -0.12); break; }
-  }
+  const goNear = (x0, z0) => { // the nearest spot outside every building (spiral search); walk-in buildings count as open
+    for (let k = 0, a = 0; k < 400; k++, a += 0.7) {
+      const r = k * 0.8, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r;
+      if (!buildings.grid.at(x, z).some(b => inside(b.rings, x, z) && (!b.solids || b.solids.some(w => inside(w.rings, x, z))))) { player.go(x, z); return; }
+    }
+  };
+  goNear(sp.x, sp.z); player.look(sp.yaw, -0.12);
 
   // place names: the smallest named area under the player, at most 4 times a second
   const named = data.areas.filter(a => a.name).map(a => ({ name: a.name, rings: a.rings.map(toPts) })).map(a => ({ ...a, size: Math.abs(area(a.rings[0])) })).sort((a, b) => a.size - b.size);
@@ -105,6 +114,14 @@ async function main() {
     const p = player.pos, b = buildings.grid.at(p.x, p.z).find(b => b.name && inside(b.rings, p.x, p.z));
     $('place').textContent = b?.name || named.find(a => inside(a.rings, p.x, p.z))?.name || '';
   };
+
+  // the big map: M or a click on the minimap; a click on it takes you there (flying, you arrive in the air)
+  const bigmap = createBigMap({ painted: minimap.painted, data, player, onPick: (x, z) => {
+    goNear(x, z);
+    if (player.state.mode === 'fly') player.pos.y += 25;
+    canvas.focus();
+  } });
+  $('minimap').addEventListener('click', () => bigmap.open());
 
   const resize = () => {
     const w = innerWidth || 1280, h = innerHeight || 800; // a hidden pane can report 0x0
