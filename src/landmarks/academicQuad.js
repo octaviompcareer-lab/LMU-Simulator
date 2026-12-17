@@ -89,7 +89,7 @@ export function vonDerAhe({ building, material }) {
 // Lawton Plaza: the Drollinger Family Stage on the lawn's east edge (in place of its map box): a raised stage under a
 // thin white floating canopy on clusters of slender columns, a black lighting grid under it, hung speakers, black side
 // curtains and a row of flags either side; behind it (east) a bosque of small trees in planters edged with timber
-// benches, a line of bollards, palms, and a band of ornamental grasses along the south of the lawn. From photos.
+// benches, a line of bollards and a band of ornamental grasses along the south of the lawn. From photos.
 function stageTexture() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 64; const x = c.getContext('2d');
   x.fillStyle = '#7d7a73'; x.font = 'bold 40px Helvetica, Arial, sans-serif'; x.textBaseline = 'middle';
@@ -127,7 +127,7 @@ export function lawtonPlaza({ building, material, heightAt }) {
 
   // the wide concrete walk between the lawn and the trees, scored into slabs
   for (let z = -586; z < -538; z += 2.4) { const x = 1464.2, g = g0(x, z + 1.2); box(x, z + 1.2, 4.4, 2.36, g - 0.4, g + 0.07, '#cfcbc3'); }
-  // behind the stage: a grid of small trees in planters edged with timber benches, bollards, palms
+  // behind the stage: a grid of small trees in planters edged with timber benches, bollards
   for (let ix = 0; ix < 3; ix++) for (let iz = 0; iz < 6; iz++) {
     const x = 1469 + ix * 5, z = -577 + iz * 5.2, g = g0(x, z);
     box(x, z, 4, 4.2, g - 0.3, g + 0.1, '#4a3d31');                                   // bed
@@ -138,9 +138,6 @@ export function lawtonPlaza({ building, material, heightAt }) {
     add(new THREE.IcosahedronGeometry(0.7, 0).scale(1.4, 0.5, 1.4).translate(x, g + 0.25, z), '#4f6b33');
   }
   for (let z = -578; z <= -548; z += 2.5) { const x = 1485, g = g0(x, z); add(new THREE.CylinderGeometry(0.16, 0.16, 0.95, 8).translate(x, g + 0.47, z), '#1e1f21'); }
-  for (const [x, z] of [[1487, -583], [1489, -575], [1488, -566], [1490, -556], [1487, -547]]) { const g = g0(x, z), H = 15 + hash(x, z) * 5;
-    add(new THREE.CylinderGeometry(0.22, 0.3, H, 7).translate(x, g + H / 2, z), '#8a7a63');
-    for (let j = 0; j < 11; j++) { const q = j / 11 * Math.PI * 2; add(new THREE.ConeGeometry(0.5, 4, 4).scale(1, 1, 0.25).translate(0, 2, 0).rotateX(Math.PI / 2 + 0.55).rotateY(-q + Math.PI / 2).translate(x, g + H, z), j % 2 ? '#6d8a45' : '#5d7d3c'); } }
   // ornamental grasses in a long band along the south of the lawn, east of the seating
   for (let x = 1455; x < 1482; x += 1.1) { const z = -540.5 + (hash(x, 1) - 0.5) * 0.6, g = g0(x, z);
     add(new THREE.ConeGeometry(0.75, 1.5 + hash(x, 2) * 0.5, 5).translate(x, g + 0.8, z), hash(x, 3) > 0.5 ? '#a8946a' : '#93835e'); }

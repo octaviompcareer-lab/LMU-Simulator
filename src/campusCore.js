@@ -133,6 +133,13 @@ export function buildCore(heightAt, material) {
     g.userData.terrace = { y, ...T };
   }
 
+  // --- Palm Walk: the long east-west walk from Hannon Library past Lawton Plaza, across Ignatian Circle and along
+  // Von der Ahe to the plaza by Foley, lined on both sides with tall palms (satellite). Gaps at the road crossing
+  { const zs = [-583.2, -590.6];
+    for (let x = 1386; x <= 1612; x += 7.2) { if (x > 1477 && x < 1500) continue;
+      for (const z0 of zs) { const z = z0 + (x > 1490 ? -0.6 : 0), H = 15 + ((x * 7 + z0) % 3), y = hy(x, z); palm(k, x, y, z, H); } }
+  }
+
   // --- Foley's reflecting pool (a long turquoise basin along the building's west face, stone coping, two rows of
   // water jets), a strip of grey paving with white circles beside it with red-umbrella tables; the Lair's patio in
   // Malone's courtyard, with its glass front and sign; a row of palms along the walk between Malone and Foley
@@ -223,6 +230,7 @@ export function buildCore(heightAt, material) {
 
 function palm(k, x, y, z, H) {
   k.add(new THREE.CylinderGeometry(0.22, 0.32, H, 7).translate(x, y + H / 2, z), '#8a7a63');
+  if (H > 14) for (let j = 0; j < 9; j++) { const q = (j + 0.5) / 9 * Math.PI * 2; k.add(new THREE.ConeGeometry(0.5, 3.6, 4).scale(1, 1, 0.25).translate(0, 1.8, 0).rotateX(Math.PI / 2 - 0.25).rotateY(-q + Math.PI / 2).translate(x, y + H + 0.2, z), '#6f8c47'); } // a fuller, upturned inner crown
   for (let j = 0; j < 11; j++) { const q = j / 11 * Math.PI * 2; k.add(new THREE.ConeGeometry(0.5, 4, 4).scale(1, 1, 0.25).translate(0, 2, 0).rotateX(Math.PI / 2 + 0.55).rotateY(-q + Math.PI / 2).translate(x, y + H, z), j % 2 ? '#6d8a45' : '#5d7d3c'); }
 }
 
