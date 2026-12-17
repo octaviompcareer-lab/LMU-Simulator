@@ -78,8 +78,8 @@ export function buildCore(heightAt, material) {
     g.userData.terrace = { y, ...T };
   }
 
-  // --- Foley's reflecting pool (a long turquoise basin along the building's west face, stone coping, a row of low
-  // bubblers), a strip of grey paving with white circles beside it with red-umbrella tables; the Lair's patio in
+  // --- Foley's reflecting pool (a long turquoise basin along the building's west face, stone coping, two rows of
+  // water jets), a strip of grey paving with white circles beside it with red-umbrella tables; the Lair's patio in
   // Malone's courtyard, with its glass front and sign; a row of palms along the walk between Malone and Foley
   { const P = POOLF, py = Math.max(hy(P.x0, P.z0), hy(P.x1, P.z1), hy(P.x0, P.z1), hy(P.x1, P.z0)) + 0.35;
     const mx = (P.x0 + P.x1) / 2, mz = (P.z0 + P.z1) / 2, W = P.x1 - P.x0, D = P.z1 - P.z0;
@@ -87,9 +87,18 @@ export function buildCore(heightAt, material) {
     for (const [x, z, w, d] of [[mx, P.z0 - 0.3, W + 1.2, 0.6], [mx, P.z1 + 0.3, W + 1.2, 0.6], [P.x0 - 0.3, mz, 0.6, D], [P.x1 + 0.3, mz, 0.6, D]])
       box(x, z, w, d, py - 1.2, py, '#e3d9c4');                                                     // coping
     box((P.x0 + P.x1) / 2, (P.z0 + P.z1) / 2, P.x1 - P.x0, P.z1 - P.z0, py - 0.25, py - 0.12, '#3fb3b5');       // water
-    for (let z = P.z0 + 1.5; z < P.z1; z += 3) for (let x = P.x0 + 2.25; x < P.x1; x += 4.5) {
-      add(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 6).translate(x, py, z), '#d8d2c4');
-      g.add(new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.7, 8, 1, true).rotateX(Math.PI).translate(x, py + 0.2, z), new THREE.MeshBasicMaterial({ color: '#e8f7fb', transparent: true, opacity: 0.5, depthWrite: false })));
+    // the jets: two rows of vertical spouts, each a clear column with a falling crown and a ring of foam on the water
+    { const mist = new THREE.MeshBasicMaterial({ color: '#eef9fc', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+      const foam = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7, depthWrite: false });
+      const wy = py - 0.12;
+      for (let z = P.z0 + 1.5; z < P.z1; z += 3) for (let x = P.x0 + 2.25; x < P.x1; x += 4.5) {
+        const H = 2.2 + ((Math.round(z) & 1) ? 0.4 : 0);
+        add(new THREE.CylinderGeometry(0.12, 0.12, 0.15, 8).translate(x, wy + 0.02, z), '#cfc9bb');                          // nozzle
+        g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, H, 8, 1, true).translate(x, wy + H / 2, z), mist));      // column
+        g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1).scale(1.3, 0.8, 1.3).translate(x, wy + H, z), mist)); // spray at the top
+        g.add(new THREE.Mesh(new THREE.ConeGeometry(0.7, H * 0.85, 12, 1, true).translate(x, wy + H * 0.5, z), new THREE.MeshBasicMaterial({ color: '#e3f4f8', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }))); // falling veil
+        g.add(new THREE.Mesh(new THREE.RingGeometry(0.2, 0.75, 16).rotateX(-Math.PI / 2).translate(x, wy + 0.015, z), foam)); // foam ring
+      }
     }
     for (let x = 1625; x < 1633; x += 2) for (let z = P.z0 - 1; z < P.z1 + 1; z += 2) { const y = hy(x + 1, z + 1);  // circle-patterned paving
       box(x + 1, z + 1, 1.98, 1.98, y - 0.5, y + 0.06, '#8f8d88');
