@@ -15,7 +15,7 @@ const rect = (x0, z0, x1, z1) => [x0, z0, x1, z0, x1, z1, x0, z1];
 const POOL = { x0: 1760, x1: 1808, z0: -380, z1: -352 }, DECK = { x0: 1752, x1: 1815, z0: -383, z1: -343 };
 const TERRACE = { x0: 1590, x1: 1621.5, z0: -655.6, z1: -632.5 }; // between St. Robert's and Malone; the half-round steps are in sunkenGarden.js
 const POOLF = { x0: 1633.5, x1: 1642.5, z0: -571, z1: -541 }; // Foley's reflecting pool, along its west face (satellite)
-const LAIR = { x0: 1640, x1: 1669, z0: -615, z1: -598 };       // the Lair's patio in the notch of Malone's south-west corner
+const LAIR = { x0: 1643.2, x1: 1669, z0: -615, z1: -598 };       // the Lair's patio in the notch of Malone's south-west corner
 
 export function prepareCore(data) {
   const byId = Object.fromEntries(data.buildings.map(b => [b.id, b]));
@@ -33,7 +33,7 @@ export function prepareCore(data) {
   data.paths = data.paths.filter(p => !(p.p.length <= 6 && [1590, 1618].some(x => Math.abs(p.p[0] - x) < 1 && Math.abs(p.p[2] - x) < 1) && p.p[1] < -630 && p.p[3] > -600));
   const same = (p, q) => Math.abs(p[0] - q[0]) < 1 && Math.abs(p[1] - q[1]) < 1;
   data.paths = data.paths.filter(p => !same(p.p, [1495, -607]) && !same(p.p, [1568, -618]));   // the garden's stray map walks
-  data.areas.push({ k: 'grass', rings: [rect(1506, -616.8, 1588.5, -593)] }, { k: 'grass', rings: [rect(1622.3, -616.5, 1634.6, -597.6)] },
+  data.areas.push({ k: 'grass', rings: [rect(1506, -616.8, 1588.5, -593)] }, { k: 'grass', rings: [rect(1622.8, -620.6, 1631.4, -614.6)] }, { k: 'grass', rings: [rect(1622.8, -614.6, 1643, -597.6)] },
     { k: 'paving', rings: [rect(1502, -592.6, 1622, -579.6)] });
   for (const [x, z] of [[1559, -601], [1574, -606.5], [1537, -604], [1527, -598], [1566, -596.5]]) data.trees.push(x, z);
   // the mall's lawns are kept clear of the map's trees (its own rows of trees are built here)
@@ -44,7 +44,8 @@ export function prepareCore(data) {
     { k: 'paving', name: 'Regents Terrace', rings: [rect(TERRACE.x0, TERRACE.z0, TERRACE.x1, TERRACE.z1)] },
     { k: 'paving', rings: [rect(1624.5, POOLF.z0 - 1, POOLF.x1 + 0.5, POOLF.z1 + 1)] },
     { k: 'paving', rings: [rect(LAIR.x0, LAIR.z0 - 1, LAIR.x1 + 1, LAIR.z1 + 0.5)] },
-    { k: 'paving', rings: [rect(1635.5, -631.8, 1646, -615)] },                     // the patio's upper arm
+    { k: 'paving', rings: [rect(1622.8, -631.8, 1650, -625.3)] },                   // the walk along Malone's south face
+    { k: 'paving', rings: [rect(1633.2, -626.4, 1646.3, -616.4)] },                 // the patio's upper arm
     { k: 'grass', rings: [rect(1595, -632.5, 1619, -600)] },
     { k: 'paving', name: 'Palm Walk', rings: [rect(1622, -592.6, 1718, -579.6)] },
     // the mall running south from Palm Walk (aerial): concrete walks either side of a chain of lawns and a paved court
@@ -137,7 +138,7 @@ export function buildCore(heightAt, material) {
     { const yy = hy(1589.5, -620); box(1589.5, -620, 2.4, 20, yy - 0.3, yy + 0.55, white);
       for (let z = -629.5; z < -610.5; z += 0.8) add(new THREE.ConeGeometry(0.55, 1.2 + hash2(z) * 0.5, 5).translate(1589.5 + (hash2(z + 2) - 0.5) * 1.2, yy + 1.1, z), hash2(z + 4) > 0.75 ? '#b8432f' : hash2(z + 6) > 0.4 ? '#a8946a' : '#7c8a4c'); }
     // east of the lawn, in the notch west of Malone: the lion sculpture on a plinth behind tall glass panels
-    { const x = 1628.2, z = -622, yy = hy(x, z) + 0.06, stone = '#e9e5dd';
+    { const x = 1628.2, z = -609, yy = hy(x, z) + 0.06, stone = '#e9e5dd';
       box(x, z, 4.5, 2.2, yy, yy + 0.9, '#dcd7cd');
       box(x, z, 2.6, 0.9, yy + 0.9, yy + 1.9, stone);                                           // body
       box(x - 1.2, z, 0.9, 0.85, yy + 1.5, yy + 2.6, stone); box(x - 1.65, z, 0.5, 0.6, yy + 1.9, yy + 2.4, stone); // head, muzzle
@@ -253,7 +254,7 @@ export function buildCore(heightAt, material) {
         box(sx, sz, 0.42, 0.42, y + 0.42, y + 0.47, '#2b2e30'); box(x + Math.cos(q) * 1.15, z + Math.sin(q) * 1.15, 0.42, 0.05, y + 0.47, y + 0.85, '#2b2e30', -q + Math.PI / 2); }
       if (umb) { add(new THREE.CylinderGeometry(0.035, 0.035, 2.5, 5).translate(x, y + 1.25, z), '#e9e6df');
         add(new THREE.ConeGeometry(1.5, 0.5, 8).translate(x, y + 2.55, z), '#c8392b'); } };
-    for (const [x, z] of [[1640, -628.5], [1640, -623.5], [1640.5, -618.5],                                  // upper arm
+    for (const [x, z] of [[1634.6, -622.8], [1638.6, -621.6], [1635.4, -618.6], [1638.4, -618.6], [1641.6, -619], // upper arm
                           [1644.5, -612.5], [1649, -612.5], [1645, -607.5], [1648.5, -603], [1644.5, -601.5], // lower arm
                           [1657.5, -611.5], [1662, -612.5], [1657, -603], [1661.5, -606.5], [1666, -603.5], [1662, -600.8]])
       table(x, z, true);
@@ -272,29 +273,32 @@ export function buildCore(heightAt, material) {
       box(1644.2, -598, 0.25, 4, wy, wy + 1.0, '#f2efe8');                                          // ramp rail wall
       // the patio's stepped west edge: white walls with glass panels above the lawn (with the lion), and a step down
       // from the upper arm to the lower
-      for (const [x0, z0, x1, z1] of [[1635.5, -629.2, 1635.5, -616.5], [1635.5, -616.5, 1639.5, -616.5], [1639.5, -612.6, 1639.5, -598.5], [1639.5, -598.5, 1644.2, -598.5]]) {
+      for (const [x0, z0, x1, z1] of [[1633.2, -625.4, 1633.2, -616.6], [1633.2, -616.6, 1643.2, -616.6], [1643.2, -614.6, 1643.2, -598.5]]) {
         const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = Math.max(0.5, Math.abs(x1 - x0)), d = Math.max(0.5, Math.abs(z1 - z0)), y = hy(cx, cz);
         box(cx, cz, w, d, y - 0.5, y + 0.7, '#f2efe8');
         g.add(new THREE.Mesh(new THREE.BoxGeometry(w > 0.5 ? w : 0.04, 1.0, d > 0.5 ? d : 0.04).translate(cx, y + 1.2, cz), glass));
         box(cx, cz, w > 0.5 ? w : 0.1, d > 0.5 ? d : 0.1, y + 1.68, y + 1.74, '#cfd3d4'); }
-      { const y = hy(1641, -616); box(1641, -616, 10, 0.6, y - 0.3, y + 0.2, '#e4e0d7'); }               // step between the arms
-      // two ramps up from the lawn, each running along the outside of the patio's west wall between low white walls
-      // with a steel handrail, turning in through a gap in the wall at the top (aerial)
-      const ramp = (cx, w, zLo, zHi, wallX, landZ0, landZ1, landX1) => {
-        const yLo = hy(cx, zLo) + 0.02, yHi = hy(landX1 - 1, (landZ0 + landZ1) / 2) + 0.05, L = Math.abs(zHi - zLo), a = Math.atan2(yHi - yLo, L) * Math.sign(zLo - zHi);
-        add(new THREE.BoxGeometry(w, 0.3, Math.hypot(L, yHi - yLo)).rotateX(a).translate(cx, (yLo + yHi) / 2 - 0.15, (zLo + zHi) / 2), '#dcd7cc'); // the slope
-        box(cx, (zLo + zHi) / 2, w, L, yLo - 0.6, Math.min(yLo, yHi) - 0.1, '#e4e0d7');                                    // its base
-        const lx0 = Math.min(cx - w / 2, wallX), lz = (landZ0 + landZ1) / 2;
-        box((lx0 + landX1) / 2, lz, landX1 - lx0, Math.abs(landZ1 - landZ0), yHi - 0.8, yHi, '#dcd7cc');                     // landing
-        const ox = cx - w / 2 - 0.15, zs = Math.min(zLo, landZ0, landZ1), ze = Math.max(zLo, landZ0, landZ1);
-        add(new THREE.BoxGeometry(0.3, 0.9, Math.hypot(L, yHi - yLo)).rotateX(a).translate(ox, (yLo + yHi) / 2 + 0.45, (zLo + zHi) / 2), '#f2efe8'); // outer wall
-        box(ox, lz, 0.3, Math.abs(landZ1 - landZ0) + 0.3, yHi - 0.8, yHi + 0.9, '#f2efe8');
-        for (const rx of [ox, cx + w / 2 - 0.05]) {
-          add(new THREE.CylinderGeometry(0.03, 0.03, Math.hypot(L, yHi - yLo), 6).rotateX(Math.PI / 2 + a).translate(rx, (yLo + yHi) / 2 + 1.0, (zLo + zHi) / 2), '#aeb3b5');
-          for (const t of [0.05, 0.5, 0.95]) { const z = zLo + (zHi - zLo) * t, y = yLo + (yHi - yLo) * t; box(rx, z, 0.05, 0.05, y, y + 1.0, '#aeb3b5'); } }
-        const endZ = landZ0 + (landZ0 < landZ1 ? -0.15 : 0.15); box((ox + landX1) / 2, Math.min(landZ0, landZ1) - 0.15, landX1 - ox, 0.3, yHi - 0.8, yHi + 0.9, '#f2efe8'); };
-      ramp(1634.3, 1.8, -617.8, -629.4, 1635.5, -629.4, -631.6, 1637.2);   // west ramp, up north to the upper arm
-      ramp(1638.2, 1.8, -599.6, -612.6, 1639.5, -612.6, -615.2, 1641.2);   // south ramp, up north into the lower arm
+      // one L-shaped ramp (top-down aerial): from the walk along Malone it runs south down the outside of the upper
+      // patio's west wall, turns at the corner and runs east along its south wall into the lower patio, between low
+      // white walls with steel handrails; two planter beds sit west of its top, beside the terrace walk
+      { const W = 1.5, xA = 1632.45, zA = -625.4, zC = -615.6, xE = 1643.2, yA = hy(xA, -627) + 0.05, yE = hy(1645, -614) + 0.05;
+        const L1 = zC - zA, L2 = xE - xA, yC = yA + (yE - yA) * L1 / (L1 + L2);
+        const leg = (x0, z0, x1, z1, y0, y1) => { const L = Math.hypot(x1 - x0, z1 - z0), r = Math.atan2(x1 - x0, z1 - z0), a = -Math.atan2(y1 - y0, L), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, cy = (y0 + y1) / 2;
+          add(new THREE.BoxGeometry(W, 0.3, L + W * 0.5).rotateX(a).rotateY(r).translate(cx, cy - 0.15, cz), '#dcd7cc');
+          add(new THREE.BoxGeometry(W, 0.8, L).rotateY(r).translate(cx, Math.min(y0, y1) - 0.6, cz), '#e4e0d7');
+          for (const sgn of [-1, 1]) { const ox = Math.cos(r) * sgn * (W / 2 + 0.12), oz = -Math.sin(r) * sgn * (W / 2 + 0.12);
+            add(new THREE.BoxGeometry(0.24, 0.9, L + 0.3).rotateX(a).rotateY(r).translate(cx + ox, cy + 0.3, cz + oz), '#f2efe8');
+            add(new THREE.CylinderGeometry(0.03, 0.03, L, 6).rotateX(Math.PI / 2 + a).rotateY(r).translate(cx + ox * 0.8, cy + 0.95, cz + oz * 0.8), '#aeb3b5');
+            for (let t = 0.05; t < 1; t += 0.3) box(x0 + (x1 - x0) * t + ox * 0.8, z0 + (z1 - z0) * t + oz * 0.8, 0.05, 0.05, y0 + (y1 - y0) * t, y0 + (y1 - y0) * t + 0.95, '#aeb3b5'); } };
+        leg(xA, zA, xA, zC, yA, yC); leg(xA, zC, xE, zC, yC, yE);
+        for (const [x0, x1] of [[1622.8, 1627], [1627.2, 1631.4]]) { const x = (x0 + x1) / 2, z = -622.75, y = hy(x, z);
+          box(x, z, x1 - x0, 4.3, y - 0.2, y + 0.5, '#f2efe8'); box(x, z, x1 - x0 - 0.3, 4.0, y + 0.42, y + 0.55, '#4a3a2c');
+          for (let i = 0; i < 14; i++) add(new THREE.IcosahedronGeometry(0.35 + hash2(x + i) * 0.2, 0).translate(x + (hash2(i * 3 + x) - 0.5) * (x1 - x0 - 1), y + 0.75, z + (hash2(i * 7 + z) - 0.5) * 3.2), i % 4 ? '#4f6a36' : '#6d7a3f'); }
+        // the garden bed between the walk and the upper patio: rocks, shrubs and grasses
+        { const x = 1641.5, z = -627.4, y = hy(x, z); box(x, z, 9.5, 5.8, y - 0.2, y + 0.45, '#f2efe8'); box(x, z, 9.1, 5.4, y + 0.4, y + 0.5, '#6b5440');
+          for (let i = 0; i < 26; i++) { const px = x + (hash2(i * 5.1) - 0.5) * 8.4, pz = z + (hash2(i * 9.7) - 0.5) * 4.8;
+            if (i % 3 == 0) add(new THREE.DodecahedronGeometry(0.3 + hash2(i) * 0.2, 0).scale(1, 0.6, 1).translate(px, y + 0.6, pz), '#cbc4b6');
+            else add(new THREE.IcosahedronGeometry(0.4 + hash2(i + 2) * 0.35, 0).translate(px, y + 0.85, pz), i % 5 == 1 ? '#a8798d' : '#5c7440'); } } }
       const py = hy(1641, -596);
       box(1641.5, -596.5, 5.0, 2.6, py - 0.3, py + 0.95, '#f2efe8'); box(1641.5, -596.5, 4.6, 2.2, py + 0.9, py + 1.0, '#6b4f3a');
       for (let x = 1639.6; x < 1644; x += 0.9) for (const z of [-597.2, -595.9]) for (let j = 0; j < 5; j++)
