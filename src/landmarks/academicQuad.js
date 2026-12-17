@@ -116,12 +116,47 @@ export function vonDerAhe({ building, material, heightAt }) {
     add(new THREE.BoxGeometry(w, top + 2.6, d).translate(x, (top + 2.6) / 2, z), brick);
     for (const y of [4.1, 8.2]) add(new THREE.BoxGeometry(w + 0.12, 0.45, d + 0.12).translate(x, y, z), C.white);
     add(new THREE.BoxGeometry(w + 0.2, 0.35, d + 0.2).translate(x, top + 2.7, z), C.white); }
-  // the entrance off Palm Walk: steps down to the walk, a ramp along a concrete sign wall with steel rails
-  { const ex = 1549.5, ez = -567.4;
-    for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(5, 0.16 * (5 - i), 0.42).translate(ex, 0.08 * (5 - i) - 0.4, ez - 2.6 - i * 0.42), C.step);
-    add(new THREE.BoxGeometry(5.5, 1.2, 0.4).translate(ex - 5.2, 0.1, ez - 4.2), '#c9c5bc');
-    for (const zz of [ez - 3.4, ez - 5.2]) { add(new THREE.BoxGeometry(8, 0.05, 0.05).translate(ex - 7, 0.55, zz), '#aeb3b5');
-      for (let x = ex - 10.8; x <= ex - 3; x += 1.9) add(new THREE.BoxGeometry(0.05, 0.95, 0.05).translate(x, 0.07, zz), '#aeb3b5'); } }
+  // the side entrance off Palm Walk (Street View): a raised terrace along the glazed ground floor behind a glass
+  // guard rail, broad steps down to the walk, a ramp behind a concrete sign wall rising from the west, and deep beds of
+  // white-flowering shrubs, bromeliads and big-leaved philodendrons under tall Norfolk Island pines
+  { const B = building.base, gy = (x, z) => (heightAt ? heightAt(x, z) : B) - B, glass = '#b9d0d6', rail = '#aeb3b5', conc = '#cdc8bd';
+    const tz0 = -566.4, tz1 = -571.6, tx0 = 1541.5, tx1 = 1577.6, ex = 1552, top0 = 0.02;
+    add(new THREE.BoxGeometry(tx1 - tx0, 1.6, tz0 - tz1).translate((tx0 + tx1) / 2, top0 - 0.8, (tz0 + tz1) / 2), C.stepTop);   // the terrace
+    add(new THREE.BoxGeometry(tx1 - tx0, 0.3, 0.3).translate((tx0 + tx1) / 2, top0 - 0.12, tz1 + 0.15), conc);
+    for (let x = tx0 + 0.2; x < tx1 - 0.2; x += 1.6) { if (Math.abs(x + 0.8 - ex) < 3.4) continue;                                // glass guard rail
+      add(new THREE.BoxGeometry(1.5, 0.95, 0.04).translate(x + 0.8, top0 + 0.5, tz1 + 0.2), glass); }
+    add(new THREE.BoxGeometry(tx1 - tx0, 0.06, 0.08).translate((tx0 + tx1) / 2, top0 + 1.0, tz1 + 0.2), rail);
+    // steps down to the walk
+    const g0 = gy(ex, tz1 - 3), n = Math.max(2, Math.ceil((top0 - g0) / 0.16)), R = (top0 - g0) / n;
+    for (let i = 0; i < n; i++) add(new THREE.BoxGeometry(6, top0 - g0 - R * i + 0.3, 0.4).translate(ex, g0 + (top0 - g0 - R * i) / 2 - 0.15, tz1 - 0.2 - i * 0.4), C.step);
+    for (const dx of [-3.1, 0, 3.1]) { const L = n * 0.4, sl = Math.atan2(top0 - g0, L);
+      add(new THREE.BoxGeometry(0.05, 0.05, L + 0.6).rotateX(-sl).translate(ex + dx, (top0 + g0) / 2 + 0.95, tz1 - L / 2), rail);
+      for (const t of [0, 1]) add(new THREE.BoxGeometry(0.05, 0.95, 0.05).translate(ex + dx, (t ? g0 : top0) + 0.47, tz1 - (t ? L : 0)), rail); }
+    // the ramp from the west, behind the sign wall
+    { const za = -573.4, xa = 1534, xb = 1546.2, r0 = gy(xa, za), L = xb - xa, sl = Math.atan2(top0 - r0, L);
+      add(new THREE.BoxGeometry(L, 0.3, 1.9).rotateZ(sl).translate((xa + xb) / 2, (r0 + top0) / 2 - 0.15, za), C.stepTop);
+      add(new THREE.BoxGeometry(3.4, 1.6, 2.2).translate(xb + 1.6, top0 - 0.8, za - 0.1), C.stepTop);                          // landing onto the terrace
+      for (const dz of [-1.0, 1.0]) { add(new THREE.BoxGeometry(L, 0.05, 0.05).rotateZ(sl).translate((xa + xb) / 2, (r0 + top0) / 2 + 0.95, za + dz), rail);
+        for (let t = 0; t <= L; t += 2) add(new THREE.BoxGeometry(0.05, 0.95, 0.05).translate(xa + t, r0 + (top0 - r0) * t / L + 0.47, za + dz), rail); }
+      const ws = gy(1540, -575.3);
+      add(new THREE.BoxGeometry(11, 1.5, 0.45).translate(1540.5, ws + 0.55, -575.3), conc);                                       // the sign wall
+      add(new THREE.BoxGeometry(11.2, 0.08, 0.55).translate(1540.5, ws + 1.32, -575.3), '#bdb7ab');
+      grp.userData.signWall = [1540.5, B + ws + 0.85, -575.56]; }
+    // planting beds along the front, either side of the entrance
+    const shrub = (x, z, kind) => { const y = gy(x, z), r = 0.55 + ((x * 7 + z * 3) % 1 + 1) % 1 * 0.35;
+      if (kind === 0) { add(new THREE.IcosahedronGeometry(r, 0).scale(1.1, 0.9, 1.1).translate(x, y + r * 0.8, z), '#a9bd8a');                 // white-flowering
+        add(new THREE.IcosahedronGeometry(r * 0.5, 0).translate(x + 0.2, y + r * 1.35, z - 0.15), '#eef0e2'); }
+      else if (kind === 1) for (let j = 0; j < 5; j++) add(new THREE.ConeGeometry(0.08, 0.9, 4).rotateZ(Math.cos(j * 1.3) * 0.5).rotateX(Math.sin(j * 1.3) * 0.5).translate(x, y + 0.4, z), j % 2 ? '#c4572e' : '#b23a2a');   // bromeliad / cordyline
+      else { for (let j = 0; j < 4; j++) add(new THREE.BoxGeometry(1.0, 0.05, 0.55).rotateZ(0.35).rotateY(j * 1.57).translate(x + Math.cos(j * 1.57) * 0.4, y + 0.55, z - Math.sin(j * 1.57) * 0.4), '#2f5a2c'); } };   // philodendron
+    const bed = (x0, x1, z0, z1) => { const y = gy((x0 + x1) / 2, (z0 + z1) / 2);
+      add(new THREE.BoxGeometry(x1 - x0, 0.5, Math.abs(z1 - z0)).translate((x0 + x1) / 2, y - 0.15, (z0 + z1) / 2), '#6e5641');
+      add(new THREE.BoxGeometry(x1 - x0, 0.45, 0.2).translate((x0 + x1) / 2, y - 0.02, Math.min(z0, z1)), conc);
+      let i = 0; for (let x = x0 + 0.7; x < x1 - 0.4; x += 1.1) for (let z = Math.min(z0, z1) + 0.6; z < Math.max(z0, z1) - 0.3; z += 1.2) shrub(x, z, (i++ * 7 + Math.round(x)) % 3); };
+    bed(1505.5, 1526, -583.2, -579.6); bed(1527.5, 1540, -578.6, -575.9); bed(1557.5, 1577.5, -575.4, -571.9); bed(1541.6, 1547.8, -575.1, -574.6);
+    const norfolk = (x, z, H) => { const y = gy(x, z); add(new THREE.CylinderGeometry(0.16, 0.32, H, 7).translate(x, y + H / 2, z), '#6a5a48');
+      for (let i = 0; i < 7; i++) { const yy = y + H * 0.35 + i * H * 0.09, r = 2.6 - i * 0.32;
+        add(new THREE.CylinderGeometry(r * 0.15, r, 0.55, 8).translate(x, yy, z), i % 2 ? '#2f5531' : '#36603a'); } };
+    norfolk(1531, -577.2, 15); norfolk(1563.5, -573.6, 17); norfolk(1575, -573.8, 14); norfolk(1514, -581.4, 13); }
   // more of what the photos show round the building (heights relative to its base)
   { const B = building.base, gy = (x, z) => (heightAt ? heightAt(x, z) : B) - B;
     const door = (x, z, rotY, w = 3) => { const m = (g, col) => add(g.rotateY(rotY).translate(x, gy(x, z), z), col);
@@ -149,6 +184,10 @@ export function vonDerAhe({ building, material, heightAt }) {
     for (const x of [1509, 1518, 1527]) tree(x, -525.5, 0.9);
     for (let z = -533; z > -578; z -= 9) tree(1496.8, z, 0.9);
     for (const z of [-520, -527]) tree(1583, z, 1.05);
+    tree(1585.5, -558, 1.15); tree(1589, -526, 1.1);
+    { const x = 1584.2, z = -551.5, y = gy(x, z), H = 16; add(new THREE.CylinderGeometry(0.16, 0.32, H, 7).translate(x, y + H / 2, z), '#6a5a48');
+      for (let i = 0; i < 7; i++) add(new THREE.CylinderGeometry(0.4, 2.6 - i * 0.32, 0.55, 8).translate(x, y + H * 0.35 + i * H * 0.09, z), i % 2 ? '#2f5531' : '#36603a'); }
+    for (let z = -564; z < -551; z += 1.6) { const y = gy(1580.4, z); add(new THREE.IcosahedronGeometry(0.75, 0).scale(1, 0.8, 1.1).translate(1580.4, y + 0.55, z), z % 3.2 < 1.6 ? '#5f7d43' : '#a9bd8a'); }
     for (let x = 1533; x < 1567; x += 2.2) if (Math.abs(x - 1550) > 2.6) { const z = -513.4, y = gy(x, z); add(new THREE.BoxGeometry(2.25, 1.1, 1.1).translate(x, y + 0.45, z), '#4a6a35'); } }
   grp.add(k.mesh(material, building.base));
   // the building's name along the canopy fascia
@@ -157,6 +196,7 @@ export function vonDerAhe({ building, material, heightAt }) {
     x.fillText('CHARLES VON DER AHE BUILDING', 30, 34); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(11, 0.7).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
     m.position.set(1552, building.base + 3.75, -569.3); grp.add(m);
+    if (grp.userData.signWall) { const [sx, sy, sz] = grp.userData.signWall, m3 = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 0.4).rotateY(Math.PI), m.material); m3.position.set(sx, sy, sz); grp.add(m3); }
     if (lobbyName) { const m2 = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.36).rotateY(Math.PI / 2), m.material); m2.position.set(lobbyName[0] + 0.02, building.base + 3.3, lobbyName[1]); grp.add(m2); } }
   return grp;
 }
