@@ -154,10 +154,22 @@ export function buildCore(heightAt, material) {
     const planter = (x, z, w, d) => { const y = hy(x, z); box(x, z, w, d, y - 0.2, y + 0.6, '#ece7dc'); box(x, z, w - 0.3, d - 0.3, y + 0.5, y + 0.65, '#6b4f3a');
       for (let i = 0; i < Math.round(w * d * 1.2); i++) { const px = x + (hash2(x * 3 + i) - 0.5) * (w - 0.6), pz = z + (hash2(z * 5 + i * 7) - 0.5) * (d - 0.6);
         add(new THREE.IcosahedronGeometry(0.2, 0).translate(px, y + 0.78, pz), i % 3 ? '#c23a4a' : '#4f7a38'); } };
-    // the court: four corner planters, a central line of two long planters, benches facing them
-    for (const [x, z] of [[1597.5, -552], [1608.5, -552], [1597.5, -527], [1608.5, -527]]) planter(x, z, 2.2, 2.2);
-    for (const z of [-545, -534]) { planter(1603, z, 2.4, 5); const y = hy(1600, z);
-      for (const bx of [1599.6, 1606.4]) { box(bx, z, 0.5, 2.2, y + 0.4, y + 0.48, '#a66b3a'); box(bx, z - 0.8, 0.4, 0.08, y, y + 0.4, '#2b2e30'); box(bx, z + 0.8, 0.4, 0.08, y, y + 0.4, '#2b2e30'); } }
+    // the court (Street View): rows of long low seat walls in tan brick across exposed-aggregate paving, white square
+    // planters of red cordyline at its corners and a spiky yucca in a low bed in the middle
+    const cordyline = (x, y, z, n, col) => { for (let j = 0; j < n; j++) add(new THREE.ConeGeometry(0.07, 1.3, 3).translate(0, 0.65, 0).rotateZ(0.25 + 0.5 * hash2(j + x)).rotateY(j * 2.4 + z).translate(x, y, z), col(j)); };
+    for (const [x, z] of [[1597, -552.5], [1609, -552.5], [1597, -526.5], [1609, -526.5]]) { const y = hy(x, z);
+      box(x, z, 2.6, 2.6, y - 0.2, y + 0.75, '#f1eee7'); box(x, z, 2.2, 2.2, y + 0.7, y + 0.8, '#6b4f3a');
+      cordyline(x, y + 0.8, z, 22, j => j % 3 ? '#8e2e3c' : '#a8404a'); }
+    for (const z of [-548, -540.5, -533]) for (const [x0, x1] of [[1595.5, 1601.6], [1604.4, 1610.5]]) { const x = (x0 + x1) / 2, y = hy(x, z);
+      box(x, z, x1 - x0, 0.55, y - 0.2, y + 0.42, '#c49a68'); box(x, z, x1 - x0 + 0.08, 0.63, y + 0.42, y + 0.5, '#d4ae7c');  // brick seat wall and cap
+      box(x, z + 2.2, x1 - x0, 2.6, y + 0.005, y + 0.03, '#bfb7a8'); }                                                        // exposed-aggregate band
+    { const x = 1603, z = -540.5, y = hy(x, z); box(x, z, 2.2, 2.2, y - 0.1, y + 0.18, '#d6cfc2');
+      cordyline(x, y + 0.18, z, 30, j => j % 2 ? '#6f7a3c' : '#8c8f4a'); }
+    // lamp posts with banners down both walks, a bronze plaque on the lawn edge
+    for (let z = -572; z < -430; z += 16) for (const x of [1592, 1614]) { const y = hy(x, z);
+      add(new THREE.CylinderGeometry(0.08, 0.1, 5.0, 6).translate(x, y + 2.5, z), '#2c3133');
+      box(x, z + 0.45, 0.04, 0.8, y + 3.1, y + 4.5, (Math.round(z) & 1) ? '#7d1f2e' : '#1f2b4a'); }
+    { const y = hy(1593, -515); box(1593.2, -515, 0.1, 1.2, y + 0.4, y + 1.3, '#5b4330'); box(1593.2, -515, 0.12, 0.08, y, y + 0.45, '#2c3133'); }
     // shade trees down the west side, trees and palms down the east side
     for (let z = -576; z < -425; z += 7.5) { if (Math.abs(z - -509) < 2.5 || Math.abs(z - -473) < 2.5 || Math.abs(z - -429) < 2.5) continue;
       const y = hy(1587.5, z); add(new THREE.CylinderGeometry(0.2, 0.28, 3.2, 6).translate(1587.5, y + 1.6, z), '#6f5d48');
@@ -166,6 +178,14 @@ export function buildCore(heightAt, material) {
       if (Math.round(z / 9) % 2) palm(k, x, y, z, 12 + (Math.abs(z) % 3));
       else { add(new THREE.CylinderGeometry(0.22, 0.3, 3.5, 6).translate(x, y + 1.75, z), '#6f5d48'); add(new THREE.IcosahedronGeometry(3.2, 0).scale(1, 0.85, 1).translate(x, y + 5, z), '#4c6b33'); } }
   }
+
+  // --- Von der Ahe's east face on the mall (Street View): white piers framing tall brown brick panels over a glazed
+  // ground floor, and a flight of steps up to its door
+  { const x = 1579.15, y = hy(1580, -545);
+    for (let z = -577; z <= -517; z += 6.5) box(x, z, 0.5, 0.6, y, y + 10.9, '#f2efe8');
+    for (let z = -573.75; z < -517; z += 6.5) { box(x - 0.05, z, 0.3, 5.6, y + 4.2, y + 10.2, '#a98263'); box(x - 0.05, z, 0.3, 5.6, y + 0.3, y + 3.6, '#2f3d45'); }
+    box(x, -547, 0.6, 62, y + 3.6, y + 4.2, '#f2efe8'); box(x, -547, 0.7, 62, y + 10.2, y + 10.9, '#f2efe8');
+    for (let i = 0; i < 4; i++) box(1580 + i * 0.4, -547, 0.4, 6, y - 0.4, y + 0.6 - i * 0.15, '#dcd7cc'); }
 
   // --- Palm Walk: the long east-west walk from Hannon Library past Lawton Plaza, across Ignatian Circle and along
   // Von der Ahe, past Malone and Foley Annex and across Ignatian Circle to Doheny Hall, lined on both sides with tall palms (satellite). Gaps at the road crossing
