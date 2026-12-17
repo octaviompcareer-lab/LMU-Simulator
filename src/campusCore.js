@@ -121,7 +121,7 @@ export function buildCore(heightAt, material) {
     { const yy = hy(1589.5, -620); box(1589.5, -620, 2.4, 20, yy - 0.3, yy + 0.55, white);
       for (let z = -629.5; z < -610.5; z += 0.8) add(new THREE.ConeGeometry(0.55, 1.2 + hash2(z) * 0.5, 5).translate(1589.5 + (hash2(z + 2) - 0.5) * 1.2, yy + 1.1, z), hash2(z + 4) > 0.75 ? '#b8432f' : hash2(z + 6) > 0.4 ? '#a8946a' : '#7c8a4c'); }
     // east of the lawn, in the notch west of Malone: the lion sculpture on a plinth behind tall glass panels
-    { const x = 1631, z = -622, yy = hy(x, z) + 0.06, stone = '#e9e5dd';
+    { const x = 1628.2, z = -622, yy = hy(x, z) + 0.06, stone = '#e9e5dd';
       box(x, z, 4.5, 2.2, yy, yy + 0.9, '#dcd7cd');
       box(x, z, 2.6, 0.9, yy + 0.9, yy + 1.9, stone);                                           // body
       box(x - 1.2, z, 0.9, 0.85, yy + 1.5, yy + 2.6, stone); box(x - 1.65, z, 0.5, 0.6, yy + 1.9, yy + 2.4, stone); // head, muzzle
@@ -214,12 +214,29 @@ export function buildCore(heightAt, material) {
       box(1644.2, -598, 0.25, 4, wy, wy + 1.0, '#f2efe8');                                          // ramp rail wall
       // the patio's stepped west edge: white walls with glass panels above the lawn (with the lion), and a step down
       // from the upper arm to the lower
-      for (const [x0, z0, x1, z1] of [[1635.5, -631.5, 1635.5, -616.5], [1635.5, -616.5, 1639.5, -616.5], [1639.5, -616.5, 1639.5, -598.5], [1639.5, -598.5, 1644.2, -598.5]]) {
+      for (const [x0, z0, x1, z1] of [[1635.5, -629.2, 1635.5, -616.5], [1635.5, -616.5, 1639.5, -616.5], [1639.5, -612.6, 1639.5, -598.5], [1639.5, -598.5, 1644.2, -598.5]]) {
         const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = Math.max(0.5, Math.abs(x1 - x0)), d = Math.max(0.5, Math.abs(z1 - z0)), y = hy(cx, cz);
         box(cx, cz, w, d, y - 0.5, y + 0.7, '#f2efe8');
         g.add(new THREE.Mesh(new THREE.BoxGeometry(w > 0.5 ? w : 0.04, 1.0, d > 0.5 ? d : 0.04).translate(cx, y + 1.2, cz), glass));
         box(cx, cz, w > 0.5 ? w : 0.1, d > 0.5 ? d : 0.1, y + 1.68, y + 1.74, '#cfd3d4'); }
       { const y = hy(1641, -616); box(1641, -616, 10, 0.6, y - 0.3, y + 0.2, '#e4e0d7'); }               // step between the arms
+      // two ramps up from the lawn, each running along the outside of the patio's west wall between low white walls
+      // with a steel handrail, turning in through a gap in the wall at the top (aerial)
+      const ramp = (cx, w, zLo, zHi, wallX, landZ0, landZ1, landX1) => {
+        const yLo = hy(cx, zLo) + 0.02, yHi = hy(landX1 - 1, (landZ0 + landZ1) / 2) + 0.05, L = Math.abs(zHi - zLo), a = Math.atan2(yHi - yLo, L) * Math.sign(zLo - zHi);
+        add(new THREE.BoxGeometry(w, 0.3, Math.hypot(L, yHi - yLo)).rotateX(a).translate(cx, (yLo + yHi) / 2 - 0.15, (zLo + zHi) / 2), '#dcd7cc'); // the slope
+        box(cx, (zLo + zHi) / 2, w, L, yLo - 0.6, Math.min(yLo, yHi) - 0.1, '#e4e0d7');                                    // its base
+        const lx0 = Math.min(cx - w / 2, wallX), lz = (landZ0 + landZ1) / 2;
+        box((lx0 + landX1) / 2, lz, landX1 - lx0, Math.abs(landZ1 - landZ0), yHi - 0.8, yHi, '#dcd7cc');                     // landing
+        const ox = cx - w / 2 - 0.15, zs = Math.min(zLo, landZ0, landZ1), ze = Math.max(zLo, landZ0, landZ1);
+        add(new THREE.BoxGeometry(0.3, 0.9, Math.hypot(L, yHi - yLo)).rotateX(a).translate(ox, (yLo + yHi) / 2 + 0.45, (zLo + zHi) / 2), '#f2efe8'); // outer wall
+        box(ox, lz, 0.3, Math.abs(landZ1 - landZ0) + 0.3, yHi - 0.8, yHi + 0.9, '#f2efe8');
+        for (const rx of [ox, cx + w / 2 - 0.05]) {
+          add(new THREE.CylinderGeometry(0.03, 0.03, Math.hypot(L, yHi - yLo), 6).rotateX(Math.PI / 2 + a).translate(rx, (yLo + yHi) / 2 + 1.0, (zLo + zHi) / 2), '#aeb3b5');
+          for (const t of [0.05, 0.5, 0.95]) { const z = zLo + (zHi - zLo) * t, y = yLo + (yHi - yLo) * t; box(rx, z, 0.05, 0.05, y, y + 1.0, '#aeb3b5'); } }
+        const endZ = landZ0 + (landZ0 < landZ1 ? -0.15 : 0.15); box((ox + landX1) / 2, Math.min(landZ0, landZ1) - 0.15, landX1 - ox, 0.3, yHi - 0.8, yHi + 0.9, '#f2efe8'); };
+      ramp(1634.3, 1.8, -617.8, -629.4, 1635.5, -629.4, -631.6, 1637.2);   // west ramp, up north to the upper arm
+      ramp(1638.2, 1.8, -599.6, -612.6, 1639.5, -612.6, -615.2, 1641.2);   // south ramp, up north into the lower arm
       const py = hy(1641, -596);
       box(1641.5, -596.5, 5.0, 2.6, py - 0.3, py + 0.95, '#f2efe8'); box(1641.5, -596.5, 4.6, 2.2, py + 0.9, py + 1.0, '#6b4f3a');
       for (let x = 1639.6; x < 1644; x += 0.9) for (const z of [-597.2, -595.9]) for (let j = 0; j < 5; j++)
