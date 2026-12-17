@@ -217,9 +217,7 @@ export function buildCore(heightAt, material) {
   // --- Von der Ahe's east face on the mall (Street View): white piers framing tall brown brick panels over a glazed
   // ground floor, and a flight of steps up to its door
   { const x = 1579.15, y = hy(1580, -545);
-    for (let z = -577; z <= -517; z += 6.5) box(x, z, 0.5, 0.6, y, y + 10.9, '#f2efe8');
-    for (let z = -573.75; z < -517; z += 6.5) { box(x - 0.05, z, 0.3, 5.6, y + 4.2, y + 10.2, '#a98263'); box(x - 0.05, z, 0.3, 5.6, y + 0.3, y + 3.6, '#2f3d45'); }
-    box(x, -547, 0.6, 62, y + 3.6, y + 4.2, '#f2efe8'); box(x, -547, 0.7, 62, y + 10.2, y + 10.9, '#f2efe8');
+    // (the piers and brick panels are drawn all round the building in academicQuad.js)
     for (let i = 0; i < 4; i++) box(1580 + i * 0.4, -547, 0.4, 6, y - 0.4, y + 0.6 - i * 0.15, '#dcd7cc'); }
 
   // --- Doheny Hall: a cross of clay-tile hip roofs (aerial), and the low block inside Sullivan's courtyard

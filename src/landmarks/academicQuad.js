@@ -83,6 +83,17 @@ export function vonDerAhe({ building, material }) {
     add(new THREE.BoxGeometry(4.0, 0.06, 1.9).rotateX(-0.22).translate(x, H + 0.85, z), C.panel);
     add(new THREE.BoxGeometry(3.9, 0.5, 0.08).translate(x, H + 0.4, z + 0.8), C.frame);
   }
+  // the walls all round (Street View, aerial): white piers every ~6.5 m framing tall brown brick panels above a band,
+  // a glazed ground floor below, and a white cornice; drawn just proud of the extrusion on every straight edge
+  const out = offset(ring, 0.18), top = building.h;
+  for (let i = 0; i < out.length; i++) { const a = out[i], b = out[(i + 1) % out.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 5) continue;
+    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, n = Math.max(1, Math.round(L / 6.5)), s = L / n;
+    const at = (t, w, d, y0, y1, col) => add(new THREE.BoxGeometry(w, y1 - y0, d).translate(0, (y0 + y1) / 2, 0).rotateY(-ang).translate(a[0] + ux * t, 0, a[1] + uz * t), col);
+    for (let j = 0; j <= n; j++) at(j * s, 0.55, 0.5, 0, top + 0.1, C.white);
+    for (let j = 0; j < n; j++) { const t = (j + 0.5) * s;
+      at(t, s - 0.6, 0.3, 4.2, top - 0.7, '#a98263'); at(t, s - 0.6, 0.3, 0.3, 3.6, '#2f3d45'); }
+    at(L / 2, L + 0.5, 0.55, 3.6, 4.2, C.white); at(L / 2, L + 0.5, 0.6, top - 0.7, top + 0.2, C.white); }
   return k.mesh(material, building.base);
 }
 
