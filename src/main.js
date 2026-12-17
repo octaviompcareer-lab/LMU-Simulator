@@ -14,6 +14,7 @@ import { buildOcean } from './ocean.js';
 import { buildProps } from './props.js';
 import { EXTRA, buildChapelLawn } from './chapelLawn.js';
 import { DROLLINGER } from './drollinger.js';
+import { GROUNDS, UH_AREAS, UH_HOLES } from './landmarks/universityHall.js';
 import { prepareLeavey } from './leaveyArea.js';
 import { buildParking, EXTRA_LOTS } from './parking.js';
 import { createMinimap } from './minimap.js';
@@ -52,7 +53,7 @@ async function main() {
   const data = await load(name);
   data.areas.push(...(EXTRA_LOTS[name] || []), ...(EXTRA[name]?.areas || []));
   data.trees.push(...(EXTRA[name]?.trees || []));
-  if (name === 'lmu') { data.buildings.push(DROLLINGER); prepareLeavey(data); }
+  if (name === 'lmu') { data.buildings.push(DROLLINGER, GROUNDS); data.areas.push(...UH_AREAS); prepareLeavey(data); }
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
   const slow = setTimeout(() => bar(0.6, 'Still building: big campuses take a while'), 12000);
@@ -64,7 +65,7 @@ async function main() {
   bar(0.45, 'Terrain and ground'); await tick();
   const field = makeHeightField(data.terrain), { heightAt } = field;
   const ground = paintGround(data, field, renderer);
-  scene.add(buildTerrain(field, ground.texture, data.terrain.sea, name === 'lmu' ? toPts(DROLLINGER.rings[0]) : null));
+  scene.add(buildTerrain(field, ground.texture, data.terrain.sea, name === 'lmu' ? [toPts(DROLLINGER.rings[0]), ...UH_HOLES] : []));
 
   bar(0.6, 'Buildings'); await tick();
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)), ROOFS);

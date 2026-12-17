@@ -88,7 +88,13 @@ export function createPlayer({ camera, dom, heightAt, buildings, bounds = null, 
   // A floor is a rectangle (x0..x1, z0..z1) or a ring with holes, at height y; a ramp is a rectangle whose height
   // runs from y at z0 to y1 at z1. Inside a building marked cut (the terrain is cut away there) only its floors count.
   const floorY = (f, x, z) => {
-    if (f.ring) return inside([f.ring], x, z) && !f.holes?.some(h => inside([h], x, z)) ? f.y : null;
+    if (f.ring) {
+      if (!inside([f.ring], x, z) || f.holes?.some(h => inside([h], x, z))) return null;
+      if (f.y1 === undefined) return f.y;
+      // a sloped ring (stairs, a ramp): y at f.from, y1 at f.from + f.dir * f.len
+      const t = Math.max(0, Math.min(1, ((x - f.from[0]) * f.dir[0] + (z - f.from[1]) * f.dir[1]) / f.len));
+      return f.y + (f.y1 - f.y) * t;
+    }
     if (x < f.x0 || x > f.x1 || z < f.z0 || z > f.z1) return null;
     return f.y1 === undefined ? f.y : f.y + (f.y1 - f.y) * (z - f.z0) / (f.z1 - f.z0);
   };

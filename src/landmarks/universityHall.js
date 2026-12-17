@@ -1,0 +1,266 @@
+// University Hall: the long grey stone office building along LMU Drive, at the campus's front door. Built from
+// street photos (reference only, proportions approximate):
+// - four storeys of pale grey stone in a regular grid: square pilasters, deep spandrels and recessed ribbon windows,
+//   a plain cornice, and a roof covered in solar panels;
+// - the main entrance at the north end of the west front: a paved plaza with three flagpoles, a round raised planter,
+//   a granite "University Hall" sign in a flower bed, bollards, golf carts, and a hedge-covered slope with stairs;
+//   through the glass front into a double-height lobby you can walk around in;
+// - the garage entrance further south: a ramp between concrete walls with railings, down to the garage door.
+//
+// Two landmarks share this file: the building itself (OSM w364867684) and its grounds (the plaza and the ramp, a
+// synthetic record, GROUNDS, added to the data by main.js). Both cut the terrain away (terrain.js holes, player.js
+// `cut`) so their floors sit level whatever the slope.
+import * as THREE from 'three';
+import { kit } from './kit.js';
+
+// the building's frame: P0 is the north-west corner; U runs south along the west front, V east into the building
+const P0 = [1087.9, -310.3], P1 = [1152.3, -278.1], P3 = [969.8, -77.2];
+const BL = Math.hypot(P3[0] - P0[0], P3[1] - P0[1]), BW = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]);
+const U = [(P3[0] - P0[0]) / BL, (P3[1] - P0[1]) / BL], V = [(P1[0] - P0[0]) / BW, (P1[1] - P0[1]) / BW];
+const AU = Math.atan2(U[1], U[0]);
+export const at = (a, b) => [P0[0] + U[0] * a + V[0] * b, P0[1] + U[1] * a + V[1] * b];
+const rect = (a0, a1, b0, b1) => [at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)];
+
+// the layout, in frame metres (a along U from the north end, b along V from the west front; negative b is outside)
+const LOBBY = { a0: 26, a1: 56, b1: 20, doors: [38, 44], ch: 5.6 };
+const PLAZA = [at(12, -36), at(60, -36), at(60, 0), at(22, 0), at(22, -30), at(12, -30)];
+const RAMP = { a0: 100, a1: 128, end: 134, b0: -25, b1: -17 };
+export const UH_HOLES = [ // where the terrain is cut away: the plaza (with the lobby behind it) and the ramp
+  [at(12, -36), at(60, -36), at(60, LOBBY.b1), at(22, LOBBY.b1), at(22, -30), at(12, -30)],
+  rect(RAMP.a0, RAMP.end + 0.6, RAMP.b0 - 0.2, RAMP.b1 + 0.2),
+];
+export const GROUNDS = { id: 'x_uh_grounds', name: 'University Hall Plaza', h: 1, rings: [PLAZA.flat(), rect(RAMP.a0, RAMP.end + 0.6, RAMP.b0 - 0.2, RAMP.b1 + 0.2).flat()], noMap: true };
+// painted ground for the data (main.js): the front lawn, the ramp's driveway and the sidewalk along the front
+export const UH_AREAS = [
+  { k: 'paving', rings: [rect(93, RAMP.a0, -37, RAMP.b1).flat()] },
+];
+
+const C = { stone: '#c4c1ba', stone2: '#b5b2ab', dark: '#3e4a57', frame: '#6b6f73', roof: '#a9a69f', solar: '#2c3d63', floor: '#e6e0d3',
+  ceil: '#f1ede4', wall: '#ddd6c8', wood: '#8a6446', steel: '#9aa0a6', concrete: '#c8c2b6', hedge: '#4f6e37', hedge2: '#5c7c40',
+  soil: '#5a4636', flowers: ['#7b3f8f', '#9a4fa8', '#d3445a', '#e7a03a'], granite: '#8d8a86', rail: '#55595e', black: '#141618' };
+
+const span = (heightAt, p, q, f = Math.min) => { let v = f === Math.min ? 1e9 : -1e9; for (let i = 0; i <= 12; i++) v = f(v, heightAt(p[0] + (q[0] - p[0]) * i / 12, p[1] + (q[1] - p[1]) * i / 12)); return v; };
+
+function textPlane(lines, w, h, bg, fg, font = 'Georgia, serif') {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w);
+  const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  lines.forEach(([t, size], i) => { g.font = `600 ${size}px ${font}`; g.fillText(t, c.width / 2, c.height * (i + 1) / (lines.length + 1)); });
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, fog: true }));
+}
+
+// a campus golf cart: white body, black roof on posts, seats, wheels (exported for the entrance drive)
+export function golfCart(k, x, y, z, a) {
+  const part = (w, h, d, dx, dy, dz, col) => k.add(new THREE.BoxGeometry(w, h, d).translate(dx, dy, dz).rotateY(-a).translate(x, y, z), col);
+  part(1.2, 0.5, 2.4, 0, 0.55, 0, '#eeeeea'); part(1.1, 0.12, 2.5, 0, 2.0, -0.1, '#222'); part(1.1, 0.45, 0.6, 0, 1.0, 0.2, '#7a1f2b');
+  part(1.15, 0.5, 0.1, 0, 1.15, 0.5, '#7a1f2b'); part(1.0, 0.3, 0.8, 0, 0.95, 1.0, '#d9d9d4');
+  for (const sx of [-0.52, 0.52]) for (const sz of [-1.05, 1.0]) { part(0.06, 1.2, 0.06, sx, 1.4, sz * 0.9, '#333'); k.add(new THREE.CylinderGeometry(0.24, 0.24, 0.18, 10).rotateZ(Math.PI / 2).translate(sx, 0.24, sz).rotateY(-a).translate(x, y, z), '#1c1c1c'); }
+}
+
+export default function universityHall({ building, material, heightAt }) {
+  const k = kit(), { box, add } = k;
+  const fbox = (a, b, la, lb, y0, y1, col) => box(...at(a, b), la, lb, y0, y1, col, AU);
+  const G = heightAt(...at(45, -34)) + 0.15, FL = 4.4, NF = 4, RT = G + NF * FL + 0.7, CH = LOBBY.ch;
+  const walls = [], floors = [];
+  const solid = (ring, base, top) => walls.push({ ring, base, top });
+  let yb = 1e9; for (const [a, b] of [[0, 0], [BL, 0], [0, BW], [BL, BW]]) yb = Math.min(yb, heightAt(...at(a, b)));
+  yb = Math.min(yb, G) - 1.5;
+
+  // the four fronts: walls with pilasters, ribbon windows, spandrels, a cornice; windows only above the ground
+  const faces = [
+    { o: [0, 0], d: [1, 0], n: [0, -1], L: BL, west: true },
+    { o: [0, BW], d: [1, 0], n: [0, 1], L: BL },
+    { o: [0, 0], d: [0, 1], n: [-1, 0], L: BW },
+    { o: [BL, 0], d: [0, 1], n: [1, 0], L: BW },
+  ];
+  for (const f of faces) {
+    const P = (s, t) => [f.o[0] + f.d[0] * s + f.n[0] * t, f.o[1] + f.d[1] * s + f.n[1] * t]; // frame coordinates
+    const piece = (s0, s1, t0, t1, y0, y1, col) => { const a = P((s0 + s1) / 2, (t0 + t1) / 2); const along = f.d[0] ? [s1 - s0, t1 - t0] : [t1 - t0, s1 - s0]; fbox(a[0], a[1], Math.abs(along[0]), Math.abs(along[1]), y0, y1, col); };
+    const inLobby = s => f.west && s > LOBBY.a0 && s < LOBBY.a1;
+    // the wall itself (the lobby opening in the west front)
+    if (f.west) {
+      piece(0, LOBBY.a0, 0, -0.01, yb, RT, C.stone); piece(LOBBY.a1, f.L, 0, -0.01, yb, RT, C.stone);
+      piece(LOBBY.a0, LOBBY.a1, 0, -0.01, yb, G - 0.3, C.stone); piece(LOBBY.a0, LOBBY.a1, 0, -0.01, G + CH, RT, C.stone);
+    } else piece(0, f.L, 0.5, -0.01, yb, RT, C.stone);
+    // bays
+    const nb = Math.round(f.L / 8.7), bw = f.L / nb;
+    for (let i = 0; i <= nb; i++) {
+      const s = i * bw, pa = P(s, -0.4);
+      piece(Math.max(0, s - 0.55), Math.min(f.L, s + 0.55), 0, -0.55, Math.max(yb, heightAt(...at(...pa)) - 0.5), RT - 0.1, C.stone2); // pilaster
+      if (i === nb) break;
+      const c = s + bw / 2, ground = heightAt(...at(...P(c, -1)));
+      for (let fl = 0; fl < NF; fl++) {
+        const y0 = G + fl * FL + 1.0, y1 = y0 + 2.5;
+        if (y0 < ground + 0.3 || (fl === 0 && inLobby(c))) continue;
+        piece(s + 0.55, s + bw - 0.55, -0.02, -0.12, y0, y1, C.dark);                                    // glass
+        for (const m of [0.33, 0.66]) piece(s + bw * m - 0.06, s + bw * m + 0.06, -0.1, -0.16, y0, y1, C.frame); // mullions
+      }
+    }
+    for (let fl = 1; fl <= NF; fl++) { const y = G + fl * FL - 0.2; piece(0, f.L, 0, -0.35, y - 0.35, y, C.stone2); }  // spandrel ledges
+    piece(0, f.L, 0, -0.45, RT - 0.5, RT, C.stone2); // cornice
+  }
+  // roof: membrane, solar arrays in rows, a few mechanical units
+  fbox(BL / 2, BW / 2, BL, BW, RT - 0.4, RT - 0.1, C.roof);
+  for (let a = 10; a < BL - 10; a += 6.2) {
+    if (Math.abs(a - BL / 2) < 5) continue;
+    for (const [b0, b1] of [[6, 33], [39, 66]]) fbox(a, (b0 + b1) / 2, 4.2, b1 - b0, RT, RT + 0.6, C.solar);
+  }
+  for (const [a, b] of [[BL / 2, 18], [BL / 2, 50], [30, 36], [230, 36]]) fbox(a, b, 3.5, 5, RT - 0.1, RT + 2.1, '#d0ccc4');
+
+  // the lobby: stone floor, ceiling with light panels, walls, lifts, reception desk, columns, benches, wordmark
+  const L = LOBBY, la = (L.a0 + L.a1) / 2;
+  fbox(la, L.b1 / 2, L.a1 - L.a0, L.b1, G - 0.4, G, C.floor);
+  for (let a = L.a0 + 1.5; a < L.a1; a += 3) fbox(a, L.b1 / 2, 0.06, L.b1, G, G + 0.005, '#d6cfc0');
+  floors.push({ ring: rect(L.a0, L.a1, -0.5, L.b1), y: G });
+  fbox(la, L.b1 / 2, L.a1 - L.a0, L.b1, G + CH, G + CH + 0.3, C.ceil);
+  for (let a = L.a0 + 4; a < L.a1 - 2; a += 6) for (const b of [5, 12]) fbox(a, b, 2.4, 0.6, G + CH - 0.05, G + CH, '#fff6d8');
+  fbox(la, L.b1 + 0.2, L.a1 - L.a0, 0.4, G, G + CH, C.wall);
+  fbox(L.a0 + 0.2, L.b1 / 2, 0.4, L.b1, G, G + CH, C.wall); fbox(L.a1 - 0.2, L.b1 / 2, 0.4, L.b1, G, G + CH, C.wall);
+  for (const a of [L.a0 + 5, L.a0 + 8.5]) { fbox(a, L.b1 - 0.05, 2.6, 0.12, G, G + 2.8, C.steel); fbox(a, L.b1 - 0.1, 0.04, 0.12, G, G + 2.8, '#6d7378'); }
+  fbox(la, 13.5, 7, 1.2, G, G + 1.1, C.wood); fbox(la, 13.5, 7.3, 1.4, G + 1.1, G + 1.16, '#efe9dd'); // reception
+  solid(rect(la - 3.6, la + 3.6, 12.8, 14.2), G - 1, G + 1.2);
+  for (const a of [L.a0 + 7, L.a1 - 7]) {
+    add(new THREE.CylinderGeometry(0.45, 0.45, CH, 16).translate(...[at(a, 7)].map(([x, z]) => [x, G + CH / 2, z])[0]), C.stone);
+    const [x, z] = at(a, 7); solid([[x - 0.5, z - 0.5], [x + 0.5, z - 0.5], [x + 0.5, z + 0.5], [x - 0.5, z + 0.5]], G - 1, G + CH);
+  }
+  for (const a of [L.a0 + 3, L.a1 - 3]) { fbox(a, 4, 2.4, 0.6, G, G + 0.45, C.wood); fbox(a, 2.4, 1.2, 1.2, G, G + 0.6, '#7a6a58'); add(new THREE.IcosahedronGeometry(0.7, 1).translate(...[at(a, 2.4)].map(([x, z]) => [x, G + 1.2, z])[0]), '#4f7a3e'); }
+  for (let a = L.a0 + 4; a < L.a1 - 2; a += 6) { const [x, z] = at(a, 10); add(new THREE.CylinderGeometry(0.02, 0.02, 1.4, 4).translate(x, G + CH - 0.7, z), '#333'); add(new THREE.CylinderGeometry(0.35, 0.25, 0.3, 12).translate(x, G + CH - 1.5, z), '#f4e6c0'); }
+  // storefront: mullions and a transom; the glass is a separate see-through mesh; the doors stand open
+  for (let a = L.a0; a <= L.a1 + 0.01; a += 2.5) fbox(a, -0.05, 0.14, 0.2, G, G + CH, C.frame);
+  fbox(la, -0.05, L.a1 - L.a0, 0.22, G + 3.2, G + 3.35, C.frame);
+  fbox((L.doors[0] + L.doors[1]) / 2, -2.2, L.doors[1] - L.doors[0] + 8, 4.4, G + CH - 0.1, G + CH + 0.35, C.stone2); // canopy
+  const glass = new THREE.Group();
+  const gm = new THREE.MeshBasicMaterial({ color: '#a9c0cf', transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide, fog: true });
+  for (const [a0, a1] of [[L.a0, L.doors[0]], [L.doors[1], L.a1]]) {
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(a1 - a0, CH), gm), [x, z] = at((a0 + a1) / 2, -0.05);
+    g.position.set(x, G + CH / 2, z); g.rotation.y = -AU; glass.add(g);
+    solid(rect(a0, a1, -0.25, 0.15), G - 1, G + CH);
+  }
+  const mark = textPlane([['LOYOLA MARYMOUNT UNIVERSITY', 70], ['University Hall', 96]], 9, 2.2, '#2b3a55', '#f3ead9');
+  { const [x, z] = at(la + 6, L.b1 - 0.02); mark.position.set(x, G + 3.6, z); mark.rotation.y = Math.atan2(-V[0], -V[1]); }
+
+  // collision: the rest of the building is solid; above the lobby too; the lobby is open
+  solid(rect(0, L.a0, 0, BW), yb, RT); solid(rect(L.a1, BL, 0, BW), yb, RT); solid(rect(L.a0, L.a1, L.b1, BW), yb, RT);
+  solid(rect(L.a0, L.a1, 0, L.b1), G + CH - 0.2, RT);
+  const g = new THREE.Group();
+  g.add(k.mesh(material, 0), glass, mark);
+  g.userData = { walls, floors, ceiling: G + CH - 0.3, cut: true, keepClear: [[...at(la, -10), 22]] };
+  return g;
+}
+
+// the grounds: the plaza (north) and the garage ramp (south)
+export function universityHallGrounds({ material, heightAt }) {
+  const k = kit(), { box, add } = k;
+  const fbox = (a, b, la, lb, y0, y1, col) => box(...at(a, b), la, lb, y0, y1, col, AU);
+  const G = heightAt(...at(45, -34)) + 0.15;
+  const walls = [], floors = [];
+  const solid = (ring, base, top) => walls.push({ ring, base, top });
+
+  // plaza: paving with banding, skirts down to the ground where it's lower, a hedge wall where it's higher
+  k.prism(PLAZA, G - 0.4, G, '#d8d1c2');
+  for (let a = 14; a < 60; a += 4) fbox(a, -18, 0.15, 36, G, G + 0.004, '#c9c1b0');
+  floors.push({ ring: PLAZA.slice(), y: G });
+  const skirt = (a0, b0, a1, b1) => { const lo = span(heightAt, at(a0, b0), at(a1, b1)); if (lo < G) fbox((a0 + a1) / 2, (b0 + b1) / 2, Math.max(0.3, Math.abs(a1 - a0)), Math.max(0.3, Math.abs(b1 - b0)), lo - 1, G, C.concrete); };
+  skirt(12, -36.15, 60, -36.15); skirt(60.15, -36, 60.15, 0);
+  // the hedge slope at the north side, with the stairs climbing beside it
+  const top = span(heightAt, at(21, -30), at(21, 0), Math.max) + 0.4;
+  fbox(22.4, -15, 0.8, 30, G - 0.5, top, C.hedge); solid(rect(22, 22.8, -30, 0), G - 1, top);
+  for (let b = -29; b < 0; b += 1.6) add(new THREE.IcosahedronGeometry(0.7, 0).scale(0.6, 1, 1).translate(...[at(22.9, b)].map(([x, z]) => [x, G + 0.8 + (b * 37 % 5) * 0.4, z])[0]), C.hedge2);
+  const sTop = heightAt(...at(11, -33)) + 0.05, steps = Math.max(4, Math.round((sTop - G) / 0.17));
+  for (let i = 0; i < steps; i++) { const a = 22 - (i + 1) * 10 / steps; fbox(a + 5 / steps, -33, 10 / steps, 6, G - 0.4, G + (sTop - G) * (i + 1) / steps, '#d2cbbd'); }
+  floors.push({ ring: [at(12, -36), at(22, -36), at(22, -30), at(12, -30)], y: G, y1: sTop, from: at(22, -33), dir: [-U[0], -U[1]], len: 10 });
+  fbox(17, -30.2, 10, 0.4, G - 0.5, top, C.hedge); solid(rect(12, 22, -30.4, -30), G - 1, top);
+  const wTop = span(heightAt, at(12, -36.3), at(22, -36.3), Math.max) + 0.5;
+  fbox(17, -36.2, 10, 0.4, G - 0.5, wTop, C.concrete); solid(rect(12, 22, -36.4, -36), G - 1, wTop);
+  for (const b of [-35.6, -30.6]) for (let i = 0; i <= 4; i++) { const a = 22 - i * 2.5, y = G + (sTop - G) * i / 4; fbox(a, b, 0.06, 0.06, y, y + 1.0, C.rail); }
+  // round raised planter with flowers, three flagpoles, bollards, golf carts, the hedge along the front
+  { const [x, z] = at(44, -16);
+    add(new THREE.CylinderGeometry(5.2, 5.4, 0.7, 28, 1, true).translate(x, G + 0.35, z), C.concrete);
+    add(new THREE.CylinderGeometry(5.3, 5.3, 0.1, 28).translate(x, G + 0.72, z), '#d9d3c6');
+    add(new THREE.CylinderGeometry(4.95, 4.95, 0.66, 28).translate(x, G + 0.33, z), C.soil);
+    for (let i = 0; i < 46; i++) { const r = Math.sqrt((i * 0.618) % 1) * 4.4, t = i * 2.4; add(new THREE.IcosahedronGeometry(0.45 + (i % 3) * 0.12, 0).scale(1, 0.6, 1).translate(x + Math.cos(t) * r, G + 0.85, z + Math.sin(t) * r), C.flowers[i % 4]); }
+    const poly = Array.from({ length: 10 }, (_, i) => [x + Math.cos(i / 10 * Math.PI * 2) * 5.4, z + Math.sin(i / 10 * Math.PI * 2) * 5.4]);
+    solid(poly, G - 1, G + 0.75);
+    const [tx, tz] = at(44, -16); add(new THREE.CylinderGeometry(0.25, 0.35, 3.5, 8).translate(tx, G + 2.4, tz), '#7b6650');
+    for (let i = 0; i < 9; i++) { const t = i * 0.7; add(new THREE.IcosahedronGeometry(1.6, 1).scale(1.3, 0.6, 1.3).translate(tx + Math.cos(t) * 2.2, G + 4.6 + (i % 3) * 0.5, tz + Math.sin(t) * 2.2), i % 2 ? '#5e7f3f' : '#6b8c46'); }
+  }
+  const flagGroup = new THREE.Group();
+  const flags = flagTextures();
+  [[27, -27, 0], [27, -23, 1], [27, -19, 2]].forEach(([a, b, i]) => {
+    const [x, z] = at(a, b);
+    add(new THREE.CylinderGeometry(0.06, 0.1, 13, 8).translate(x, G + 6.5, z), '#d7d9db');
+    add(new THREE.SphereGeometry(0.14, 8, 6).translate(x, G + 13.05, z), '#c9a64a');
+    const geo = new THREE.PlaneGeometry(2.6, 1.6, 10, 2), pos = geo.attributes.position;
+    for (let j = 0; j < pos.count; j++) { const u = (pos.getX(j) + 1.3) / 2.6; pos.setZ(j, Math.sin(u * 5 + i) * 0.18 * u); }
+    const uv = geo.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setY(j, (i + uv.getY(j)) / 3);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: flags, side: THREE.DoubleSide, toneMapped: false, fog: true }));
+    m.position.set(x, G + 12.1, z); m.rotation.y = 0.6; m.translateX(1.35); flagGroup.add(m);
+    solid([[x - 0.2, z - 0.2], [x + 0.2, z - 0.2], [x + 0.2, z + 0.2], [x - 0.2, z + 0.2]], G - 1, G + 13);
+  });
+  for (let a = 24; a <= 58; a += 2.6) { const [x, z] = at(a, -33.2); add(new THREE.CylinderGeometry(0.26, 0.3, 0.8, 10).translate(x, G + 0.4, z), '#cfc8ba'); }
+  for (let a = 30; a <= 56; a += 3) { if (a > 37 && a < 45) continue; const [x, z] = at(a, -3.4); add(new THREE.CylinderGeometry(0.2, 0.22, 0.9, 10).translate(x, G + 0.45, z), '#cfc8ba'); }
+  golfCart(k, ...[at(34, -5)].map(([x, z]) => [x, G, z])[0], AU + Math.PI / 2);
+  golfCart(k, ...[at(36.6, -5.6)].map(([x, z]) => [x, G, z])[0], AU + Math.PI / 2 + 0.2);
+  for (let a = 61; a < 250; a += 2.2) { const [x, z] = at(a, -1.6); add(new THREE.IcosahedronGeometry(0.95, 0).scale(1.2, 0.8, 1).translate(x, heightAt(x, z) + 0.6, z), a % 4.4 < 2.2 ? C.hedge : C.hedge2); }
+  // the sign on the lawn, south of the plaza, in a flower bed
+  const sign = (a, b, lines, w = 3.2, hgt = 1.5) => {
+    const [x, z] = at(a, b), y = heightAt(x, z);
+    fbox(a, b, 0.9, w + 0.3, y - 0.2, y + hgt + 0.35, C.granite);
+    for (let i = 0; i < 14; i++) { const t = i / 14 * Math.PI * 2; add(new THREE.IcosahedronGeometry(0.3, 0).translate(x + Math.cos(t) * 2.0, y + 0.2, z + Math.sin(t) * 1.4), C.flowers[(i + 2) % 4]); }
+    const p = textPlane(lines, w, hgt, '#eeeae2', '#3b3b3b', 'Georgia, serif'), [px, pz] = at(a, b - 0.47);
+    p.position.set(px, y + 0.2 + hgt / 2 + 0.1, pz); p.rotation.y = Math.atan2(-V[0], -V[1]);
+    return p;
+  };
+  const s1 = sign(66, -29, [['UNIVERSITY HALL', 120]]);
+
+  // garage ramp: down between concrete walls to the garage door
+  const R = RAMP, yT = heightAt(...at(R.a0, (R.b0 + R.b1) / 2)), yB = yT - 3.8;
+  const rb = (R.b0 + R.b1) / 2, rw = R.b1 - R.b0;
+  const n = 14;
+  for (let i = 0; i < n; i++) { // the sloped deck, as short flat-topped pieces
+    const a0 = R.a0 + (R.a1 - R.a0) * i / n, a1 = R.a0 + (R.a1 - R.a0) * (i + 1) / n, y = yT + (yB - yT) * (i + 0.5) / n;
+    fbox((a0 + a1) / 2, rb, a1 - a0 + 0.02, rw, y - 0.6, y, '#9a948a');
+  }
+  fbox((R.a1 + R.end) / 2, rb, R.end - R.a1, rw, yB - 0.6, yB, '#9a948a');
+  floors.push({ ring: rect(R.a0, R.a1, R.b0, R.b1), y: yT, y1: yB, from: at(R.a0, rb), dir: U.slice(), len: R.a1 - R.a0 });
+  floors.push({ ring: rect(R.a1, R.end, R.b0, R.b1), y: yB });
+  for (const b of [R.b0 - 0.2, R.b1 + 0.2]) {
+    const wt = span(heightAt, at(R.a0, b), at(R.end, b), Math.max) + 0.55;
+    fbox((R.a0 + R.end) / 2, b, R.end - R.a0, 0.4, yB - 0.7, wt, C.concrete);
+    solid(rect(R.a0, R.end, b - 0.2, b + 0.2), yB - 1, wt);
+    for (let a = R.a0; a <= R.end; a += 2.4) fbox(a, b, 0.07, 0.07, wt, wt + 1.05, C.rail);
+    for (const y of [wt + 0.5, wt + 1.05]) fbox((R.a0 + R.end) / 2, b, R.end - R.a0, 0.06, y - 0.05, y, C.rail);
+  }
+  const pt = yT + 0.9;
+  fbox(R.end + 0.3, rb, 0.6, rw + 0.8, yB - 0.7, pt, C.concrete);           // the portal wall...
+  fbox(R.end - 0.02, rb, 0.08, rw - 2.4, yB, yB + 2.7, C.black);              // ...and the dark garage door opening
+  fbox(R.end - 0.1, rb, 0.1, rw - 2.4, yB + 2.7, yB + 2.95, '#e8c84a');        // clearance bar
+  solid(rect(R.end - 0.3, R.end + 0.6, R.b0 - 0.4, R.b1 + 0.4), yB - 1, pt);
+  const s2 = sign(R.a0 - 3, R.b1 + 2.2, [['UNIVERSITY HALL', 86], ['PARKING', 86]], 1.6, 1.1);
+
+  const g = new THREE.Group();
+  g.add(k.mesh(material, 0), flagGroup, s1, s2);
+  g.userData = { walls, floors, cut: true, keepClear: [[...at(40, -18), 22], [...at(R.a0 + 15, rb), 20]] };
+  return g;
+}
+
+// three flags stacked in one texture: the US flag, California's, and a blue LMU flag (simplified)
+function flagTextures() {
+  const c = document.createElement('canvas'); c.width = 260; c.height = 480;
+  const g = c.getContext('2d'), H = 160;
+  // top third (v 2/3..1) is drawn at canvas y 0..160 and maps to the third flag; draw LMU there
+  g.fillStyle = '#2c5aa0'; g.fillRect(0, 0, 260, H);
+  g.fillStyle = '#fff'; g.font = '700 64px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LMU', 130, H / 2);
+  // middle: California (white, red stripe at the foot, a red star and a brown bear shape)
+  g.fillStyle = '#f6f3ec'; g.fillRect(0, H, 260, H); g.fillStyle = '#b8262f'; g.fillRect(0, H * 2 - 26, 260, 26);
+  g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 7 : 16, t = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(32 + Math.cos(t) * r, H + 32 + Math.sin(t) * r); } g.fill();
+  g.fillStyle = '#6b4a2b'; g.beginPath(); g.ellipse(140, H + 88, 62, 24, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(198, H + 74, 18, 14, 0, 0, Math.PI * 2); g.fill();
+  g.fillRect(92, H + 96, 12, 26); g.fillRect(168, H + 96, 12, 26);
+  // bottom: the US flag
+  for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#f6f3ec' : '#b22234'; g.fillRect(0, H * 2 + i * H / 13, 260, H / 13 + 1); }
+  g.fillStyle = '#3c3b6e'; g.fillRect(0, H * 2, 104, H * 7 / 13);
+  g.fillStyle = '#f6f3ec'; for (let r = 0; r < 5; r++) for (let q = 0; q < 6; q++) g.fillRect(8 + q * 16, H * 2 + 8 + r * 16, 4, 4);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = true;
+  return t;
+}
