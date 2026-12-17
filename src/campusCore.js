@@ -5,7 +5,7 @@
 //   courtyards), the unnamed tile-roofed block north of Doheny is the Academic Resource Center;
 // - areas: Regents Terrace (paving west of Malone), the pool deck, the tennis courts' surround and two parking lots.
 // buildCore(heightAt, material) adds the things that stand on them: the terrace's balustrade, steps, umbrellas and
-// lamps; the Foley fountain in the Malone-Foley plaza; the Lair's patio, canopy and sign on Malone's south face;
+// lamps; the Foley's reflecting pool on its west face; the Lair's patio, canopy and sign in Malone's courtyard;
 // Foley Annex's awning; the pool (water, lanes, starting blocks, deck chairs, fence); the tennis courts (blue courts,
 // nets, windscreen fence, light poles).
 import * as THREE from 'three';
@@ -13,8 +13,9 @@ import { kit } from './landmarks/kit.js';
 
 const rect = (x0, z0, x1, z1) => [x0, z0, x1, z0, x1, z1, x0, z1];
 const POOL = { x0: 1760, x1: 1808, z0: -380, z1: -352 }, DECK = { x0: 1752, x1: 1815, z0: -383, z1: -343 };
-const TERRACE = { x0: 1586, x1: 1620, z0: -652, z1: -600 };
-const PLAZA = { x0: 1600, x1: 1720, z0: -594, z1: -576 }; // between Malone (north) and Foley (south)
+const TERRACE = { x0: 1588, x1: 1622, z0: -662, z1: -634 }; // terracotta paving off Malone's north-west corner (satellite)
+const POOLF = { x0: 1633.5, x1: 1642.5, z0: -571, z1: -541 }; // Foley's reflecting pool, along its west face (satellite)
+const LAIR = { x0: 1645, x1: 1669, z0: -615, z1: -598 };       // the Lair's patio in the notch of Malone's south-west corner
 
 export function prepareCore(data) {
   const byId = Object.fromEntries(data.buildings.map(b => [b.id, b]));
@@ -28,7 +29,9 @@ export function prepareCore(data) {
   if (byId.w420831181) { byId.w420831181.name = 'Academic Resource Center'; byId.w420831181.roof = 'hipped'; }
   data.areas.push(
     { k: 'paving', name: 'Regents Terrace', rings: [rect(TERRACE.x0, TERRACE.z0, TERRACE.x1, TERRACE.z1)] },
-    { k: 'paving', rings: [rect(PLAZA.x0, PLAZA.z0, PLAZA.x1, PLAZA.z1)] },
+    { k: 'paving', rings: [rect(1624.5, POOLF.z0 - 1, POOLF.x1 + 0.5, POOLF.z1 + 1)] },
+    { k: 'paving', rings: [rect(LAIR.x0 - 1, LAIR.z0, LAIR.x1 + 1, LAIR.z1 + 2)] },
+    { k: 'grass', rings: [rect(1594, -632, 1614, -598)] },
     { k: 'paving', name: 'LMU Pool', rings: [rect(DECK.x0, DECK.z0, DECK.x1, DECK.z1)] },
     { k: 'paving', name: 'East Campus Parking', rings: [rect(1864, -582, 1876, -440)] },
     { k: 'paving', name: 'Engineering Lot', rings: [rect(1813, -454, 1872, -404)] },
@@ -46,7 +49,7 @@ export function buildCore(heightAt, material) {
   // --- Regents Terrace: a raised paved terrace with a stone balustrade, steps at the middle of its west edge and to
   // Malone's west entrance, café tables under umbrellas and lamps on the corners
   { const T = TERRACE, y = Math.max(hy(T.x0, T.z0), hy(T.x1, T.z1), hy((T.x0 + T.x1) / 2, (T.z0 + T.z1) / 2)) + 0.25;
-    for (let x = T.x0; x < T.x1; x += 2) for (let z = T.z0; z < T.z1; z += 2) box(x + 1, z + 1, 1.96, 1.96, hy(x + 1, z + 1) - 0.6, hy(x + 1, z + 1) + 0.08, (x + z) % 4 ? '#d9c8a6' : '#cfbd99');
+    for (let x = T.x0; x < T.x1; x += 2) for (let z = T.z0; z < T.z1; z += 2) box(x + 1, z + 1, 1.96, 1.96, hy(x + 1, z + 1) - 0.6, hy(x + 1, z + 1) + 0.08, (x + z) % 4 ? '#c98a62' : '#bd7c56');
     const bal = (x0, z0, x1, z1, gap) => { // balustrade along an edge, with a gap for steps at its middle
       const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(z1 - z0, x1 - x0);
       for (const [t0, t1] of gap ? [[0, L / 2 - gap / 2], [L / 2 + gap / 2, L]] : [[0, L]]) {
@@ -56,8 +59,9 @@ export function buildCore(heightAt, material) {
         for (let t = t0 + 0.3; t < t1; t += 0.45) { const px = x0 + Math.cos(a) * t, pz = z0 + Math.sin(a) * t, py = hy(px, pz) + 0.08; box(px, pz, 0.16, 0.16, py + 0.15, py + 0.85, C.stone); }
       }
     };
-    bal(T.x0, T.z0, T.x1, T.z0); bal(T.x0, T.z1, T.x1, T.z1); bal(T.x0, T.z0, T.x0, T.z1, 6); bal(T.x1, T.z0, T.x1, T.z0 + 20);
-    for (let i = 0; i < 6; i++) { const x = 1592 + (i % 3) * 10, z = -640 + Math.floor(i / 3) * 18, y = hy(x, z) + 0.08; // tables
+    bal(T.x0, T.z0, T.x1, T.z0); bal(T.x0, T.z1, T.x1, T.z1); bal(T.x0, T.z0, T.x0, T.z1, 6);
+    for (const [x, z] of [[1598, -628], [1610, -628]]) palm(k, x, hy(x, z), z, 11); // the two palms on the lawn below it
+    for (let i = 0; i < 6; i++) { const x = 1594 + (i % 3) * 10, z = -656 + Math.floor(i / 3) * 14, y = hy(x, z) + 0.08; // tables
       add(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 10).translate(x, y + 0.75, z), '#f1ece2');
       add(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 5).translate(x, y + 1.2, z), '#ddd');
       add(new THREE.ConeGeometry(1.5, 0.55, 8).translate(x, y + 2.55, z), C.umb[i % 3]);
@@ -70,31 +74,40 @@ export function buildCore(heightAt, material) {
     g.userData.terrace = { y, ...T };
   }
 
-  // --- the Malone-Foley plaza: the Foley fountain (an octagonal basin with a bowl and jet), the Lair's patio
-  { const fx = 1626, fz = -585, fy = hy(fx, fz);
-    const oct = r => Array.from({ length: 8 }, (_, i) => [fx + r * Math.cos(i * Math.PI / 4 + Math.PI / 8), fz + r * Math.sin(i * Math.PI / 4 + Math.PI / 8)]);
-    k.prism(oct(4.2), fy - 0.3, fy + 0.55, C.stone); k.prism(oct(4.6), fy - 0.3, fy + 0.1, '#cdbf9f');
-    add(new THREE.CylinderGeometry(3.7, 3.7, 0.05, 16).translate(fx, fy + 0.5, fz), C.water);
-    add(new THREE.CylinderGeometry(0.45, 0.6, 1.6, 10).translate(fx, fy + 1.2, fz), C.stone);
-    add(new THREE.CylinderGeometry(1.6, 0.5, 0.45, 14).translate(fx, fy + 2.15, fz), C.stone);
-    add(new THREE.CylinderGeometry(1.45, 1.45, 0.05, 14).translate(fx, fy + 2.36, fz), C.water);
-    const spray = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.8, 8, 1, true).translate(fx, fy + 3.2, fz), new THREE.MeshBasicMaterial({ color: '#dff3ff', transparent: true, opacity: 0.55, depthWrite: false }));
-    const fall = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.8, 1.8, 16, 1, true).translate(fx, fy + 1.45, fz), new THREE.MeshBasicMaterial({ color: '#dff3ff', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
-    g.add(spray, fall);
-    for (const a of [0.4, 2.0, 3.6, 5.2]) { const bx = fx + Math.cos(a) * 7, bz = fz + Math.sin(a) * 7, by = hy(bx, bz); // benches round it
-      box(bx, bz, 2, 0.5, by + 0.4, by + 0.48, C.wood, a + Math.PI / 2); box(bx, bz, 1.8, 0.4, by, by + 0.4, '#bfb39a', a + Math.PI / 2); }
-
-    // the Lair: Malone's south face (z = -595) gets a dark-framed glass front, a canopy and a lettered sign; tables out front
-    const ly = hy(1672, -593);
-    box(1672, -595.4, 26, 0.3, ly, ly + 3.4, '#3e5560'); for (let x = 1660; x <= 1684; x += 3) box(x, -595.6, 0.15, 0.2, ly, ly + 3.4, '#22282a');
-    box(1672, -593.5, 28, 3.6, ly + 3.5, ly + 3.75, '#2f3d5c'); for (const x of [1659, 1685]) box(x, -591.9, 0.2, 0.2, ly, ly + 3.5, '#22282a');
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.1), new THREE.MeshBasicMaterial({ map: lairTexture(), toneMapped: false, fog: true }));
-    sign.position.set(1672, ly + 4.45, -595.3); g.add(sign); box(1672, -595.45, 9.4, 0.1, ly + 3.8, ly + 5.1, '#22282a');
-    for (let i = 0; i < 10; i++) { const x = 1652 + (i % 5) * 9 + (i > 4 ? 4 : 0), z = i > 4 ? -580.5 : -588.5, y = hy(x, z);
+  // --- Foley's reflecting pool (a long turquoise basin along the building's west face, stone coping, a row of low
+  // bubblers), a strip of grey paving with white circles beside it with red-umbrella tables; the Lair's patio in
+  // Malone's courtyard, with its glass front and sign; a row of palms along the walk between Malone and Foley
+  { const P = POOLF, py = Math.max(hy(P.x0, P.z0), hy(P.x1, P.z1), hy(P.x0, P.z1), hy(P.x1, P.z0)) + 0.35;
+    const mx = (P.x0 + P.x1) / 2, mz = (P.z0 + P.z1) / 2, W = P.x1 - P.x0, D = P.z1 - P.z0;
+    box(mx, mz, W, D, py - 1.2, py - 0.3, '#2f8f95');                                              // basin
+    for (const [x, z, w, d] of [[mx, P.z0 - 0.3, W + 1.2, 0.6], [mx, P.z1 + 0.3, W + 1.2, 0.6], [P.x0 - 0.3, mz, 0.6, D], [P.x1 + 0.3, mz, 0.6, D]])
+      box(x, z, w, d, py - 1.2, py, '#e3d9c4');                                                     // coping
+    box((P.x0 + P.x1) / 2, (P.z0 + P.z1) / 2, P.x1 - P.x0, P.z1 - P.z0, py - 0.25, py - 0.12, '#3fb3b5');       // water
+    for (let z = P.z0 + 1.5; z < P.z1; z += 3) for (let x = P.x0 + 2.25; x < P.x1; x += 4.5) {
+      add(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 6).translate(x, py, z), '#d8d2c4');
+      g.add(new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.7, 8, 1, true).rotateX(Math.PI).translate(x, py + 0.2, z), new THREE.MeshBasicMaterial({ color: '#e8f7fb', transparent: true, opacity: 0.5, depthWrite: false })));
+    }
+    for (let x = 1625; x < 1633; x += 2) for (let z = P.z0 - 1; z < P.z1 + 1; z += 2) { const y = hy(x + 1, z + 1);  // circle-patterned paving
+      box(x + 1, z + 1, 1.98, 1.98, y - 0.5, y + 0.06, '#8f8d88');
+      add(new THREE.CylinderGeometry(0.85, 0.85, 0.02, 16).translate(x + 1, y + 0.07, z + 1), '#e9e6df'); }
+    for (let i = 0; i < 5; i++) { const x = 1628.5, z = P.z0 + 3 + i * 6.5, y = hy(x, z) + 0.08;
+      add(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 10).translate(x, y + 0.75, z), '#2d3331');
+      add(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 5).translate(x, y + 1.2, z), '#ccc');
+      add(new THREE.ConeGeometry(1.4, 0.5, 8).translate(x, y + 2.5, z), '#c8392b');
+      for (let j = 0; j < 4; j++) box(x + Math.cos(j * 1.57) * 0.85, z + Math.sin(j * 1.57) * 0.85, 0.42, 0.42, y + 0.4, y + 0.46, '#8a8f93'); }
+    // the Lair: glass front on Malone's south-facing wall inside the courtyard (z = -616, x 1653-1670), canopy, sign
+    const L = LAIR, ly = hy(1661, -614);
+    box(1661.5, -615.8, 16.5, 0.3, ly, ly + 3.4, '#3e5560'); for (let x = 1654; x <= 1669; x += 2.5) box(x, -615.6, 0.15, 0.2, ly, ly + 3.4, '#22282a');
+    box(1661.5, -614.2, 17.5, 3.2, ly + 3.5, ly + 3.75, '#2f3d5c');
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.0), new THREE.MeshBasicMaterial({ map: lairTexture(), toneMapped: false, fog: true }));
+    sign.position.set(1661.5, ly + 4.4, -615.55); g.add(sign); box(1661.5, -615.75, 8.4, 0.1, ly + 3.8, ly + 5.0, '#22282a');
+    for (let i = 0; i < 14; i++) { const x = L.x0 + 2 + (i % 5) * 4.8 + (Math.floor(i / 5) % 2) * 2.4, z = L.z0 + 4.5 + Math.floor(i / 5) * 4.6, y = hy(x, z) + 0.06;
+      if (x > L.x1 - 1) continue;
       add(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 10).translate(x, y + 0.75, z), '#2d3331');
       add(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 5).translate(x, y + 1.2, z), '#ccc');
-      add(new THREE.ConeGeometry(1.4, 0.5, 8).translate(x, y + 2.5, z), i % 2 ? '#2f3d5c' : '#a3263b');
+      add(new THREE.ConeGeometry(1.4, 0.5, 8).translate(x, y + 2.5, z), '#c8392b');
       for (let j = 0; j < 3; j++) box(x + Math.cos(j * 2.1) * 0.9, z + Math.sin(j * 2.1) * 0.9, 0.42, 0.42, y + 0.4, y + 0.46, '#8a8f93'); }
+    for (let x = 1676; x <= 1716; x += 5) palm(k, x, hy(x, -590), -590, 10 + (x % 3));             // palm row south of Malone
     // Foley Annex (x 1698-1720): a low awning on its west face and a planter strip
     const ay = hy(1696, -550); box(1696.5, -550, 2.2, 40, ay + 2.8, ay + 3.0, '#a3263b');
     for (let z = -569; z <= -531; z += 6) box(1695.5, z, 0.14, 0.14, ay, ay + 2.8, '#22282a');
@@ -138,6 +151,11 @@ export function buildCore(heightAt, material) {
 
   g.add(k.mesh(material, 0));
   return g;
+}
+
+function palm(k, x, y, z, H) {
+  k.add(new THREE.CylinderGeometry(0.22, 0.32, H, 7).translate(x, y + H / 2, z), '#8a7a63');
+  for (let j = 0; j < 11; j++) { const q = j / 11 * Math.PI * 2; k.add(new THREE.ConeGeometry(0.5, 4, 4).scale(1, 1, 0.25).translate(0, 2, 0).rotateX(Math.PI / 2 + 0.55).rotateY(-q + Math.PI / 2).translate(x, y + H, z), j % 2 ? '#6d8a45' : '#5d7d3c'); }
 }
 
 // a chain-link fence (posts, top rail, a translucent mesh panel), optional dark windscreen on its lower part
