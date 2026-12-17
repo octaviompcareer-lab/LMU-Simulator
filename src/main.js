@@ -15,6 +15,7 @@ import { buildProps } from './props.js';
 import { EXTRA, buildChapelLawn } from './chapelLawn.js';
 import { DROLLINGER } from './drollinger.js';
 import { sinkGarden, buildSunkenGarden, SG_HOLE } from './sunkenGarden.js';
+import { buildRoadside } from './roadside.js';
 import { buildEntrance, ENTRANCE_AREAS } from './entrance.js';
 import { BRIDGE } from './landmarks/leaveyBridge.js';
 import { GROUNDS, UH_AREAS, UH_HOLES } from './landmarks/universityHall.js';
@@ -76,7 +77,8 @@ async function main() {
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)), ROOFS);
   const landmarks = buildLandmarks(buildings.records, heightAt);
   scene.add(buildings.group, landmarks.group);
-  if (name === 'lmu') scene.add(buildSunkenGarden(field, landmarks.material, data.paths), buildEntrance(heightAt, landmarks.material, data.paths));
+  if (name === 'lmu') scene.add(buildSunkenGarden(field, landmarks.material, data.paths), buildEntrance(heightAt, landmarks.material, data.paths),
+    buildRoadside(heightAt, landmarks.material, data.paths, (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z))));
 
   bar(0.8, 'Trees and sky'); await tick();
   const trees = buildTrees(data, heightAt, buildings, ground);
