@@ -27,6 +27,15 @@ export function prepareCore(data) {
   hall('w420829713', 'Huesman Hall', 1742, -663, 1815, -598, 1756, -650, 1800, -612, 17);
   hall('w1377073412', 'Sullivan Hall', 1743, -576, 1815, -516, 1758, -562, 1800, -530, 17);
   if (byId.w420831181) { byId.w420831181.name = 'Academic Resource Center'; byId.w420831181.roof = 'hipped'; }
+  // around Regents Terrace (top-down aerial): St Robert's south garden is lawn under big trees with a walk along the hall
+  // and one cutting diagonally down to Palm Walk; the notch by the Lair is lawn; Palm Walk is paved right across the
+  // foot of the terrace walks; the map's doubled walks beside the terrace lawn are dropped for the terrace's own
+  data.paths = data.paths.filter(p => !(p.p.length <= 6 && [1590, 1618].some(x => Math.abs(p.p[0] - x) < 1 && Math.abs(p.p[2] - x) < 1) && p.p[1] < -630 && p.p[3] > -600));
+  const same = (p, q) => Math.abs(p[0] - q[0]) < 1 && Math.abs(p[1] - q[1]) < 1;
+  data.paths = data.paths.filter(p => !same(p.p, [1495, -607]) && !same(p.p, [1568, -618]));   // the garden's stray map walks
+  data.areas.push({ k: 'grass', rings: [rect(1506, -616.8, 1588.5, -593)] }, { k: 'grass', rings: [rect(1622.3, -616.5, 1634.6, -597.6)] },
+    { k: 'paving', rings: [rect(1502, -592.6, 1622, -579.6)] });
+  for (const [x, z] of [[1559, -601], [1574, -606.5], [1537, -604], [1527, -598], [1566, -596.5]]) data.trees.push(x, z);
   // the mall's lawns are kept clear of the map's trees (its own rows of trees are built here)
   { const t = data.trees, keep = []; for (let i = 0; i < t.length; i += 2) if (!(t[i] > 1589 && t[i] < 1617 && t[i + 1] > -580 && t[i + 1] < -420)) keep.push(t[i], t[i + 1]); data.trees = keep; }
   // the lawn south of Regents Terrace has only its own palms (built here); drop the map's trees there
