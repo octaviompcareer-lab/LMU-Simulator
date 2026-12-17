@@ -70,7 +70,7 @@ export function prepareCore(data) {
 }
 
 export function buildCore(heightAt, material) {
-  const k = kit(), { box, add } = k, g = new THREE.Group();
+  const k = kit(), { box, add } = k, g = new THREE.Group(), flags = [];
   const hy = (x, z) => heightAt(x, z);
   const top = (x0, x1, z0, z1) => { let m = -1e9; for (let x = x0; x <= x1; x += 2) for (let z = z0; z <= z1; z += 2) m = Math.max(m, hy(x, z)); return m; };
   const tiles = (x0, x1, z0, z1, col, s = 3) => { for (let x = x0; x < x1 - 0.01; x += s) for (let z = z0; z < z1 - 0.01; z += s) { const w = Math.min(s, x1 - x), d = Math.min(s, z1 - z), y = hy(x + w / 2, z + d / 2); box(x + w / 2, z + d / 2, w + 0.02, d + 0.02, y - 0.6, y + 0.06, col); } };
@@ -204,7 +204,18 @@ export function buildCore(heightAt, material) {
 
   // --- the mall's foot (aerial): a paved forecourt with a row of bollards where it meets Ignatian Circle, and the
   // planted island in the middle of the roundabout ringed by a yellow curb
-  { for (let x = 1590; x <= 1616; x += 2.6) { const y = hy(x, -378); add(new THREE.CylinderGeometry(0.16, 0.18, 0.9, 8).translate(x, y + 0.45, -378), '#d9d4c8'); }
+  { for (let x = 1590.5; x <= 1616; x += 2.8) { const y = hy(x, -379); box(x, -379, 1.1, 0.5, y - 0.1, y + 0.5, '#d4cfc4'); }   // low concrete blocks
+    // three flagpoles at the head of the mall (Street View): the Stars and Stripes, California's and the LMU flag
+    flags.push(...[[1598, -384, 'us'], [1603, -384, 'ca'], [1608, -384, 'lmu']].map(([x, z, f]) => { const y = hy(x, z);
+      add(new THREE.CylinderGeometry(0.07, 0.11, 15, 8).translate(x, y + 7.5, z), '#c9ccce'); add(new THREE.SphereGeometry(0.16, 8, 6).translate(x, y + 15.1, z), '#d8c27a');
+      box(x, z, 1.2, 1.2, y - 0.1, y + 0.25, '#cfc9bd'); return [x + 1.1, y + 13.4, z, f]; }));
+    // the roads at the roundabout: concrete curbs round the ring and the island, white yield lines and lane dashes
+    { const cx0 = 1600.5, cz0 = -364;
+      for (let i = 0; i < 60; i++) { const q = (i + 0.5) / 60 * Math.PI * 2, r = 12.6, px = cx0 + Math.cos(q) * r, pz = cz0 + Math.sin(q) * r;
+        if ([0.35, 1.55, 3.05, 4.75].some(a => Math.abs(((q - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) > Math.PI - 0.42)) continue;   // gaps at the four legs
+        add(new THREE.BoxGeometry(0.3, 0.22, r * Math.PI * 2 / 60 + 0.05).rotateY(-q).translate(px, hy(px, pz) + 0.03, pz), '#d9d4ca'); }
+      for (let i = 0; i < 24; i += 2) { const q = (i + 0.5) / 24 * Math.PI * 2, r = 8.6, px = cx0 + Math.cos(q) * r, pz = cz0 + Math.sin(q) * r;
+        add(new THREE.BoxGeometry(0.12, 0.04, 1.4).rotateY(-q).translate(px, hy(px, pz) + 0.14, pz), '#efece4'); } }
     const cx = 1600.5, cz = -364, y = hy(cx, cz);
     for (let i = 0; i < 72; i++) { const q0 = i / 72 * Math.PI * 2, q1 = (i + 1) / 72 * Math.PI * 2, qm = (q0 + q1) / 2, rm = 9;   // the roundabout's ring of road
       const px = cx + Math.cos(qm) * rm, pz = cz + Math.sin(qm) * rm, py = hy(px, pz);
@@ -421,7 +432,30 @@ export function buildCore(heightAt, material) {
     box(1746, -322, 0.3, 6, y, y + 2.4, '#2f3d5c');
   }
 
+  // --- Seaver's mall frontage (Street View): a deep border of low shrubs along its west face, clumps of red cordyline
+  // and grasses, and small trees in the lawn before it; concrete joints scored across the mall's two walks
+  { const bed = (x0, z0, x1, z1) => { for (let z = z0 + 0.8; z < z1; z += 1.3) for (let j = 0; j < 2; j++) { const x = x0 + 0.7 + j * (x1 - x0 - 1.4), i = Math.round(z * 3 + j * 7), y = hy(x, z);
+        if (hash2(i) < 0.12) { const c = j => j % 3 ? '#8e2a3a' : '#6d2433'; for (let q = 0; q < 9; q++) add(new THREE.ConeGeometry(0.07, 1.3, 3).translate(0, 0.65, 0).rotateZ(0.3 + 0.4 * hash2(q + i)).rotateY(q * 2.4).translate(x, y, z), c(q)); }
+        else add(new THREE.IcosahedronGeometry(0.55 + hash2(i + 1) * 0.35, 0).scale(1.2, 0.75, 1).translate(x, y + 0.4, z + hash2(i + 2) * 0.4), hash2(i + 3) < 0.3 ? '#6f8a4a' : hash2(i + 3) < 0.65 ? '#4f6b3a' : '#5d7a3e'); } };
+    bed(1621.6, -498.5, 1625.2, -461); bed(1616, -459.5, 1619.1, -446.5); bed(1621.6, -445.5, 1625, -414);
+    for (const z of [-492, -474, -436, -422]) { const x = 1620.4, y = hy(x, z);
+      add(new THREE.CylinderGeometry(0.12, 0.17, 2.6, 6).translate(x, y + 1.3, z), '#6f5d48'); add(new THREE.IcosahedronGeometry(1.7, 0).scale(1, 0.85, 1).translate(x, y + 3.4, z), '#5a7a3c'); }
+    for (const x0 of [1590, 1611.5]) for (let z = -578; z < -400; z += 3) box(x0 + 2.25, z, 4.5, 0.06, hy(x0 + 2.25, z) + 0.02, hy(x0 + 2.25, z) + 0.075, '#bdb6a8'); }
+
   g.add(k.mesh(material, 0));
+  // the flags, each a softly rippled cloth hung from its pole
+  const flagTex = f => { const c = document.createElement('canvas'); c.width = 192; c.height = 120; const x = c.getContext('2d');
+    if (f == 'us') { for (let i = 0; i < 13; i++) { x.fillStyle = i % 2 ? '#f4f1ea' : '#b22234'; x.fillRect(0, i * 120 / 13, 192, 120 / 13 + 1); }
+      x.fillStyle = '#3c3b6e'; x.fillRect(0, 0, 80, 65); x.fillStyle = '#f4f1ea'; for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) x.fillRect(5 + j * 12.5, 5 + i * 12, 3, 3); }
+    else if (f == 'ca') { x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, 192, 120); x.fillStyle = '#b8323b'; x.fillRect(0, 104, 192, 16); x.fillRect(14, 10, 18, 18);
+      x.fillStyle = '#6b4a2e'; x.beginPath(); x.ellipse(98, 66, 40, 18, 0, 0, 7); x.fill(); x.fillRect(64, 74, 10, 16); x.fillRect(120, 74, 10, 16); x.fillStyle = '#7a9a4a'; x.fillRect(46, 90, 100, 5); }
+    else { x.fillStyle = '#9e1b32'; x.fillRect(0, 0, 192, 120); x.fillStyle = '#1f3a73'; x.fillRect(0, 0, 192, 18); x.fillRect(0, 102, 192, 18);
+      x.fillStyle = '#f4f1ea'; x.font = 'bold 44px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('LMU', 96, 62); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  for (const [x, y, z, f] of flags) { const geo = new THREE.PlaneGeometry(2.2, 1.4, 12, 1), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) + 1.1) * 2.6) * 0.12 * (p.getX(i) + 1.1) / 2.2);
+    geo.translate(1.15, 0, 0); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: flagTex(f), side: THREE.DoubleSide, toneMapped: false, color: '#e6d2c0' }));
+    m.rotation.y = Math.PI - 0.4; m.position.set(x - 1.1, y, z); g.add(m); }
   return g;
 }
 
