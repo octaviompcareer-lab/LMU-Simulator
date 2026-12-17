@@ -57,9 +57,9 @@ export function prepareCore(data) {
     { k: 'paving', name: 'Palm Walk', rings: [rect(1622, -592.6, 1718, -579.6)] },
     // the mall running south from Palm Walk (aerial): concrete walks either side of a chain of lawns and a paved court
     { k: 'paving', rings: [rect(1590, -580, 1594.5, -420)] }, { k: 'paving', rings: [rect(1611.5, -580, 1616, -420)] },
-    { k: 'paving', rings: [rect(1594.5, -555, 1611.5, -524)] },
-    ...[[-579.5, -556.5], [-522, -511.5], [-506.5, -475.5], [-470.5, -431.5]].map(([z0, z1]) => ({ k: 'grass', rings: [rect(1595, z0, 1611, z1)] })),
-    ...[-511, -475, -431].map(z => ({ k: 'paving', rings: [rect(1594.5, z, 1611.5, z + 4.5)] })),   // the wide concrete walk east of Foley's pool
+    ...[[-579.5, -558], [-552, -516.5], [-510.5, -482], [-477, -440], [-434, -421]].map(([z0, z1]) => ({ k: 'grass', rings: [rect(1595, z0, 1611, z1)] })),
+    ...[-558, -516.5, -482, -440].map(z => ({ k: 'paving', rings: [rect(1594.5, z, 1611.5, z + 6)] })),
+    ...[-548, -471.5].map(z => ({ k: 'paving', rings: [rect(1598.3, z, 1607.6, z + 27)] })),   // the two sunken-ledge courts   // the wide concrete walk east of Foley's pool
     { k: 'paving', rings: [rect(1737, -592.6, 1798, -580.6)] },
     { k: 'paving', rings: [rect(1698.5, -582.2, 1718, -575)] },                     // the strip in front of Foley Annex
     { k: 'paving', name: 'LMU Pool', rings: [rect(DECK.x0, DECK.z0, DECK.x1, DECK.z1)] },
@@ -167,28 +167,33 @@ export function buildCore(heightAt, material) {
   // down the east side towards Foley's pool
   { const curb = (x0, z0, x1, z1) => { for (const [x, z, w, d] of [[(x0 + x1) / 2, z0, x1 - x0, 0.3], [(x0 + x1) / 2, z1, x1 - x0, 0.3], [x0, (z0 + z1) / 2, 0.3, z1 - z0], [x1, (z0 + z1) / 2, 0.3, z1 - z0]]) {
         const y = hy(x, z); box(x, z, w, d, y - 0.3, y + 0.18, '#e6e1d6'); } };
-    for (const [z0, z1] of [[-579.5, -556.5], [-522, -511.5], [-506.5, -475.5], [-470.5, -431.5]]) curb(1595, z0, 1611, z1);
+    for (const [z0, z1] of [[-579.5, -558], [-552, -516.5], [-510.5, -482], [-477, -440], [-434, -421]]) curb(1595, z0, 1611, z1);
     const planter = (x, z, w, d) => { const y = hy(x, z); box(x, z, w, d, y - 0.2, y + 0.6, '#ece7dc'); box(x, z, w - 0.3, d - 0.3, y + 0.5, y + 0.65, '#6b4f3a');
       for (let i = 0; i < Math.round(w * d * 1.2); i++) { const px = x + (hash2(x * 3 + i) - 0.5) * (w - 0.6), pz = z + (hash2(z * 5 + i * 7) - 0.5) * (d - 0.6);
         add(new THREE.IcosahedronGeometry(0.2, 0).translate(px, y + 0.78, pz), i % 3 ? '#c23a4a' : '#4f7a38'); } };
-    // the court (Street View): rows of long low seat walls in tan brick across exposed-aggregate paving, white square
-    // planters of red cordyline at its corners and a spiky yucca in a low bed in the middle
+    // two matching courts set into the lawns, one beside Foley's pool and one beside Seaver (top-down aerials, Street
+    // View): a long paved rectangle edged by low tan-brick seat ledges, broken at the middle on both long sides, white
+    // square planters of red cordyline at the four corners, a planter with a spiky yucca in the middle, and short
+    // ledges across each end that run on to the east walk
     const cordyline = (x, y, z, n, col) => { for (let j = 0; j < n; j++) add(new THREE.ConeGeometry(0.07, 1.3, 3).translate(0, 0.65, 0).rotateZ(0.25 + 0.5 * hash2(j + x)).rotateY(j * 2.4 + z).translate(x, y, z), col(j)); };
-    for (const [x, z] of [[1597, -552.5], [1609, -552.5], [1597, -526.5], [1609, -526.5]]) { const y = hy(x, z);
-      box(x, z, 2.6, 2.6, y - 0.2, y + 0.75, '#f1eee7'); box(x, z, 2.2, 2.2, y + 0.7, y + 0.8, '#6b4f3a');
-      cordyline(x, y + 0.8, z, 22, j => j % 3 ? '#8e2e3c' : '#a8404a'); }
-    for (const z of [-548, -540.5, -533]) for (const [x0, x1] of [[1595.5, 1601.6], [1604.4, 1610.5]]) { const x = (x0 + x1) / 2, y = hy(x, z);
-      box(x, z, x1 - x0, 0.55, y - 0.2, y + 0.42, '#c49a68'); box(x, z, x1 - x0 + 0.08, 0.63, y + 0.42, y + 0.5, '#d4ae7c');  // brick seat wall and cap
-      box(x, z + 2.2, x1 - x0, 2.6, y + 0.005, y + 0.03, '#bfb7a8'); }                                                        // exposed-aggregate band
-    { const x = 1603, z = -540.5, y = hy(x, z); box(x, z, 2.2, 2.2, y - 0.1, y + 0.18, '#d6cfc2');
-      cordyline(x, y + 0.18, z, 30, j => j % 2 ? '#6f7a3c' : '#8c8f4a'); }
+    const ledge = (x0, z0, x1, z1) => { const x = (x0 + x1) / 2, z = (z0 + z1) / 2, w = Math.max(0.5, x1 - x0), d = Math.max(0.5, z1 - z0), y = hy(x, z);
+      box(x, z, w, d, y - 0.2, y + 0.42, '#c49a68'); box(x, z, w + 0.08, d + 0.08, y + 0.42, y + 0.5, '#d4ae7c'); };
+    for (const zN of [-548, -471.5]) { const zS = zN + 27, xW = 1598.4, xE = 1607.5;
+      for (const [x, z] of [[xW, zN], [xE, zN], [xW, zS], [xE, zS]]) { const y = hy(x, z);
+        box(x, z, 3.0, 3.0, y - 0.2, y + 0.8, '#f1eee7'); box(x, z, 2.6, 2.6, y + 0.72, y + 0.84, '#6b4f3a');
+        cordyline(x, y + 0.84, z, 22, j => j % 3 ? '#8e2e3c' : '#a8404a'); }
+      ledge(xW, zN + 1.6, xW, zN + 8.8); ledge(xW, zN + 15, xW, zN + 25.4);             // west side, broken at the middle
+      ledge(xE, zN + 1.6, xE, zN + 11.7); ledge(xE, zN + 15.1, xE, zN + 25.4);          // east side
+      for (const z of [zN, zS]) { ledge(1599.9, z, 1606, z); ledge(1609, z, 1611.2, z); } // across the ends, and on to the walk
+      { const x = 1602.9, z = zN + 13.5, y = hy(x, z); box(x, z, 3.2, 3.0, y - 0.2, y + 0.55, '#f1eee7'); box(x, z, 2.8, 2.6, y + 0.48, y + 0.6, '#6b4f3a');
+        cordyline(x, y + 0.6, z, 30, j => j % 2 ? '#6f7a3c' : '#8c8f4a'); } }
     // lamp posts with banners down both walks, a bronze plaque on the lawn edge
     for (let z = -572; z < -430; z += 16) for (const x of [1592, 1614]) { const y = hy(x, z);
       add(new THREE.CylinderGeometry(0.08, 0.1, 5.0, 6).translate(x, y + 2.5, z), '#2c3133');
       box(x, z + 0.45, 0.04, 0.8, y + 3.1, y + 4.5, (Math.round(z) & 1) ? '#7d1f2e' : '#1f2b4a'); }
     { const y = hy(1593, -515); box(1593.2, -515, 0.1, 1.2, y + 0.4, y + 1.3, '#5b4330'); box(1593.2, -515, 0.12, 0.08, y, y + 0.45, '#2c3133'); }
     // shade trees down the west side, trees and palms down the east side
-    for (let z = -576; z < -425; z += 7.5) { if (Math.abs(z - -509) < 2.5 || Math.abs(z - -473) < 2.5 || Math.abs(z - -429) < 2.5) continue;
+    for (let z = -576; z < -425; z += 7.5) { if ([-555, -513.5, -479, -437].some(c => Math.abs(z - c) < 3)) continue;
       const y = hy(1587.5, z); add(new THREE.CylinderGeometry(0.2, 0.28, 3.2, 6).translate(1587.5, y + 1.6, z), '#6f5d48');
       add(new THREE.IcosahedronGeometry(3.0, 0).scale(1, 0.8, 1).translate(1587.5, y + 4.6, z), (Math.round(z) & 1) ? '#4f6f35' : '#5a7a3c'); }
     for (let z = -574; z < -425; z += 9) { const x = 1618.5, y = hy(x, z);
