@@ -47,6 +47,9 @@ export const DECOR = {
   w420829721: residenceHall, // Whelan Hall
   w420829694: residenceHall, // Desmond Hall
   w420829716: residenceHall, // Rosecrans Hall
+  w420829713: residenceHall, // Huesman Hall (was Palm North in the map)
+  w1377073412: residenceHall, // Sullivan Hall (was Palm South in the map)
+  w420829695: residenceHall, // Doheny Hall
   w420831421: xavierHall,    // Xavier Hall and Arrupe House, west of the chapel
   w420670736: residenceHall, // Casa Rodriguez
   w420830318: residenceHall, // Ignatian Commons

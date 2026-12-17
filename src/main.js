@@ -17,6 +17,7 @@ import { DROLLINGER } from './drollinger.js';
 import { sinkGarden, buildSunkenGarden, SG_HOLE } from './sunkenGarden.js';
 import { buildRoadside } from './roadside.js';
 import { buildEntrance, ENTRANCE_AREAS } from './entrance.js';
+import { prepareCore, buildCore } from './campusCore.js';
 import { BRIDGE } from './landmarks/leaveyBridge.js';
 import { GROUNDS, UH_AREAS, UH_HOLES } from './landmarks/universityHall.js';
 import { prepareLeavey } from './leaveyArea.js';
@@ -57,7 +58,7 @@ async function main() {
   const data = await load(name);
   data.areas.push(...(EXTRA_LOTS[name] || []), ...(EXTRA[name]?.areas || []));
   data.trees.push(...(EXTRA[name]?.trees || []));
-  if (name === 'lmu') { data.buildings.push(DROLLINGER, GROUNDS, BRIDGE); data.areas.push(...UH_AREAS, ...ENTRANCE_AREAS); prepareLeavey(data); }
+  if (name === 'lmu') { data.buildings.push(DROLLINGER, GROUNDS, BRIDGE); data.areas.push(...UH_AREAS, ...ENTRANCE_AREAS); prepareLeavey(data); prepareCore(data); }
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
   const slow = setTimeout(() => bar(0.6, 'Still building: big campuses take a while'), 12000);
@@ -77,7 +78,7 @@ async function main() {
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)), ROOFS);
   const landmarks = buildLandmarks(buildings.records, heightAt);
   scene.add(buildings.group, landmarks.group);
-  if (name === 'lmu') scene.add(buildSunkenGarden(field, landmarks.material, data.paths), buildEntrance(heightAt, landmarks.material, data.paths),
+  if (name === 'lmu') scene.add(buildSunkenGarden(field, landmarks.material, data.paths), buildEntrance(heightAt, landmarks.material, data.paths), buildCore(heightAt, landmarks.material),
     buildRoadside(heightAt, landmarks.material, data.paths, (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z))));
 
   bar(0.8, 'Trees and sky'); await tick();
