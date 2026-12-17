@@ -18,6 +18,7 @@ const STALL_W = 2.7, STALL_D = 5.5, AISLE = 7, MODULE = 2 * STALL_D + AISLE, CEL
 export const EXTRA_LOTS = {
   lmu: [
     { k: 'paving', name: 'Chapel Parking (East)', rings: [[1623, -832, 1641, -832, 1641, -782, 1623, -782]] },
+    { k: 'paving', name: 'Chapel Parking (West)', rings: [[1557, -772, 1574, -772, 1573, -810, 1547, -810, 1547, -789]] },
     { k: 'paving', name: 'Chapel Parking (North)', rings: [[1600, -856, 1656, -856, 1656, -836, 1600, -836]] },
   ],
 };
