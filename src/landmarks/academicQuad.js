@@ -11,7 +11,7 @@ const C = { unit: '#c4c0b8', unitDark: '#97928a', duct: '#b0aca4', fan: '#6f7378
   panel: '#2e4a78', frame: '#b8bcc2', white: '#f6f2ea', step: '#bdb8ad', stepTop: '#d6d0c2', wood: '#9a7652', shrub: '#5f7440' };
 
 // a hip roof over an axis-aligned rectangle, eave at y, ridge along the longer side
-function hipRoof(add, x0, z0, x1, z1, y, rise, col, colDark, over = 0.6) {
+export function hipRoof(add, x0, z0, x1, z1, y, rise, col, colDark, over = 0.6) {
   x0 -= over; z0 -= over; x1 += over; z1 += over;
   const alongX = x1 - x0 >= z1 - z0, d = (alongX ? z1 - z0 : x1 - x0) / 2, top = y + rise;
   const v = [];
