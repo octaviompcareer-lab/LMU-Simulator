@@ -19,6 +19,7 @@ import { buildRoadside } from './roadside.js';
 import { buildEntrance, ENTRANCE_AREAS } from './entrance.js';
 import { prepareCore, buildCore } from './campusCore.js';
 import { buildSullivan } from './sullivan.js';
+import { buildStrubWalk } from './strubWalk.js';
 import { BRIDGE } from './landmarks/leaveyBridge.js';
 import { GROUNDS, UH_AREAS, UH_HOLES } from './landmarks/universityHall.js';
 import { prepareLeavey } from './leaveyArea.js';
@@ -79,7 +80,7 @@ async function main() {
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)), ROOFS);
   const landmarks = buildLandmarks(buildings.records, heightAt);
   scene.add(buildings.group, landmarks.group);
-  if (name === 'lmu') scene.add(buildSunkenGarden(field, landmarks.material, data.paths), buildEntrance(heightAt, landmarks.material, data.paths), buildCore(heightAt, landmarks.material), buildSullivan(heightAt, landmarks.material),
+  if (name === 'lmu') scene.add(buildSunkenGarden(field, landmarks.material, data.paths), buildEntrance(heightAt, landmarks.material, data.paths), buildCore(heightAt, landmarks.material), buildSullivan(heightAt, landmarks.material), buildStrubWalk(heightAt, landmarks.material),
     buildRoadside(heightAt, landmarks.material, data.paths, (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z))));
 
   bar(0.8, 'Trees and sky'); await tick();

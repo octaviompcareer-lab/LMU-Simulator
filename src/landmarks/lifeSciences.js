@@ -95,20 +95,49 @@ export default function lifeSciences({ building, material, heightAt }) {
 
 // Seaver Science Hall (Street View): three storeys in a white concrete frame, piers every few metres, each floor a tall
 // tan brick panel over a white band pierced by a row of small slot windows; the north block is plain white panels.
-export function seaver({ building, material }) {
-  const k = kit(), { add } = k, ring = building.rings[0], top = building.h, out = offset(ring, 0.18);
-  k.prism(ring, -1, top, '#ebe7df'); k.prism(offset(ring, -0.6), top, top + 0.15, '#cfcac0');
+// the "LMU IGNITE" mural on the north block's west face, toward the mall
+function igniteTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512; const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#2c5d97'); gr.addColorStop(1, '#1f4677');
+  x.fillStyle = gr; x.fillRect(0, 0, 512, 512);
+  x.fillStyle = '#ffffff'; x.textAlign = 'center';
+  x.font = 'bold 46px Georgia, serif'; x.fillText('LMU', 256, 150);
+  x.font = 'italic 900 104px Helvetica, Arial, sans-serif'; x.fillText('IGNITE', 256, 280);
+  x.font = '600 30px Helvetica, Arial, sans-serif'; x.fillText('A BRIGHTER WORLD', 256, 330);
+  x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 3; x.strokeRect(226, 400, 60, 44);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// Seaver Science Hall, re-clad (2020s): all white panels with ribbons of slot windows on three floors and white piers;
+// the north block is a plain white box with rooftop plant, the blue LMU IGNITE mural on its west face and steps at
+// its north-west corner; a glazed link joins it to the main wing.
+export function seaver({ building, material, heightAt }) {
+  const k = kit(), { add, box } = k, ring = building.rings[0], top = building.h, out = offset(ring, 0.18), y0 = building.base;
+  k.prism(ring, -1, top, '#ebe9e4'); k.prism(offset(ring, -0.6), top, top + 0.15, '#d8d5ce');
   for (let i = 0; i < out.length; i++) { const a = out[i], b = out[(i + 1) % out.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (L < 4) continue;
     const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
     const at = (t, w, d, y0, y1, col) => add(new THREE.BoxGeometry(w, y1 - y0, d).translate(0, (y0 + y1) / 2, 0).rotateY(-ang).translate(a[0] + ux * t, 0, a[1] + uz * t), col);
-    if (Math.min(a[1], b[1]) < -500) { at(L / 2, L, 0.25, 0, top, '#eeece6'); for (let t = 3; t < L; t += 3) at(t, 0.1, 0.32, 0, top, '#dcdad3'); continue; }
+    const mid = (a[1] + b[1]) / 2;
+    if (Math.max(a[1], b[1]) < -498.5) { at(L / 2, L, 0.25, 0, top, '#f3f2ee'); for (let t = 3; t < L; t += 3) at(t, 0.08, 0.3, 0, top, '#e2e0da'); continue; }
+    if (mid < -486 && Math.abs(ux) < 0.2 && L < 14) {   // the glazed link
+      at(L / 2, L - 0.6, 0.3, 0.3, top - 1.2, '#55707f'); for (let t = 1.5; t < L; t += 1.5) at(t, 0.1, 0.4, 0.3, top - 1.2, '#f3f2ee'); at(L / 2, L, 0.4, top - 1.2, top, '#f3f2ee'); continue; }
     const n = Math.max(1, Math.round(L / 6.2)), s = L / n;
-    for (let j = 0; j <= n; j++) at(j * s, 0.5, 0.55, 0, top + 0.2, '#f1eee6');
-    at(L / 2, L + 0.4, 0.6, top - 0.6, top + 0.3, '#f1eee6');
+    for (let j = 0; j <= n; j++) at(j * s, 0.45, 0.5, 0, top + 0.2, '#f6f5f1');
+    at(L / 2, L + 0.4, 0.55, top - 0.6, top + 0.3, '#f6f5f1');
     for (let f = 0; f < 3; f++) { const y = 0.3 + f * 4.6;
-      at(L / 2, L, 0.4, y + 0.6, y + 1.7, '#f1eee6');
-      for (let j = 0; j < n; j++) { const t = (j + 0.5) * s; at(t, s - 0.5, 0.3, y + 1.7, y + 4.4, '#a98b68');
-        for (let q = -s / 2 + 0.6; q < s / 2 - 0.4; q += 0.75) at(t + q, 0.32, 0.45, y + 0.85, y + 1.45, '#3b464d'); } } }
-  return k.mesh(material, building.base);
+      for (let j = 0; j < n; j++) { const t = (j + 0.5) * s; at(t, s - 0.45, 0.32, y + 1.7, y + 4.4, '#eeece7');
+        for (let q = -s / 2 + 0.6; q < s / 2 - 0.4; q += 0.75) at(t + q, 0.32, 0.4, y + 0.85, y + 1.45, '#3b464d'); } } }
+  // rooftop plant on the north block's east half
+  for (const [x, z, w, d, h] of [[1648, -509, 5, 6, 1.6], [1652.5, -505, 3, 3, 1.2], [1652.5, -510.5, 3, 3, 1.2], [1647, -502.5, 6, 2.5, 1.0], [1643, -508, 2, 7, 0.9]])
+    box(x, z, w, d, top + 0.15, top + 0.15 + h, '#bfc3c4');
+  box(1631, -508, 4, 3.5, top + 0.15, top + 0.5, '#cfc9be');
+  // steps and a low wall at the north-west corner
+  const gy = (heightAt ? heightAt(1622, -516) : y0) - y0;
+  for (let i = 0; i < 4; i++) box(1623.2 - i * 0.35, -517.5, 2.6 - i * 0.7, 2.8, gy - 0.3, gy + 0.15 * (4 - i), '#dcd7cc');
+  box(1624.6, -510, 0.3, 8, gy, gy + 0.9, '#e7e3da');
+  const g = new THREE.Group(); g.add(k.mesh(material, y0));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(10, 10.5), new THREE.MeshBasicMaterial({ map: igniteTexture(), toneMapped: false, color: '#dcdcdc', fog: true }));
+  m.rotation.y = -Math.PI / 2; m.position.set(1625.6, y0 + top - 6.2, -506.6); g.add(m);
+  return g;
 }

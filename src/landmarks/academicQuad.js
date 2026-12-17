@@ -75,7 +75,7 @@ export function stRoberts({ building, material }) {
 }
 
 // Von der Ahe: rows of tilted solar panels over most of the roof, kept a metre in from the edge
-export function vonDerAhe({ building, material }) {
+export function vonDerAhe({ building, material, heightAt }) {
   const k = kit(), { add } = k, ring = building.rings[0], H = building.h + 0.2;
   const [x0, z0, x1, z1] = building.box, inner = offset(ring, -1.5);
   for (let z = z0 + 2; z < z1 - 1; z += 2.6) for (let x = x0 + 2; x < x1 - 1; x += 4.2) {
@@ -122,6 +122,34 @@ export function vonDerAhe({ building, material }) {
     add(new THREE.BoxGeometry(5.5, 1.2, 0.4).translate(ex - 5.2, 0.1, ez - 4.2), '#c9c5bc');
     for (const zz of [ez - 3.4, ez - 5.2]) { add(new THREE.BoxGeometry(8, 0.05, 0.05).translate(ex - 7, 0.55, zz), '#aeb3b5');
       for (let x = ex - 10.8; x <= ex - 3; x += 1.9) add(new THREE.BoxGeometry(0.05, 0.95, 0.05).translate(x, 0.07, zz), '#aeb3b5'); } }
+  // more of what the photos show round the building (heights relative to its base)
+  { const B = building.base, gy = (x, z) => (heightAt ? heightAt(x, z) : B) - B;
+    const door = (x, z, rotY, w = 3) => { const m = (g, col) => add(g.rotateY(rotY).translate(x, gy(x, z), z), col);
+      m(new THREE.BoxGeometry(w + 0.6, 3.1, 0.3).translate(0, 1.55, 0), C.white); m(new THREE.BoxGeometry(w, 2.6, 0.34).translate(0, 1.3, 0), '#26313a');
+      m(new THREE.BoxGeometry(0.06, 2.6, 0.4).translate(0, 1.3, 0), '#aeb3b5'); for (const d of [-0.25, 0.25]) m(new THREE.BoxGeometry(0.04, 0.7, 0.44).translate(d, 1.15, 0), '#d8dbdc');
+      m(new THREE.BoxGeometry(w + 1.6, 0.18, 2.2).translate(0, 3.2, 0.9), C.white); m(new THREE.BoxGeometry(w + 1.2, 0.12, 2).translate(0, 0.06, 1.1), C.step); };
+    door(1559, -570.1, Math.PI); door(1529.5, -578.6, Math.PI, 2.2);                   // doors out of the two stair towers onto Palm Walk
+    door(1503.9, -537, -Math.PI / 2); door(1550, -514.6, 0);                 // west door and south door
+    // ramp up the east face beside the steps, with rails, from the walk to the lobby landing
+    { const xr = 1580.6, za = -532, zb = -541.8, r0 = gy(xr, za), r1 = gy(1579.3, -544.4) + 1.15;
+      const L = Math.abs(zb - za), sl = Math.atan2(r1 - r0, L);
+      add(new THREE.BoxGeometry(1.8, 0.25, L).rotateX(sl).translate(xr, (r0 + r1) / 2 - 0.1, (za + zb) / 2), C.step);
+      add(new THREE.BoxGeometry(0.25, 0.6, L).rotateX(sl).translate(xr + 1.0, (r0 + r1) / 2 + 0.2, (za + zb) / 2), '#cfcbc2');
+      for (const dx of [-0.85, 0.85]) { add(new THREE.BoxGeometry(0.05, 0.05, L).rotateX(sl).translate(xr + dx, (r0 + r1) / 2 + 0.95, (za + zb) / 2), '#aeb3b5');
+        for (let t = 0; t <= L; t += 1.8) add(new THREE.BoxGeometry(0.05, 0.95, 0.05).translate(xr + dx, r0 + (r1 - r0) * t / L + 0.47, za - t), '#aeb3b5'); } }
+    // steps down from the west door, with steel rails
+    { const y = gy(1501, -537); for (let i = 0; i < 6; i++) add(new THREE.BoxGeometry(0.34, 0.16 * (6 - i), 4).translate(1501.6 - i * 0.34, y + 0.08 * (6 - i) - 0.1, -537), C.step);
+      for (const dz of [-1.9, 1.9]) { add(new THREE.BoxGeometry(2.2, 0.05, 0.05).rotateZ(0.42).translate(1500.75, y + 1.35, -537 + dz), '#aeb3b5');
+        for (const dx of [-0.9, 0.9]) add(new THREE.BoxGeometry(0.05, 1, 0.05).translate(1500.75 + dx, y + 0.5 + dx * 0.45, -537 + dz), '#aeb3b5'); } }
+    // shade trees and hedges round the south and west sides, ficus by the east front
+    const tree = (x, z, s) => { const y = gy(x, z);
+      add(new THREE.CylinderGeometry(0.28 * s, 0.4 * s, 3.6 * s, 7).translate(x, y + 1.8 * s, z), '#6b5a46');
+      for (let j = 0; j < 4; j++) { const q = j * 1.7 + x * 0.37; add(new THREE.IcosahedronGeometry(2.4 * s, 0).scale(1.15, 0.75, 1.15).translate(x + Math.cos(q) * 1.4 * s, y + (4.6 + (j % 2) * 0.8) * s, z + Math.sin(q) * 1.4 * s), j % 2 ? '#4f6e36' : '#5d7d3f'); } };
+    for (let x = 1536; x < 1568; x += 8) if (Math.abs(x - 1550) > 3) tree(x, -510.5, 0.95 + ((x * 3) % 2) * 0.1);
+    for (const x of [1509, 1518, 1527]) tree(x, -525.5, 0.9);
+    for (let z = -533; z > -578; z -= 9) tree(1496.8, z, 0.9);
+    for (const z of [-520, -527]) tree(1583, z, 1.05);
+    for (let x = 1533; x < 1567; x += 2.2) if (Math.abs(x - 1550) > 2.6) { const z = -513.4, y = gy(x, z); add(new THREE.BoxGeometry(2.25, 1.1, 1.1).translate(x, y + 0.45, z), '#4a6a35'); } }
   grp.add(k.mesh(material, building.base));
   // the building's name along the canopy fascia
   { const c = document.createElement('canvas'); c.width = 1024; c.height = 64; const x = c.getContext('2d');

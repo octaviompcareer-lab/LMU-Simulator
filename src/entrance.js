@@ -136,8 +136,8 @@ export function buildEntrance(heightAt, material, paths) {
     zebra(NODE[0] + LM[0] * 18, NODE[1] + LM[1] * 18, LM, 26);
     zebra(NODE[0] + LN[0] * 22, NODE[1] + LN[1] * 22, LN, 36);
     zebra(NODE[0] - LN[0] * 22, NODE[1] - LN[1] * 22, LN, 36);
-    // the two corners where the drive begins (from LMU's photos): on the bluff side (north-west of the drive) the
-    // Lincoln Fountain, a round pond ringed with grey boulders and one tall jet; on the other corner the sign, a long
+    // the two corners where the drive begins (from LMU's photos): on the right going up the
+    // Lincoln Fountain, a round pond ringed with grey boulders and one tall jet; on the left corner the sign, a long
     // low curved wall of pale stone with raised dark letters LOYOLA MARYMOUNT / UNIVERSITY, red bougainvillea
     // spilling over its top, and tall palms behind
     const corner = (side, need, from = 6) => { // nearest clear spot off the junction on one side of the drive
@@ -151,7 +151,7 @@ export function buildEntrance(heightAt, material, paths) {
       }
       return best;
     };
-    const fSpot = corner(-1, 13), sSpot = corner(1, 5, 22); // the sign sits up the drive, clear of the signal poles
+    const fSpot = corner(1, 13), sSpot = corner(-1, 5, 22); // fountain on the right going up, sign on the left, the sign up the drive clear of the signal poles
     let spot = null;
     if (fSpot) {
       const fx = fSpot.x, fz = fSpot.z, fy = hy(fx, fz), R = 10.5; spot = [fx, fz];
