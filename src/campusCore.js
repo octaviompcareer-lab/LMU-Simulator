@@ -13,7 +13,7 @@ import { kit } from './landmarks/kit.js';
 
 const rect = (x0, z0, x1, z1) => [x0, z0, x1, z0, x1, z1, x0, z1];
 const POOL = { x0: 1760, x1: 1808, z0: -380, z1: -352 }, DECK = { x0: 1752, x1: 1815, z0: -383, z1: -343 };
-const TERRACE = { x0: 1588, x1: 1622, z0: -662, z1: -634 }; // terracotta paving off Malone's north-west corner (satellite)
+const TERRACE = { x0: 1590, x1: 1621.5, z0: -655.6, z1: -632.5 }; // between St. Robert's and Malone; the half-round steps are in sunkenGarden.js
 const POOLF = { x0: 1633.5, x1: 1642.5, z0: -571, z1: -541 }; // Foley's reflecting pool, along its west face (satellite)
 const LAIR = { x0: 1645, x1: 1669, z0: -615, z1: -598 };       // the Lair's patio in the notch of Malone's south-west corner
 
@@ -31,7 +31,7 @@ export function prepareCore(data) {
     { k: 'paving', name: 'Regents Terrace', rings: [rect(TERRACE.x0, TERRACE.z0, TERRACE.x1, TERRACE.z1)] },
     { k: 'paving', rings: [rect(1624.5, POOLF.z0 - 1, POOLF.x1 + 0.5, POOLF.z1 + 1)] },
     { k: 'paving', rings: [rect(LAIR.x0 - 1, LAIR.z0, LAIR.x1 + 1, LAIR.z1 + 2)] },
-    { k: 'grass', rings: [rect(1594, -632, 1614, -598)] },
+    { k: 'grass', rings: [rect(1595, -632.5, 1619, -600)] },
     { k: 'paving', name: 'LMU Pool', rings: [rect(DECK.x0, DECK.z0, DECK.x1, DECK.z1)] },
     { k: 'paving', name: 'East Campus Parking', rings: [rect(1864, -582, 1876, -440)] },
     { k: 'paving', name: 'Engineering Lot', rings: [rect(1813, -454, 1872, -404)] },
@@ -46,31 +46,35 @@ export function buildCore(heightAt, material) {
   const C = { stone: '#e6d9bf', cap: '#f2e8d4', rail: '#2d3331', water: '#3d8fb5', deep: '#2b6f95', lane: '#e9e4d6',
     court: '#3a6ea5', courtOut: '#4f8a5e', line: '#f4f1e8', fence: '#2c3a33', umb: ['#a3263b', '#2f3d5c', '#e8dcc0'], wood: '#8a6a4a' };
 
-  // --- Regents Terrace: a raised paved terrace with a stone balustrade, steps at the middle of its west edge and to
-  // Malone's west entrance, café tables under umbrellas and lamps on the corners
-  { const T = TERRACE, y = Math.max(hy(T.x0, T.z0), hy(T.x1, T.z1), hy((T.x0 + T.x1) / 2, (T.z0 + T.z1) / 2)) + 0.25;
-    for (let x = T.x0; x < T.x1; x += 2) for (let z = T.z0; z < T.z1; z += 2) box(x + 1, z + 1, 1.96, 1.96, hy(x + 1, z + 1) - 0.6, hy(x + 1, z + 1) + 0.08, (x + z) % 4 ? '#c98a62' : '#bd7c56');
-    const bal = (x0, z0, x1, z1, gap) => { // balustrade along an edge, with a gap for steps at its middle
-      const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(z1 - z0, x1 - x0);
-      for (const [t0, t1] of gap ? [[0, L / 2 - gap / 2], [L / 2 + gap / 2, L]] : [[0, L]]) {
-        const m = (t0 + t1) / 2, cx = x0 + Math.cos(a) * m, cz = z0 + Math.sin(a) * m;
-        for (let t = t0; t < t1 - 0.01; t += 3) { const e = Math.min(t + 3, t1), px = x0 + Math.cos(a) * (t + e) / 2, pz = z0 + Math.sin(a) * (t + e) / 2, py = hy(px, pz) + 0.08;
-          box(px, pz, e - t, 0.35, py - 0.4, py + 0.15, C.stone, a); box(px, pz, e - t + 0.02, 0.4, py + 0.85, py + 1.0, C.cap, a); }
-        for (let t = t0 + 0.3; t < t1; t += 0.45) { const px = x0 + Math.cos(a) * t, pz = z0 + Math.sin(a) * t, py = hy(px, pz) + 0.08; box(px, pz, 0.16, 0.16, py + 0.15, py + 0.85, C.stone); }
-      }
-    };
-    bal(T.x0, T.z0, T.x1, T.z0); bal(T.x0, T.z1, T.x1, T.z1); bal(T.x0, T.z0, T.x0, T.z1, 6);
-    for (const [x, z] of [[1598, -628], [1610, -628]]) palm(k, x, hy(x, z), z, 11); // the two palms on the lawn below it
-    for (let i = 0; i < 6; i++) { const x = 1594 + (i % 3) * 10, z = -656 + Math.floor(i / 3) * 14, y = hy(x, z) + 0.08; // tables
-      add(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 10).translate(x, y + 0.75, z), '#f1ece2');
-      add(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 5).translate(x, y + 1.2, z), '#ddd');
-      add(new THREE.ConeGeometry(1.5, 0.55, 8).translate(x, y + 2.55, z), C.umb[i % 3]);
-      for (let j = 0; j < 4; j++) box(x + Math.cos(j * 1.57) * 0.9, z + Math.sin(j * 1.57) * 0.9, 0.42, 0.42, y + 0.4, y + 0.46, '#2d3331'); }
-    for (const [x, z] of [[T.x0, T.z0], [T.x0, T.z1], [T.x1, T.z0], [T.x1, T.z1]]) { const y = hy(x, z) + 0.08;
-      box(x, z, 0.5, 0.5, y, y + 1.1, C.stone); add(new THREE.CylinderGeometry(0.06, 0.08, 2.6, 6).translate(x, y + 2.4, z), '#22282a');
-      add(new THREE.SphereGeometry(0.28, 8, 6).translate(x, y + 3.8, z), '#fff2cc'); }
-    // a sign at the steps
-    box(T.x0 - 3.4, (T.z0 + T.z1) / 2 + 4.2, 1.6, 0.2, hy(T.x0 - 3.4, T.z1) , hy(T.x0 - 3.4, T.z1) + 0.9, '#2f3d5c');
+  // --- Regents Terrace (1958): open pink concrete paving with bands of slate, teal and rose pavers, no railings. Across
+  // it a low white seat wall faces the Sunken Garden, its middle block lettered REGENTS TERRACE 1958 over a bronze
+  // plaque, white planter boxes at its ends and flowers behind; south of it a small lawn with a sago palm and two palms
+  { const T = TERRACE, y = hy((T.x0 + T.x1) / 2, T.z0);
+    for (let x = T.x0; x < T.x1 - 0.01; x += 1.5) for (let z = T.z0; z < T.z1 - 0.01; z += 1.5) {
+      const w = Math.min(1.5, T.x1 - x), yy = hy(x + w / 2, z + 0.75); box(x + w / 2, z + 0.75, w + 0.02, 1.52, yy - 0.6, yy + 0.06, (Math.floor(x / 1.5) + Math.floor(z / 1.5)) % 2 ? '#d49685' : '#cf8f7f'); }
+    const band = ['#7d8291', '#8fa9a6', '#b87a6e', '#6f7585'];
+    for (const zz of [-651.5, -647, -637]) for (let x = T.x0 + 0.3, i = 0; x < T.x1 - 1.8; x += 1.9, i++) { const yy = hy(x + 0.9, zz) + 0.065; box(x + 0.9, zz, 1.8, 0.5, yy - 0.01, yy, band[(((i * 7 + Math.round(zz)) % 4) + 4) % 4]); }
+    // the seat wall, centred on the terrace at z -642.6, facing north
+    const WZ = -642.6, wy = hy(1606.8, WZ) + 0.06, white = '#f1eee8';
+    for (const [x0, x1] of [[1597.6, 1605.5], [1608.1, 1616]]) {
+      box((x0 + x1) / 2, WZ + 0.25, x1 - x0, 0.5, wy, wy + 0.9, white);           // back
+      box((x0 + x1) / 2, WZ - 0.25, x1 - x0, 0.6, wy, wy + 0.45, '#e8e4dc');      // seat
+      box((x0 + x1) / 2, WZ - 0.25, x1 - x0, 0.66, wy + 0.42, wy + 0.48, white);
+    }
+    box(1606.8, WZ, 2.6, 1.0, wy, wy + 1.25, white);                              // the lettered block
+    box(1606.8, WZ - 0.51, 1.0, 0.03, wy + 0.25, wy + 0.6, '#2c2620');            // plaque
+    for (const x of [1595.8, 1617.8]) box(x, WZ - 0.2, 3.6, 1.6, wy, wy + 1.0, white); // planter boxes at the ends
+    box(1606.8, WZ + 1.3, 22, 1.6, wy, wy + 0.6, white);                          // the planter behind
+    for (let x = 1596.5; x < 1617.5; x += 0.9) add(new THREE.IcosahedronGeometry(0.45, 0).scale(1.1, 0.7, 1.1).translate(x, wy + 0.85, WZ + 1.3 + (hash2(x) - 0.5) * 0.6),
+      hash2(x + 3) > 0.7 ? '#e8e2ea' : hash2(x + 5) > 0.6 ? '#c23b5a' : '#5e7d3c');
+    for (const x of [1596.2, 1617.4]) { const H = 3.5; k.add(new THREE.CylinderGeometry(0.25, 0.3, H, 7).translate(x, wy + 1 + H / 2, WZ - 0.2), '#7d6e58');
+      for (let j = 0; j < 12; j++) { const q = j / 12 * Math.PI * 2; k.add(new THREE.ConeGeometry(0.45, 2.6, 4).scale(1, 1, 0.25).translate(0, 1.3, 0).rotateX(Math.PI / 2 + 0.4).rotateY(-q + Math.PI / 2).translate(x, wy + 1 + H, WZ - 0.2), j % 2 ? '#6d8a45' : '#5d7d3c'); } }
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: regentsTexture(), transparent: true, toneMapped: false }));
+    sign.position.set(1606.8, wy + 0.95, WZ - 0.515); g.add(sign);
+    // the lawn below: two palms and a broad sago palm
+    for (const [x, z] of [[1597.6, -621.5], [1616, -621.5]]) palm(k, x, hy(x, z), z, 12);
+    { const x = 1609, z = -628.6, yy = hy(x, z); for (let j = 0; j < 18; j++) { const q = j / 18 * Math.PI * 2;
+      k.add(new THREE.ConeGeometry(0.6, 3.6, 4).scale(1, 1, 0.2).translate(0, 1.8, 0).rotateX(Math.PI / 2 - 0.35 - (j % 3) * 0.15).rotateY(-q + Math.PI / 2).translate(x, yy + 0.6, z), j % 2 ? '#3f6a30' : '#4c7a36'); } }
     g.userData.terrace = { y, ...T };
   }
 
@@ -165,6 +169,15 @@ function fence(k, x0, z0, x1, z1, y, h, col, screen) {
   k.box((x0 + x1) / 2, (z0 + z1) / 2, L, 0.06, y + h - 0.06, y + h, col, a);
   k.box((x0 + x1) / 2, (z0 + z1) / 2, L, 0.06, y + 1.0, y + 1.06, col, a);
   if (screen) k.box((x0 + x1) / 2, (z0 + z1) / 2, L, 0.02, y, y + Math.min(h, 2.2), screen, a);
+}
+
+const hash2 = x => { const s = Math.sin(x * 127.1) * 43758.5453; return s - Math.floor(s); };
+function regentsTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#3a3530'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '600 40px Georgia, serif'; if (g.letterSpacing !== undefined) g.letterSpacing = '3px'; g.fillText('REGENTS TERRACE', 256, 42);
+  g.font = '600 34px Georgia, serif'; g.fillText('1958', 256, 100);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
 function lairTexture() {

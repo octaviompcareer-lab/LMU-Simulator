@@ -1,7 +1,7 @@
 // sunkenGarden.js: the Sunken Garden, the long lawn between Sacred Heart Chapel and Malone, set down below the walks
 // around it. From street photos (reference only): a mowed lawn in stripes, a straight walk up the middle to a short
-// flight of steps and Ignatian Circle at the chapel end, and at the far (south) end a wide, shallow flight of steps
-// across the garden up to a small plaza with low white planter walls and two tall palms.
+// flight of steps and Ignatian Circle at the chapel end; at the far (south) end Regents Terrace pushes into the garden
+// as a half-round ringed by curved steps (satellite), with two tall palms in white planters at its ends.
 //
 // sinkGarden(field) lowers field.heightAt inside the garden (grass banks round the edge, the two flights as real
 // steps), so the player, trees, lamps and benches all follow it. The terrain mesh is coarse (6 m cells), so it is cut
@@ -20,9 +20,12 @@ export const SG_HOLE = grow(1.2);
 const COVER = grow(3);
 // the two flights: x range, z at the bottom (lawn) and the top (walk), number of risers
 const STAIRS = [
-  { x0: 1566, x1: 1642, zb: -666, zt: -655.6, n: 12 }, // south: wide and shallow, up to the plaza
   { x0: 1599, x1: 1609, zb: -733, zt: -740.5, n: 9 },  // north: up to Ignatian Circle and the chapel
 ];
+// the south end: Regents Terrace pushes into the garden as a half-round, ringed by curved steps down to a paved
+// landing at lawn level (satellite). Centre and radii: rt the top step, rb the foot of the steps, rl the landing edge
+export const ARC = { cx: 1606.8, cz: -643.5, zc: -655.6, rt: 23.6, rb: 27, rl: 30, n: 7 };
+const arcR = (x, z) => z < ARC.zc ? Math.hypot(x - ARC.cx, z - ARC.cz) : 1e9;
 const inStairs = (s, x, z) => x >= s.x0 && x <= s.x1 && z >= Math.min(s.zb, s.zt) && z <= Math.max(s.zb, s.zt);
 
 function edgeDist(x, z) {
@@ -48,16 +51,20 @@ export function sinkGarden(field) {
     const t = Math.max(0, Math.min(1, (z - s.zb) / (s.zt - s.zb)));
     return lo + (hi - lo) * Math.min(s.n, Math.ceil(t * s.n - 1e-6)) / s.n;
   };
+  const T = orig(ARC.cx, ARC.zc), lo = orig(ARC.cx, -672) - DEPTH;
+  const arcY = r => r <= ARC.rt ? T : r >= ARC.rb ? null : T - (T - lo) * Math.ceil((r - ARC.rt) / (ARC.rb - ARC.rt) * (ARC.n - 1) - 1e-6) / ARC.n;
   field.heightAt = (x, z) => {
+    const r = arcR(x, z);
+    if (r < ARC.rb) return arcY(r);
     for (const s of STAIRS) if (inStairs(s, x, z)) return stepY(s, x, z);
     return lawnAt(x, z);
   };
-  field.sunken = { orig, lawnAt, stepY };
+  field.sunken = { orig, lawnAt, stepY, arcY, T, lo };
   return field.heightAt;
 }
 
 export function buildSunkenGarden(field, material, paths) {
-  const { orig, lawnAt, stepY } = field.sunken, k = kit(), { box, add } = k;
+  const { orig, lawnAt, stepY, arcY, T, lo: LO } = field.sunken, k = kit(), { box, add } = k;
   const cover = [COVER], hole = [SG_HOLE], rings = [RING];
   // the lawn: a 1 m grid over the cut, mowing stripes, the walks across it, a pale walk in the band outside the lawn
   const segs = [];
@@ -65,7 +72,7 @@ export function buildSunkenGarden(field, material, paths) {
     if (p.k === 'road') continue;
     for (let i = 0; i + 3 < p.p.length; i += 2) segs.push([p.p[i], p.p[i + 1], p.p[i + 2], p.p[i + 3], (p.w || 2.4) / 2 + 0.2]);
   }
-  segs.push([1604, -664, 1604, -733, 1.4]); // the middle walk, now running from step to step
+  segs.push([1604, -673.6, 1604, -733, 1.4]); // the middle walk, now running from step to step
   const near = (x, z) => segs.some(([ax, az, bx, bz, w]) => {
     const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(x - ax - dx * t, z - az - dz * t) < w;
@@ -73,7 +80,7 @@ export function buildSunkenGarden(field, material, paths) {
   const g1 = new THREE.Color(palette.grass).offsetHSL(0, 0.04, 0.03), g2 = new THREE.Color(palette.grass).offsetHSL(0, 0.02, -0.03);
   const walk = new THREE.Color(palette.path), edge = new THREE.Color(palette.paving);
   const colAt = (x, z) => {
-    if (!inside(rings, x, z)) return edge;
+    if (!inside(rings, x, z) || arcR(x, z) < ARC.rl) return edge;
     if (near(x, z)) return walk;
     return Math.floor((x - 1490) / 4.5) % 2 ? g1 : g2;
   };
@@ -82,7 +89,7 @@ export function buildSunkenGarden(field, material, paths) {
     const c = [[x, z], [x + C, z], [x + C, z + C], [x, z + C]];
     if (!c.some(([a, b]) => inside(cover, a, b))) continue;
     const mx = x + C / 2, mz = z + C / 2;
-    if (STAIRS.some(s => inStairs(s, mx, mz))) continue;
+    if (STAIRS.some(s => inStairs(s, mx, mz)) || arcR(mx, mz) < ARC.rb - 0.5) continue;
     const cc = colAt(mx, mz);
     const v = c.map(([a, b]) => [a, lawnAt(a, b) - (inside(hole, a, b) ? 0 : 0.05), b]);
     for (const i of [0, 2, 1, 0, 3, 2]) { pos.push(...v[i]); col.push(cc.r, cc.g, cc.b); }
@@ -113,21 +120,35 @@ export function buildSunkenGarden(field, material, paths) {
       }
     }
   }
-  // the south plaza at the top of the wide steps: two tall palms in round white planters, benches, low planter walls
-  const PY = orig(1604, -652);
-  for (const x of [1576, 1616]) {
-    const y = orig(x, -651);
-    add(new THREE.CylinderGeometry(1.5, 1.6, 0.6, 18).translate(x, y + 0.3, -651), white);
-    add(new THREE.CylinderGeometry(1.35, 1.35, 0.1, 18).translate(x, y + 0.58, -651), '#6a5238');
+  // the half-round at the south end: each step a chord-cut disc, the inner (higher) ones standing on the outer ones,
+  // in the terrace's pink concrete with darker noses; a retaining wall along the chord under the terrace's edge
+  const seg = r => { const pts = [], phi = Math.acos(Math.min(1, (ARC.cz - ARC.zc) / r)); for (let i = 0; i <= 40; i++) { const q = -phi + 2 * phi * i / 40; pts.push([ARC.cx + r * Math.sin(q), ARC.cz - r * Math.cos(q)]); } return pts.reverse(); };
+  for (let k2 = ARC.n - 1; k2 >= 0; k2--) {
+    const r = ARC.rt + (ARC.rb - ARC.rt) * k2 / (ARC.n - 1), y = arcY(r - 0.01);
+    k.prism(seg(r), LO - 0.6, y, k2 % 2 ? '#cf8f7f' : '#c98778');
+  }
+  for (let r = ARC.rt + (ARC.rb - ARC.rt) / (ARC.n - 1); r <= ARC.rb + 0.01; r += (ARC.rb - ARC.rt) / (ARC.n - 1)) {
+    const pts = seg(r); for (let i = 0; i + 1 < pts.length; i += 2) { const [ax, az] = pts[i], [bx, bz] = pts[i + 2] || pts[i + 1], y = arcY(r - 0.05) + 0.004;
+      box((ax + bx) / 2, (az + bz) / 2, Math.hypot(bx - ax, bz - az) + 0.05, 0.1, y - 0.02, y, '#b97566', Math.atan2(bz - bz + (bz - az), bx - ax)); } }
+  // landing at lawn level, and the band patterns on the top
+  for (let x = ARC.cx - ARC.rl; x < ARC.cx + ARC.rl; x += 1) for (let z = -675; z < ARC.zc; z += 1) {
+    const r = arcR(x + 0.5, z + 0.5); if (r < ARC.rb - 0.3 || r > ARC.rl) continue;
+    const y = lawnAt(x + 0.5, z + 0.5); box(x + 0.5, z + 0.5, 1.02, 1.02, y - 0.5, y + 0.03, (Math.round(x) + Math.round(z)) % 2 ? '#d29484' : '#cc8c7c');
+  }
+  for (const zz of [-659, -663.5, -668]) { const half = Math.sqrt(Math.max(0, ARC.rt ** 2 - (zz - ARC.cz) ** 2)) - 1;
+    for (let x = ARC.cx - half; x < ARC.cx + half - 1.6; x += 1.8) box(x + 0.9, zz, 1.7, 0.45, T, T + 0.006, ['#7d8291', '#8fa9a6', '#b87a6e'][((Math.floor(x) % 3) + 3) % 3]); }
+  // two tall palms in white planters at the ends of the half-round
+  for (const x of [1584, 1629.5]) {
+    const y = orig(x, -654.3);
+    box(x, -654.3, 3.2, 2.6, y - 0.4, y + 0.6, white); box(x, -654.3, 2.8, 2.2, y + 0.6, y + 0.62, '#6a5238');
     const H = 15, lean = x < 1600 ? -0.03 : 0.03;
-    add(new THREE.CylinderGeometry(0.22, 0.34, H, 8).rotateZ(lean).translate(x - lean * H / 2, y + H / 2, -651), '#8a7a63');
-    add(new THREE.SphereGeometry(0.55, 8, 6).translate(x - lean * H, y + H, -651), '#7c8a4c');
+    add(new THREE.CylinderGeometry(0.22, 0.34, H, 8).rotateZ(lean).translate(x - lean * H / 2, y + H / 2, -654.3), '#8a7a63');
+    add(new THREE.SphereGeometry(0.55, 8, 6).translate(x - lean * H, y + H, -654.3), '#7c8a4c');
     for (let i = 0; i < 12; i++) {
       const t = i / 12 * Math.PI * 2, f = new THREE.ConeGeometry(0.5, 4.2, 4).scale(1, 1, 0.25).translate(0, 2.1, 0).rotateX(Math.PI / 2 + 0.55).rotateY(-t + Math.PI / 2);
-      add(f.translate(x - lean * H, y + H, -651), i % 2 ? '#6d8a45' : '#5f7c3c');
+      add(f.translate(x - lean * H, y + H, -654.3), i % 2 ? '#6d8a45' : '#5f7c3c');
     }
   }
-  for (const x of [1588, 1598, 1608]) { box(x, -652, 2.2, 0.55, PY, PY + 0.45, '#9b7350'); box(x, -651.7, 2.2, 0.12, PY + 0.45, PY + 0.9, '#9b7350'); }
   const g = new THREE.Group();
   g.add(k.mesh(material, 0));
   g.name = 'sunken-garden';
