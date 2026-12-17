@@ -71,6 +71,38 @@ export function buildCore(heightAt, material) {
       for (let j = 0; j < 12; j++) { const q = j / 12 * Math.PI * 2; k.add(new THREE.ConeGeometry(0.45, 2.6, 4).scale(1, 1, 0.25).translate(0, 1.3, 0).rotateX(Math.PI / 2 + 0.4).rotateY(-q + Math.PI / 2).translate(x, wy + 1 + H, WZ - 0.2), j % 2 ? '#6d8a45' : '#5d7d3c'); } }
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: regentsTexture(), transparent: true, toneMapped: false }));
     sign.position.set(1606.8, wy + 0.95, WZ - 0.515); g.add(sign);
+    // the two side entrances (Street View): St. Robert's east door on the west, Malone's west door on the east
+    const flowers = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), an = Math.atan2(z1 - z0, x1 - x0), y = hy((x0 + x1) / 2, (z0 + z1) / 2) + 0.06;
+      box((x0 + x1) / 2, (z0 + z1) / 2, L, 1.6, y, y + 0.35, white, an); box((x0 + x1) / 2, (z0 + z1) / 2, L - 0.2, 1.4, y + 0.35, y + 0.37, '#6a5238', an);
+      for (let t = 0.4; t < L - 0.3; t += 0.55) { const fx = x0 + Math.cos(an) * t, fz = z0 + Math.sin(an) * t;
+        add(new THREE.IcosahedronGeometry(0.32, 0).scale(1.3, 0.5, 1.3).translate(fx, y + 0.48, fz + (hash2(t) - 0.5) * 0.6), hash2(t + 9) > 0.45 ? '#d98bb8' : '#5d7e3c'); } };
+    const label = (text, sub, x, y, z, w, rot) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4).rotateY(rot), new THREE.MeshBasicMaterial({ map: plaqueTexture(text, sub), transparent: true, toneMapped: false }));
+      m.position.set(x, y, z); g.add(m); };
+    { // St. Robert's: a pale door surround on its east end, lettering over a dark doorway, lamps, hedged planter walls
+      const x = 1582, z = -637, y0 = hy(1584, z) + 0.06;
+      box(x + 0.25, z, 0.5, 4.2, y0, y0 + 3.6, '#ece7dd'); box(x + 0.52, z, 0.06, 1.8, y0, y0 + 2.4, '#2a2c2e');
+      box(x + 0.55, z, 0.3, 4.6, y0 + 3.6, y0 + 3.8, '#f4f0e8');
+      label("ST ROBERT'S", 'HALL', x + 0.56, y0 + 3.0, z, 1.8, Math.PI / 2);
+      for (const dz of [-1.5, 1.5]) { box(x + 0.6, z + dz, 0.2, 0.2, y0 + 2.0, y0 + 2.4, '#2d2a26'); add(new THREE.SphereGeometry(0.1, 6, 5).translate(x + 0.65, y0 + 2.2, z + dz), '#fff2cc'); }
+      box(x + 1.1, z, 1.6, 2.6, y0, y0 + 0.15, '#ddd6c9');                                                    // step
+      for (const s2 of [-1, 1]) { box(x + 1.6, z + s2 * 5, 3.2, 5.4, y0, y0 + 0.6, white);                 // hedged planters either side
+        for (let j = 0; j < 5; j++) add(new THREE.IcosahedronGeometry(0.6, 0).scale(1.2, 0.8, 1.2).translate(x + 1.6, y0 + 1.0, z + s2 * (3 + j * 1.0)), j % 2 ? '#5f7f3a' : '#6c8c42'); }
+      flowers(1590.5, -655, 1590.5, -645); flowers(1590.5, -632.5, 1593, -629);
+    }
+    { // Malone: a projecting entry bay with a tall window, its name over a glass door, a seal, steps up and planters
+      const x = 1623, z = -639.5, y0 = hy(1621, z) + 0.06, yd = y0 + 0.6;
+      box(x - 0.3, z, 0.6, 7, y0, y0 + 9.5, '#efe9df'); box(x - 0.65, z, 0.15, 7.4, y0 + 9.5, y0 + 9.9, '#f6f2ea'); // the bay, its cap
+      box(x - 0.62, z, 0.1, 1.9, yd, yd + 2.7, '#2a3238'); for (const dz of [-0.45, 0.45]) box(x - 0.66, z + dz, 0.05, 0.06, yd, yd + 2.7, '#1a1c1e'); // glass door
+      box(x - 0.62, z, 0.1, 3.0, y0 + 5.2, y0 + 8.3, '#2f3a44');                                                     // the tall window
+      for (let t = 1; t < 4; t++) { box(x - 0.66, z - 1.5 + t * 0.75, 0.04, 0.06, y0 + 5.2, y0 + 8.3, '#16181a'); box(x - 0.66, z, 0.04, 3.0, y0 + 5.2 + t * 0.78, y0 + 5.26 + t * 0.78, '#16181a'); }
+      box(x - 0.8, z, 0.35, 7.2, y0 + 4.2, y0 + 4.5, '#f6f2ea');                                                    // ledge
+      label('LORENZO M. MALONE', 'CENTER', x - 0.67, y0 + 3.5, z, 3.4, -Math.PI / 2);
+      add(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 24).rotateZ(Math.PI / 2).translate(x - 0.02, y0 + 6.8, z - 5.5), '#d9d2c4'); // the seal
+      for (let i = 0; i < 4; i++) box(x - 1.0 - i * 0.4, z, 0.42, 6.5, y0 - 0.3, y0 + 0.6 - i * 0.15, i % 2 ? '#d8d2c6' : '#ddd7cb');            // steps
+      for (const s2 of [-1, 1]) { box(x - 1.8, z + s2 * 4.6, 2.2, 2.4, y0, y0 + 0.7, white); palm(k, x - 1.8, y0 + 0.7, z + s2 * 4.6, 3.2);
+        for (let j = 0; j < 3; j++) add(new THREE.IcosahedronGeometry(0.5, 0).scale(1.2, 0.7, 1.2).translate(x - 1.3 - j * 0.5, y0 + 1.0, z + s2 * (3.8 + j * 0.6)), '#4f6e38'); }
+      flowers(1620.5, -652, 1617, -655.3); flowers(1621, -630.5, 1617.5, -633);
+    }
     // the lawn below: two palms and a broad sago palm
     for (const [x, z] of [[1597.6, -621.5], [1616, -621.5]]) palm(k, x, hy(x, z), z, 12);
     { const x = 1609, z = -628.6, yy = hy(x, z); for (let j = 0; j < 18; j++) { const q = j / 18 * Math.PI * 2;
@@ -181,6 +213,12 @@ function fence(k, x0, z0, x1, z1, y, h, col, screen) {
 }
 
 const hash2 = x => { const s = Math.sin(x * 127.1) * 43758.5453; return s - Math.floor(s); };
+function plaqueTexture(text, sub) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#4a4038'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '600 46px Georgia, serif'; g.fillText(text, 256, 44, 500); g.font = '600 34px Georgia, serif'; g.fillText(sub, 256, 100);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
 function regentsTexture() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
   g.fillStyle = '#3a3530'; g.textAlign = 'center'; g.textBaseline = 'middle';
