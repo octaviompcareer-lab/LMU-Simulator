@@ -80,25 +80,25 @@ export default function universityHall({ building, material, heightAt }) {
     const inLobby = s => f.west && s > LOBBY.a0 && s < LOBBY.a1;
     // the wall itself (the lobby opening in the west front)
     if (f.west) {
-      piece(0, LOBBY.a0, 0, -0.01, yb, RT, C.stone); piece(LOBBY.a1, f.L, 0, -0.01, yb, RT, C.stone);
+      piece(0, LOBBY.a0, 0, -0.5, yb, RT, C.stone); piece(LOBBY.a1, f.L, 0, -0.5, yb, RT, C.stone);
       piece(LOBBY.a0, LOBBY.a1, 0, -0.01, yb, G - 0.3, C.stone); piece(LOBBY.a0, LOBBY.a1, 0, -0.01, G + CH, RT, C.stone);
-    } else piece(0, f.L, 0.5, -0.01, yb, RT, C.stone);
+    } else piece(0, f.L, 0, -0.5, yb, RT, C.stone);
     // bays
     const nb = Math.round(f.L / 8.7), bw = f.L / nb;
     for (let i = 0; i <= nb; i++) {
       const s = i * bw, pa = P(s, -0.4);
-      piece(Math.max(0, s - 0.55), Math.min(f.L, s + 0.55), 0, -0.55, Math.max(yb, heightAt(...at(...pa)) - 0.5), RT - 0.1, C.stone2); // pilaster
+      piece(Math.max(0, s - 0.55), Math.min(f.L, s + 0.55), 0, 0.5, Math.max(yb, heightAt(...at(...pa)) - 0.5), RT - 0.1, C.stone2); // pilaster
       if (i === nb) break;
       const c = s + bw / 2, ground = heightAt(...at(...P(c, -1)));
       for (let fl = 0; fl < NF; fl++) {
         const y0 = G + fl * FL + 1.0, y1 = y0 + 2.5;
         if (y0 < ground + 0.3 || (fl === 0 && inLobby(c))) continue;
-        piece(s + 0.55, s + bw - 0.55, -0.02, -0.12, y0, y1, C.dark);                                    // glass
-        for (const m of [0.33, 0.66]) piece(s + bw * m - 0.06, s + bw * m + 0.06, -0.1, -0.16, y0, y1, C.frame); // mullions
+        piece(s + 0.55, s + bw - 0.55, 0, 0.04, y0, y1, C.dark);                                    // glass
+        for (const m of [0.33, 0.66]) piece(s + bw * m - 0.06, s + bw * m + 0.06, 0, 0.1, y0, y1, C.frame); // mullions
       }
     }
-    for (let fl = 1; fl <= NF; fl++) { const y = G + fl * FL - 0.2; piece(0, f.L, 0, -0.35, y - 0.35, y, C.stone2); }  // spandrel ledges
-    piece(0, f.L, 0, -0.45, RT - 0.5, RT, C.stone2); // cornice
+    for (let fl = 1; fl <= NF; fl++) { const y = G + fl * FL - 0.2; piece(0, f.L, 0, 0.32, y - 0.7, y, C.stone2); }  // spandrel ledges
+    piece(0, f.L, 0, 0.6, RT - 0.6, RT, C.stone2); // cornice
   }
   // roof: membrane, solar arrays in rows, a few mechanical units
   fbox(BL / 2, BW / 2, BL, BW, RT - 0.4, RT - 0.1, C.roof);

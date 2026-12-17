@@ -15,10 +15,12 @@ import xavierHall from './xavierHall.js';
 import tileHall from './tileHall.js';
 import drollinger from '../drollinger.js';
 import universityHall, { universityHallGrounds } from './universityHall.js';
+import leaveyBridge from './leaveyBridge.js';
 import { hiltonCenter, hiltonEast, stRoberts, vonDerAhe, lawtonPlaza } from './academicQuad.js';
 
 export const LANDMARKS = {
   w364867684: universityHall,          // University Hall (enterable lobby)
+  x_leavey_bridge: leaveyBridge,       // the footbridge over LMU Drive (added to the data by main.js)
   x_uh_grounds: universityHallGrounds, // its plaza and garage ramp (added to the data by main.js)
   x_drollinger: drollinger, // Drollinger Field and the parking levels under it (added to the data by main.js)
   s4: exampleTower,              // "Tower" in the offline data/sample.json
