@@ -50,7 +50,7 @@ export function buildCore(heightAt, material) {
 
   // --- Regents Terrace (1958): open pink concrete paving with bands of slate, teal and rose pavers, no railings. Across
   // it a low white seat wall faces the Sunken Garden, its middle block lettered REGENTS TERRACE 1958 over a bronze
-  // plaque, white planter boxes at its ends and flowers behind; south of it a small lawn with a sago palm and two palms
+  // plaque, white planter boxes at its ends and flowers behind; south of it a small lawn with two tall palms
   { const T = TERRACE, y = hy((T.x0 + T.x1) / 2, T.z0);
     for (let x = T.x0; x < T.x1 - 0.01; x += 1.5) for (let z = T.z0; z < T.z1 - 0.01; z += 1.5) {
       const w = Math.min(1.5, T.x1 - x), yy = hy(x + w / 2, z + 0.75); box(x + w / 2, z + 0.75, w + 0.02, 1.52, yy - 0.6, yy + 0.06, (Math.floor(x / 1.5) + Math.floor(z / 1.5)) % 2 ? '#d49685' : '#cf8f7f'); }
@@ -105,7 +105,7 @@ export function buildCore(heightAt, material) {
         for (let j = 0; j < 3; j++) add(new THREE.IcosahedronGeometry(0.5, 0).scale(1.2, 0.7, 1.2).translate(x - 1.3 - j * 0.5, y0 + 1.0, z + s2 * (3.8 + j * 0.6)), '#4f6e38'); }
       flowers(1620.5, -652, 1617, -655.3); flowers(1621, -630.5, 1617.5, -633);
     }
-    // the lawn below: two palms and a broad sago palm
+    // the lawn below: two tall palms
     for (const [x, z] of [[1597.6, -621.5], [1616, -621.5]]) palm(k, x, hy(x, z), z, 17);
     // the terrace's south edge: a low white curb wall bowing gently out over the lawn (Street View)
     for (let i = 0; i < 16; i++) { const x0 = 1591 + i * 1.9, x1 = x0 + 1.9, bow = t => -632.6 + 1.2 * Math.sin(Math.PI * (t - 1591) / 30.4);
@@ -128,8 +128,9 @@ export function buildCore(heightAt, material) {
       for (let i = 0; i < 5; i++) { const pz = z - 5 + i * 2.5; g.add(new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4).rotateY(Math.PI / 2).translate(x + 3.2, yy + 1.4, pz), glass));
         box(x + 3.2, pz - 1.2, 0.08, 0.08, yy, yy + 2.6, '#c8ccd0'); }
       box(x + 3.2, z, 0.08, 12.5, yy + 2.6, yy + 2.68, '#c8ccd0'); }
-    { const x = 1609, z = -628.6, yy = hy(x, z); for (let j = 0; j < 18; j++) { const q = j / 18 * Math.PI * 2;
-      k.add(new THREE.ConeGeometry(0.45, 2.4, 4).scale(1, 1, 0.2).translate(0, 1.2, 0).rotateX(Math.PI / 2 - 0.2 - (j % 3) * 0.12).rotateY(-q + Math.PI / 2).translate(x, yy + 0.35, z), j % 2 ? '#3f6a30' : '#4c7a36'); } }
+    // the lawn's open south end: low white bench walls along the walk, with gaps for the paths (Street View)
+    for (const [x0, x1] of [[1588, 1592], [1595, 1605], [1608.5, 1618.5], [1622, 1626]]) { const zz = -599.3, yy = hy((x0 + x1) / 2, zz) + 0.04;
+      box((x0 + x1) / 2, zz, x1 - x0, 0.9, yy - 0.3, yy + 0.5, white); }
     g.userData.terrace = { y, ...T };
   }
 
