@@ -1,5 +1,5 @@
 // props.js: small street furniture that makes the campus read as a campus up close: lamp posts along its paths and
-// roads, and benches beside the footpaths. Instanced: one draw call per prototype per 250 m cell, culled by distance
+// roads, benches beside the footpaths and trash cans beside most benches. Instanced: one draw call per prototype per 250 m cell, culled by distance
 // like the trees. Only inside the LMU campus outline (data.areas, k = campus), so the cost stays where people walk.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -21,12 +21,17 @@ function prototypes() {
     paint(nonIdx(new THREE.BoxGeometry(1.8, 0.4, 0.06).rotateX(-0.15).translate(0, 0.72, -0.22)), '#9a6a45'), // back
     ...[-0.8, 0.8].map(x => paint(nonIdx(new THREE.BoxGeometry(0.08, 0.45, 0.45).translate(x, 0.22, 0)), '#2f2a2a')),
   ]);
-  return [lamp, bench];
+  const can = mergeGeometries([ // campus trash and recycling can
+    paint(nonIdx(new THREE.CylinderGeometry(0.3, 0.28, 0.95, 10).translate(0, 0.475, 0)), '#3b4a3f'),
+    paint(nonIdx(new THREE.CylinderGeometry(0.33, 0.33, 0.12, 10).translate(0, 1.0, 0)), '#2c2f2c'),
+    paint(nonIdx(new THREE.CylinderGeometry(0.31, 0.31, 0.06, 10).translate(0, 0.7, 0)), '#8e2d3c'),
+  ]);
+  return [lamp, bench, can];
 }
 
 export function buildProps(data, heightAt, buildings, ground) {
   const campus = data.areas.filter(a => a.k === 'campus' && /Loyola/.test(a.name || '')).map(a => a.rings.map(toPts));
-  const r = rng(7), items = [[], []]; // [x, z, yaw]
+  const r = rng(7), items = [[], [], []]; // lamps, benches, cans: [x, z, yaw]
   const onCampus = (x, z) => campus.some(c => inside(c, x, z));
   const free = (x, z) => !buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
   for (const p of data.paths) {
@@ -45,7 +50,10 @@ export function buildProps(data, heightAt, buildings, ground) {
       if (p.k === 'path') {
         for (let t = benchCarry; t < L; t += 45 + r() * 30) {
           const x = ax + ux * t + uz * (side + 0.3), z = az + uz * t - ux * (side + 0.3);
-          if (onCampus(x, z) && free(x, z) && free(x + uz, z - ux)) items[1].push([x, z, Math.atan2(-uz, ux)]);
+          if (onCampus(x, z) && free(x, z) && free(x + uz, z - ux)) {
+            items[1].push([x, z, Math.atan2(-uz, ux)]);
+            if (r() < 0.6) items[2].push([x + ux * 1.6, z + uz * 1.6, 0]); // a can beside most benches
+          }
         }
         benchCarry = Math.max(5, benchCarry - L);
       }
@@ -65,5 +73,5 @@ export function buildProps(data, heightAt, buildings, ground) {
     group.add(mesh);
   }
   const update = cam => { for (const m of group.children) m.visible = m.boundingSphere.center.distanceTo(cam) - m.boundingSphere.radius < FAR; };
-  return { group, update, stats: { lamps: items[0].length, benches: items[1].length, drawCalls: group.children.length } };
+  return { group, update, stats: { lamps: items[0].length, benches: items[1].length, cans: items[2].length, drawCalls: group.children.length } };
 }

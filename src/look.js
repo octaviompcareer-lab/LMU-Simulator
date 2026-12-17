@@ -23,7 +23,7 @@ export const palette = {
   glass: '#4e6578',       // dusky blue glass
   // ground paint
   ground: '#a8a56c', grass: '#8fa35a', park: '#87a056', wood: '#7b8a4b', pitch: '#7fa04a',
-  water: '#3f7f96', sand: '#e6cf9f', path: '#dcc8a5', road: '#6e6660', steps: '#d9c7a7', paving: '#d4c19f',
+  water: '#3f7f96', sand: '#e6cf9f', path: '#dcc8a5', road: '#6e6660', steps: '#d9c7a7', paving: '#d4c19f', lot: '#77716c',
   ocean: '#3d7891', oceanFar: '#7f9db4',
   // trees: crowns pick one of these, then jitter hue and value per tree (olive coastal greens)
   crowns: ['#6f7f45', '#5f7440', '#7d8a4e'], conifer: '#4f6b3a', palm: '#6d8040', trunk: '#8a735a',

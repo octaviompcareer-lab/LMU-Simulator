@@ -3,6 +3,7 @@
 // the arrow, so it costs next to nothing. Heading-up: the map turns so the way you face is always up. M toggles it.
 import { palette } from './look.js';
 import { toPts } from './geom.js';
+import { isLot } from './parking.js';
 
 const MPP = 2, RANGE = 220; // metres per pixel in the painted map; metres from centre to edge of the round view
 
@@ -21,7 +22,7 @@ export function createMinimap(data, field, landmarkIds, el) {
   }
   for (const k of ['grass', 'park', 'wood', 'sand', 'pitch', 'paving', 'water']) {
     c.fillStyle = palette[k];
-    for (const a of data.areas) if (a.k === k) { c.beginPath(); a.rings.map(toPts).forEach(ring); c.fill('evenodd'); }
+    for (const a of data.areas) if (a.k === k) { c.fillStyle = isLot(a) ? palette.lot : palette[k]; c.beginPath(); a.rings.map(toPts).forEach(ring); c.fill('evenodd'); }
   }
   c.lineCap = c.lineJoin = 'round';
   for (const k of ['road', 'path']) {

@@ -26,7 +26,12 @@ Click to look around, WASD or arrows to walk, Shift to run, Space to jump.
   and on the neighbourhood houses.
 - A summer-evening look (`src/look.js`): low sun over the Pacific, apricot-to-dusk sky, cream stucco, clay tile,
   palms, lavender shade, and the ocean with sun glitter (`src/ocean.js`).
-- A student character with swinging arms and legs, lamp posts and benches along the campus paths (`src/props.js`), and a
+- The freshman quad: Del Rey North and South, Whelan, Desmond and Rosecrans halls with tile entry porticos, rooftop
+  units and planting (`src/landmarks/residenceHall.js`), and the C-Store with Kikka Sushi in Founders Pavilion with its
+  sign, awning and patio (`src/landmarks/cStore.js`).
+- Parking lots laid out stall by stall with lines, about 800 parked cars and tall lot lights; zebra crosswalks wherever
+  a campus footpath crosses a road (`src/parking.js`).
+- A student character with swinging arms and legs, lamp posts, benches and trash cans along the campus paths (`src/props.js`), and a
   heading-up minimap (`src/minimap.js`, M toggles it).
 - Design notes and the art direction it follows: `DESIGN.md`.
 

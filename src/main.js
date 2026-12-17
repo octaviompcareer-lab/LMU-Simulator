@@ -12,6 +12,7 @@ import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
 import { buildOcean } from './ocean.js';
 import { buildProps } from './props.js';
+import { buildParking } from './parking.js';
 import { createMinimap } from './minimap.js';
 import { createPlayer } from './player.js';
 import { installDebug } from './debug.js';
@@ -65,7 +66,8 @@ async function main() {
   const sky = buildSky();
   scene.add(trees.group, sky.mesh);
   const props = buildProps(data, heightAt, buildings, ground);
-  scene.add(props.group);
+  const parking = buildParking(data, heightAt, buildings);
+  scene.add(props.group, parking.group);
   const minimap = createMinimap(data, field, new Set(Object.keys(LANDMARKS)), $('minimap'));
   const ocean = data.terrain.sea !== undefined ? buildOcean(data.terrain.sea) : null;
   if (ocean) scene.add(ocean.mesh);
@@ -113,12 +115,12 @@ async function main() {
     }
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
-    sky.update(camera.position); trees.update(camera.position); props.update(camera.position); ocean?.update(camera.position, performance.now() / 1000);
+    sky.update(camera.position); trees.update(camera.position); props.update(camera.position); parking.update(camera.position); ocean?.update(camera.position, performance.now() / 1000);
     place(performance.now());
     if (!title) minimap(player.pos.x, player.pos.z, player.state.camYaw);
     renderer.render(scene, camera);
   };
-  const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, props: props.stats };
+  const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, props: props.stats, parking: parking.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   console.info('toolkit: built', info);
 

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { palette } from './look.js';
 import { toPts, rng } from './geom.js';
+import { isLot } from './parking.js';
 
 const AREA_ORDER = ['grass', 'park', 'wood', 'sand', 'pitch', 'paving', 'water'];
 const NO_TREES = new Set(['pitch', 'paving', 'water', 'sand']);
@@ -25,7 +26,10 @@ function paint(ctx, data, field, s, mask) {
   for (const k of AREA_ORDER) {
     if (mask && !NO_TREES.has(k)) continue;
     ctx.fillStyle = mask ? '#fff' : palette[k];
-    for (const a of data.areas) if (a.k === k) { ctx.beginPath(); a.rings.map(toPts).forEach(ring); ctx.fill('evenodd'); }
+    for (const a of data.areas) if (a.k === k) {
+      if (!mask) ctx.fillStyle = isLot(a) ? palette.lot : palette[k]; // parking lots are asphalt, plazas are pavers
+      ctx.beginPath(); a.rings.map(toPts).forEach(ring); ctx.fill('evenodd');
+    }
   }
   ctx.lineCap = ctx.lineJoin = 'round';
   for (const k of ['road', 'path', 'steps']) {

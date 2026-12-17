@@ -9,18 +9,30 @@ import exampleTower from './example.js';
 import sacredHeartChapel from './sacredHeartChapel.js';
 import hannonLibrary from './hannonLibrary.js';
 import burnsRecCenter from './burnsRecCenter.js';
+import cStore from './cStore.js';
+import residenceHall from './residenceHall.js';
 
 export const LANDMARKS = {
   s4: exampleTower,              // "Tower" in the offline data/sample.json
   w420830503: sacredHeartChapel, // Sacred Heart Chapel
   w420670217: hannonLibrary,     // William H. Hannon Library
   w1377085429: burnsRecCenter,   // Burns Recreation Center
+  w420830500: cStore,            // Founders Pavilion: the C-Store and Kikka Sushi
+};
+
+// Detail added ON TOP of an extruded building (the building itself stays): porticos, rooftop units, planting.
+export const DECOR = {
+  w420830506: residenceHall, // Del Rey North
+  w420830996: residenceHall, // Del Rey South
+  w420829721: residenceHall, // Whelan Hall
+  w420829694: residenceHall, // Desmond Hall
+  w420829716: residenceHall, // Rosecrans Hall
 };
 
 export function buildLandmarks(records, heightAt) {
   const material = solidMaterial(), group = new THREE.Group(), built = [];
   for (const rec of records) {
-    const build = LANDMARKS[rec.id];
+    for (const build of [LANDMARKS[rec.id], DECOR[rec.id]]) {
     if (!build) continue;
     try {
       const obj = build({ THREE, building: rec, heightAt, palette, paint, mergeGeometries, material });
@@ -28,6 +40,7 @@ export function buildLandmarks(records, heightAt) {
       group.add(obj);
       built.push(rec.id);
     } catch (e) { console.warn(`landmark ${rec.id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks
+    }
   }
   let triangles = 0, drawCalls = 0;
   group.traverse(o => { if (o.isMesh) { drawCalls++; const g = o.geometry; triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
