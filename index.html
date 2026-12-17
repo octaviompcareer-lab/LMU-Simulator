@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lions Bluff · an unofficial LMU campus walk</title>
+<meta name="description" content="Walk a 1:1 model of the Loyola Marymount University bluff campus and Playa del Rey on a summer evening. Fan-made, unofficial.">
+<!-- three.js from a pinned CDN through an import map: plain ES modules, no build step. Vendor it locally to ship. -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  /* Lions Bluff: one serif, one text colour (cream; hierarchy by opacity), one panel style (dusk glass). */
+  :root { --ink: #fff6e8; --panel: rgb(52 34 58 / .46); --edge: rgb(255 226 190 / .28); --font: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e9a98f; font: 15px/1.4 var(--font); color: var(--ink); }
+  canvas { display: block; width: 100%; height: 100%; outline: none; }
+  .panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  /* The loading screen is plain HTML so it paints before any JavaScript runs. */
+  #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center;
+    background: linear-gradient(#6f86b8, #e9a6a0 55%, #f7b98a); transition: opacity .8s; z-index: 3; }
+  #loading.done { opacity: 0; pointer-events: none; }
+  #loading h1, #title h1 { margin: 0; font-weight: 400; font-size: clamp(38px, 7vw, 72px); letter-spacing: .02em; text-shadow: 0 2px 18px rgb(80 40 60 / .35); }
+  #loading .track { justify-self: center; width: 220px; height: 3px; background: rgb(255 246 232 / .25); border-radius: 2px; overflow: hidden; }
+  #bar { height: 100%; background: var(--ink); transform-origin: 0 50%; transform: scaleX(0); transition: transform .3s; }
+  #status { min-height: 1.4em; opacity: .75; max-width: 340px; font-style: italic; }
+  #loading.error #status { opacity: 1; }
+  #title { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 18px; z-index: 2; transition: opacity .6s;
+    background: radial-gradient(ellipse at center, rgb(60 30 50 / .42), transparent 72%); }
+  #title p, #title small { text-shadow: 0 1px 10px rgb(50 25 45 / .75); }
+  #title.gone { opacity: 0; pointer-events: none; }
+  #title p { margin: 0; opacity: .8; font-style: italic; }
+  #title button { justify-self: center; font: inherit; font-size: 19px; color: var(--ink); padding: 10px 34px; cursor: pointer; letter-spacing: .06em; }
+  #title button:hover { background: rgb(52 34 58 / .62); }
+  #title small { opacity: .6; font-size: 12px; }
+  .hud { position: fixed; padding: 6px 12px; pointer-events: none; }
+  #place { top: 14px; left: 50%; transform: translateX(-50%); font-size: 17px; letter-spacing: .03em; }
+  #place:empty { display: none; }
+  #hint { left: 12px; bottom: 12px; font-size: 13px; opacity: .85; }
+  #credit { right: 6px; bottom: 6px; font-size: 11px; opacity: .8; }
+  body.title .hud:not(#credit) { display: none; }
+</style>
+</head>
+<body class="title">
+<canvas id="view" tabindex="0"></canvas>
+<div id="place" class="hud panel"></div>
+<div id="hint" class="hud panel">Click to look around · WASD to walk · Shift to run · Space to jump</div>
+<div id="credit" class="hud panel">© OpenStreetMap contributors</div>
+<div id="title" class="gone">
+  <h1>Lions Bluff</h1>
+  <p>A summer evening on the Westchester bluff, from Sacred Heart Chapel down to Playa del Rey.</p>
+  <button id="play" class="panel">Take a walk</button>
+  <small>Fan-made and unofficial. Not affiliated with Loyola Marymount University.</small>
+</div>
+<div id="loading"><h1>Lions Bluff</h1><div class="track"><div id="bar"></div></div><div id="status">Loading</div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
