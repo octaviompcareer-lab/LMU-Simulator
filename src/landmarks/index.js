@@ -17,7 +17,7 @@ import drollinger from '../drollinger.js';
 import universityHall, { universityHallGrounds } from './universityHall.js';
 import leaveyBridge from './leaveyBridge.js';
 import foley, { coffeeStand, foleyAnnex } from './foley.js';
-import lifeSciences from './lifeSciences.js';
+import lifeSciences, { seaver } from './lifeSciences.js';
 import { hiltonCenter, hiltonEast, stRoberts, vonDerAhe, lawtonPlaza } from './academicQuad.js';
 
 export const LANDMARKS = {
@@ -32,6 +32,7 @@ export const LANDMARKS = {
   w420830500: cStore,            // Founders Pavilion: the C-Store and Kikka Sushi
   w420829712: foley,             // Foley Building: white block in an arcade of pointed arches under a pierced roof
   w420830753: coffeeStand,       // the coffee stand by Foley's pool
+  w420830481: seaver,            // Seaver Science Hall: white frame, tan brick panels, slot windows
   w703233794: lifeSciences,      // Bruce Featherston Life Sciences Building: glass block, white wing, planted roof
   w420830132: foleyAnnex,        // Foley Annex: grey panelled block
   w1372589054: lawtonPlaza,      // Lawton Plaza: the Drollinger Family Stage, the bosque behind it, the curved stepped seating
