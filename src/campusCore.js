@@ -15,7 +15,7 @@ const rect = (x0, z0, x1, z1) => [x0, z0, x1, z0, x1, z1, x0, z1];
 const POOL = { x0: 1760, x1: 1808, z0: -380, z1: -352 }, DECK = { x0: 1752, x1: 1815, z0: -383, z1: -343 };
 const TERRACE = { x0: 1590, x1: 1621.5, z0: -655.6, z1: -632.5 }; // between St. Robert's and Malone; the half-round steps are in sunkenGarden.js
 const POOLF = { x0: 1633.5, x1: 1642.5, z0: -571, z1: -541 }; // Foley's reflecting pool, along its west face (satellite)
-const LAIR = { x0: 1645, x1: 1669, z0: -615, z1: -598 };       // the Lair's patio in the notch of Malone's south-west corner
+const LAIR = { x0: 1640, x1: 1669, z0: -615, z1: -598 };       // the Lair's patio in the notch of Malone's south-west corner
 
 export function prepareCore(data) {
   const byId = Object.fromEntries(data.buildings.map(b => [b.id, b]));
@@ -32,7 +32,8 @@ export function prepareCore(data) {
   data.areas.push(
     { k: 'paving', name: 'Regents Terrace', rings: [rect(TERRACE.x0, TERRACE.z0, TERRACE.x1, TERRACE.z1)] },
     { k: 'paving', rings: [rect(1624.5, POOLF.z0 - 1, POOLF.x1 + 0.5, POOLF.z1 + 1)] },
-    { k: 'paving', rings: [rect(LAIR.x0 - 1, LAIR.z0, LAIR.x1 + 1, LAIR.z1 + 2)] },
+    { k: 'paving', rings: [rect(LAIR.x0, LAIR.z0 - 1, LAIR.x1 + 1, LAIR.z1 + 0.5)] },
+    { k: 'paving', rings: [rect(1635.5, -631.8, 1646, -615)] },                     // the patio's upper arm
     { k: 'grass', rings: [rect(1595, -632.5, 1619, -600)] },
     { k: 'paving', name: 'Palm Walk', rings: [rect(1622, -592.6, 1718, -579.6)] },   // the wide concrete walk east of Foley's pool
     { k: 'paving', rings: [rect(1737, -592.6, 1798, -580.6)] },
@@ -185,16 +186,19 @@ export function buildCore(heightAt, material) {
     box(1661.5, -614.2, 17.5, 3.2, ly + 3.5, ly + 3.75, '#2f3d5c');
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.0), new THREE.MeshBasicMaterial({ map: lairTexture(), toneMapped: false, fog: true }));
     sign.position.set(1661.5, ly + 4.4, -615.55); g.add(sign); box(1661.5, -615.75, 8.4, 0.1, ly + 3.8, ly + 5.0, '#22282a');
-    // the dining patio (Street View): black metal tables with four seats, white umbrellas, square white tree planters
+    // the dining patio, an L round Malone's corner (aerial): an upper arm against the tall wing's south face and a
+    // larger lower arm in front of the Lair; black metal tables with four seats under red umbrellas, square tree planters
     const table = (x, z, umb) => { const y = hy(x, z) + 0.06;
       add(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 12).translate(x, y + 0.75, z), '#26292b');
       add(new THREE.CylinderGeometry(0.05, 0.08, 0.75, 6).translate(x, y + 0.37, z), '#26292b');
       for (let j = 0; j < 4; j++) { const q = j * Math.PI / 2 + 0.4, sx = x + Math.cos(q) * 0.95, sz = z + Math.sin(q) * 0.95;
         box(sx, sz, 0.42, 0.42, y + 0.42, y + 0.47, '#2b2e30'); box(x + Math.cos(q) * 1.15, z + Math.sin(q) * 1.15, 0.42, 0.05, y + 0.47, y + 0.85, '#2b2e30', -q + Math.PI / 2); }
       if (umb) { add(new THREE.CylinderGeometry(0.035, 0.035, 2.5, 5).translate(x, y + 1.25, z), '#e9e6df');
-        add(new THREE.ConeGeometry(1.6, 0.55, 8).translate(x, y + 2.55, z), '#f1eee6'); } };
-    for (let i = 0; i < 12; i++) { const x = L.x0 + 3 + (i % 4) * 5.6 + (Math.floor(i / 4) % 2) * 2.2, z = L.z0 + 4 + Math.floor(i / 4) * 4.3;
-      if (x > L.x1 - 1.5 || (Math.abs(x - 1652.5) < 2.6 && Math.abs(z - -607) < 2.6)) continue; table(x, z, i % 3 === 0); }
+        add(new THREE.ConeGeometry(1.5, 0.5, 8).translate(x, y + 2.55, z), '#c8392b'); } };
+    for (const [x, z] of [[1640, -628.5], [1640, -623.5], [1640.5, -618.5],                                  // upper arm
+                          [1644.5, -612.5], [1649, -612.5], [1645, -607.5], [1648.5, -603], [1644.5, -601.5], // lower arm
+                          [1657.5, -611.5], [1662, -612.5], [1657, -603], [1661.5, -606.5], [1666, -603.5], [1662, -600.8]])
+      table(x, z, true);
     for (const [x, z] of [[1652.5, -607], [1667, -611]]) { const y = hy(x, z);                       // tree planters
       box(x, z, 3.2, 3.2, y - 0.2, y + 0.55, '#f2efe8'); box(x, z, 2.8, 2.8, y + 0.4, y + 0.6, '#6b4f3a');
       add(new THREE.CylinderGeometry(0.1, 0.14, 3, 6).translate(x, y + 2, z), '#7a6650');
@@ -208,6 +212,14 @@ export function buildCore(heightAt, material) {
       box(1659.5, -597.3, 21, 0.1, wy + 1.98, wy + 2.04, '#cfd3d4');
       for (let i = 0; i < 4; i++) box(1646.8, -596.2 + i * 0.4 - 1.6, 4.4, 0.4, wy - 0.4, wy + 0.22 * (i + 1), '#e4e0d7'); // steps
       box(1644.2, -598, 0.25, 4, wy, wy + 1.0, '#f2efe8');                                          // ramp rail wall
+      // the patio's stepped west edge: white walls with glass panels above the lawn (with the lion), and a step down
+      // from the upper arm to the lower
+      for (const [x0, z0, x1, z1] of [[1635.5, -631.5, 1635.5, -616.5], [1635.5, -616.5, 1639.5, -616.5], [1639.5, -616.5, 1639.5, -598.5], [1639.5, -598.5, 1644.2, -598.5]]) {
+        const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = Math.max(0.5, Math.abs(x1 - x0)), d = Math.max(0.5, Math.abs(z1 - z0)), y = hy(cx, cz);
+        box(cx, cz, w, d, y - 0.5, y + 0.7, '#f2efe8');
+        g.add(new THREE.Mesh(new THREE.BoxGeometry(w > 0.5 ? w : 0.04, 1.0, d > 0.5 ? d : 0.04).translate(cx, y + 1.2, cz), glass));
+        box(cx, cz, w > 0.5 ? w : 0.1, d > 0.5 ? d : 0.1, y + 1.68, y + 1.74, '#cfd3d4'); }
+      { const y = hy(1641, -616); box(1641, -616, 10, 0.6, y - 0.3, y + 0.2, '#e4e0d7'); }               // step between the arms
       const py = hy(1641, -596);
       box(1641.5, -596.5, 5.0, 2.6, py - 0.3, py + 0.95, '#f2efe8'); box(1641.5, -596.5, 4.6, 2.2, py + 0.9, py + 1.0, '#6b4f3a');
       for (let x = 1639.6; x < 1644; x += 0.9) for (const z of [-597.2, -595.9]) for (let j = 0; j < 5; j++)
