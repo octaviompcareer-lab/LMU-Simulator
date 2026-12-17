@@ -12,6 +12,16 @@ import { toPts, inside, rng } from './geom.js';
 
 const STALL_W = 2.7, STALL_D = 5.5, AISLE = 7, MODULE = 2 * STALL_D + AISLE, CELL = 250, FAR = 650;
 
+// Lots the map doesn't have yet. OpenStreetMap shows no parking beside Sacred Heart Chapel, but there is surface
+// parking off the service road that runs north past its east side; these two rectangles stand in for it, placed by
+// eye from aerial photos (approximate). main.js adds them to the areas when the data is the LMU campus.
+export const EXTRA_LOTS = {
+  lmu: [
+    { k: 'paving', name: 'Chapel Parking (East)', rings: [[1623, -832, 1641, -832, 1641, -782, 1623, -782]] },
+    { k: 'paving', name: 'Chapel Parking (North)', rings: [[1600, -856, 1656, -856, 1656, -836, 1600, -836]] },
+  ],
+};
+
 export const isLot = a => a.k === 'paving' && /parking/i.test(a.name || '');
 
 // minimum-area rectangle of a ring: centre, long-axis unit vector, length, width

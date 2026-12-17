@@ -80,8 +80,16 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
 
   // ---- collision: push the circle out of nearby footprint edges (only below the roof)
   const near = (x, z) => { const s = new Set(); for (const [a, b] of [[R, R], [-R, R], [R, -R], [-R, -R]]) for (const r of buildings.grid.at(x + a, z + b)) s.add(r); return s; };
+  // A building that can be entered (landmarks with walls, e.g. the chapel) collides with its own wall pieces
+  // instead of its footprint, and its floors count as ground; under its ceiling the camera stays inside.
+  function groundAt(x, z, y) {
+    let g = heightAt(x, z);
+    for (const b of buildings.grid.at(x, z)) if (b.floors) for (const f of b.floors)
+      if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 && f.y <= y + 0.65 && f.y > g) g = f.y;
+    return g;
+  }
   function collide() {
-    for (const b of near(pos.x, pos.z)) {
+    for (const bb of near(pos.x, pos.z)) for (const b of bb.solids || [bb]) {
       if (pos.y > b.top - 0.2 || pos.y + 1.8 < b.base - 2) continue;
       let best = null;
       for (const r of b.rings) for (let i = 0; i < r.length; i++) {
@@ -95,7 +103,10 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
       pos.x = best[0] + nx * s * R; pos.z = best[1] + nz * s * R;
     }
   }
-  const solid = (x, y, z) => y < heightAt(x, z) + 0.25 || [...buildings.grid.at(x, z)].some(b => y < b.top + 0.7 && y > b.base - 3 && inside(b.rings, x, z));
+  const solid = (x, y, z) => y < heightAt(x, z) + 0.25 || [...buildings.grid.at(x, z)].some(bb => {
+    if (bb.ceiling && y > bb.ceiling && inside(bb.rings, x, z) && inside(bb.rings, pos.x, pos.z)) return true;
+    return (bb.solids || [bb]).some(b => y < b.top + 0.7 && y > bb.base - 3 && inside(b.rings, x, z));
+  });
 
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), move = new THREE.Vector3();
   function update(dt) {
@@ -107,7 +118,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
     if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
     st.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const x0 = pos.x, z0 = pos.z, y0 = heightAt(x0, z0), ride = RIDES[st.mode], riding = st.mode !== 'walk';
+    const x0 = pos.x, z0 = pos.z, y0 = groundAt(x0, z0, pos.y), ride = RIDES[st.mode], riding = st.mode !== 'walk';
     let turned = 0;
     if (!riding) {
       if (move.lengthSq() > 0) {
@@ -135,9 +146,9 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     if (riding) {
       const d = Math.hypot(pos.x - x0, pos.z - z0) || 0, real = ((pos.x - x0) * -Math.sin(st.yaw) + (pos.z - z0) * -Math.cos(st.yaw)) / dt;
       if (real < st.speed - 0.6) st.speed = Math.max(0, real * 0.5);                              // hit something
-      if (st.ground && d > 0.001) st.speed = Math.max(0, Math.min(ride.boost * 1.25, st.speed - 9.8 * ride.grade * (heightAt(pos.x, pos.z) - y0) / d * dt));
+      if (st.ground && d > 0.001) st.speed = Math.max(0, Math.min(ride.boost * 1.25, st.speed - 9.8 * ride.grade * (groundAt(pos.x, pos.z, pos.y) - y0) / d * dt));
     }
-    const g = heightAt(pos.x, pos.z);
+    const g = groundAt(pos.x, pos.z, pos.y);
     st.vy -= 14 * dt; pos.y += st.vy * dt;
     if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
     else if (st.ground && pos.y - g < 0.4 && st.vy <= 0) pos.y = g; // stick to downhill slopes
@@ -216,7 +227,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
 
   return {
     rig, pos, state: st, update, setRide, onRide: f => listeners.push(f),
-    go(x, z) { pos.set(x, heightAt(x, z), z); st.vy = 0; },
+    go(x, z) { pos.set(x, groundAt(x, z, 1e4), z); st.vy = 0; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
   };
 }

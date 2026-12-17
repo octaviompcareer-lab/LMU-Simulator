@@ -33,7 +33,7 @@ export function buildProps(data, heightAt, buildings, ground) {
   const campus = data.areas.filter(a => a.k === 'campus' && /Loyola/.test(a.name || '')).map(a => a.rings.map(toPts));
   const r = rng(7), items = [[], [], []]; // lamps, benches, cans: [x, z, yaw]
   const onCampus = (x, z) => campus.some(c => inside(c, x, z));
-  const free = (x, z) => !buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
+  const free = (x, z) => !buildings.grid.at(x, z).some(b => inside(b.rings, x, z) || (b.floors && b.floors.some(f => x > f.x0 - 1 && x < f.x1 + 1 && z > f.z0 - 1 && z < f.z1 + 1)));
   for (const p of data.paths) {
     if (p.k === 'steps') continue;
     const pts = toPts(p.p), lampStep = p.k === 'road' ? 38 : 30;

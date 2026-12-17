@@ -55,6 +55,11 @@ export function buildLandmarks(records, heightAt) {
     try {
       const obj = build({ THREE, building: rec, heightAt, palette, paint, mergeGeometries, material });
       obj.name = `landmark:${rec.id}`;
+      const u = obj.userData || {};
+      if (u.walls) { // a landmark you can walk into: collide with its walls, stand on its floors (player.js)
+        rec.solids = u.walls.map(w => ({ rings: [w.ring], top: w.top, base: rec.base }));
+        rec.floors = u.floors || []; rec.ceiling = u.ceiling;
+      }
       group.add(obj);
       built.push(rec.id);
     } catch (e) { console.warn(`landmark ${rec.id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks

@@ -12,7 +12,7 @@ import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
 import { buildOcean } from './ocean.js';
 import { buildProps } from './props.js';
-import { buildParking } from './parking.js';
+import { buildParking, EXTRA_LOTS } from './parking.js';
 import { createMinimap } from './minimap.js';
 import { createPlayer } from './player.js';
 import { RIDES, ORDER } from './rides.js';
@@ -44,6 +44,7 @@ async function main() {
   const name = new URLSearchParams(location.search).get('data') || 'lmu';
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
+  data.areas.push(...(EXTRA_LOTS[name] || []));
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
   const slow = setTimeout(() => bar(0.6, 'Still building: big campuses take a while'), 12000);
