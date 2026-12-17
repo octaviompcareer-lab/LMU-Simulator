@@ -105,6 +105,30 @@ export function buildSullivan(heightAt, material) {
   fence(F.x0 + 1, F.z0 + 1, F.x0 + 1, -152); fence(F.x0 + 1, -146, F.x0 + 1, F.z1 - 1);
   fence(F.x1 - 9, F.z0 + 1, F.x1 - 9, F.z1 - 1);
 
+  // --- the campus edge by the ballparks: the black picket fence from the back gate carries on east along W 80th St to
+  // the corner, with a pedestrian gate where the walk from the fields comes down; then a tall dark fence with windscreen
+  // runs north along the property line, between the ballparks and the back yards of the houses on the east side, with a
+  // hedge and a row of trees on the campus side to screen them.
+  { const zs = -86, xe = 1872.5, gap = [1726.5, 1731.5];
+    const picket = (x0, x1) => { for (let x = x0; x <= x1 + 0.01; x += 2.2) { const yf = hy(x, zs);
+      box(x, zs, 0.06, 0.06, yf - 0.1, yf + 2.1, '#1d2023');
+      if (x + 2.2 <= x1 + 0.01) { const mx = x + 1.1, my = hy(mx, zs);
+        for (const yy of [0.12, 1.95]) box(mx, zs, 2.2, 0.05, my + yy, my + yy + 0.07, '#1d2023');
+        for (let q = -0.96; q < 1.05; q += 0.16) box(mx + q, zs, 0.025, 0.025, my + 0.12, my + 2.02, '#1d2023'); } } };
+    picket(1640, gap[0]); picket(gap[1], xe - 0.5);
+    for (const x of gap) { const y = hy(x, zs); box(x, zs, 0.3, 0.3, y - 0.1, y + 2.3, '#1d2023'); }   // the gate posts, gate left open
+    { const y = hy(gap[0], zs); box(gap[0] + 0.1, zs - 1.1, 0.05, 2.2, y + 0.1, y + 1.95, '#1d2023'); }
+    // the east line: posts every 3 m, top, middle and bottom rails, a dark green screen up to 2.6 m
+    const z0 = zs, z1 = -462, L = z0 - z1;
+    for (let z = z0; z >= z1 - 0.01; z -= 3) { const y = hy(xe, z); box(xe, z, 0.09, 0.09, y - 0.1, y + 3.4, '#1d2023'); }
+    for (let z = z0; z > z1; z -= 12) { const zb = Math.max(z1, z - 12), mz = (z + zb) / 2, y = hy(xe, mz), l = z - zb;
+      for (const yy of [0.05, 1.7, 3.3]) box(xe, mz, 0.06, l, y + yy, y + yy + 0.07, '#1d2023');
+      box(xe, mz, 0.03, l, y, y + 2.6, '#25332c'); box(xe, mz, 0.02, l, y + 2.6, y + 3.35, '#3d4a44'); }
+    { const y = hy(xe, z0); box(xe, z0, 0.32, 0.32, y - 0.1, y + 3.5, '#1d2023'); }                 // corner post
+    hedge(xe - 1.4, z0 - 2, xe - 1.4, z1, 2.6, 1.6);
+    for (let z = z0 - 8; z > z1; z -= 14) tree(xe - 4.2, z, 0.9 + ((Math.abs(z) * 13) % 5) * 0.05);
+    hedge(1745, zs - 1.2, xe - 2.2, zs - 1.2, 1.2, 1.0); }
+
   g.add(k.mesh(material, 0));
   for (const [x, y, z, i] of g.userData.banners) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 2.0), new THREE.MeshBasicMaterial({ map: bannerTexture(i), side: THREE.DoubleSide, toneMapped: false, color: '#e6d6c8' }));
     m.rotation.y = Math.PI / 2; m.position.set(x, y, z); g.add(m); }
