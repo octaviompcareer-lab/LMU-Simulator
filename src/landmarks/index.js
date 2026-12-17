@@ -45,6 +45,8 @@ export const ROOFS = {
   w1077824463: null, // Hilton's east wing
   w420829717: null,  // St. Robert's Hall: flat extrusion, its tile roof is built in academicQuad.js
   w420829720: null,  // Von der Ahe: flat, with solar panels
+  w420830479: null,  // Lions Athletic Center: flat white roof (aerial)
+  w420830771: null,  // the baseball batting cage: flat
 };
 
 // Detail added ON TOP of an extruded building (the building itself stays): porticos, rooftop units, planting.
