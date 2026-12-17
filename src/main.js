@@ -15,6 +15,7 @@ import { buildProps } from './props.js';
 import { buildParking } from './parking.js';
 import { createMinimap } from './minimap.js';
 import { createPlayer } from './player.js';
+import { RIDES, ORDER } from './rides.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { toPts, inside, area } from './geom.js';
@@ -74,6 +75,15 @@ async function main() {
 
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings });
   scene.add(player.rig);
+  // ride picker: one button per ride, kept in step with the 1-4 keys
+  const buttons = ORDER.map((k, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = `<kbd>${i + 1}</kbd>${RIDES[k].label}`;
+    b.addEventListener('click', () => { player.setRide(k); canvas.focus(); });
+    $('rides').append(b); return [k, b];
+  });
+  const showRide = m => buttons.forEach(([k, b]) => b.setAttribute('aria-pressed', k === m));
+  player.onRide(showRide); showRide('walk');
   // spawn: the data's own spawn point (LMU: the south end of the Sunken Garden, looking up at Sacred Heart Chapel),
   // else the origin; then the nearest point outside every building (spiral search)
   const chapel = buildings.records.find(b => b.id === 'w420830503');

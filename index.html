@@ -42,6 +42,12 @@
   #hint { left: 12px; bottom: 12px; font-size: 13px; opacity: .85; }
   #minimap { right: 14px; top: 14px; width: 168px; height: 168px; padding: 0; border-radius: 50%; border: 2px solid var(--edge); box-shadow: 0 4px 18px rgb(52 34 58 / .35); }
   @media (max-width: 600px) { #minimap { width: 120px; height: 120px; } }
+  #rides { left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; pointer-events: auto; }
+  #rides button { font: inherit; font-size: 14px; color: var(--ink); background: none; border: 0; border-radius: 10px; padding: 6px 12px; cursor: pointer; opacity: .75; }
+  #rides button:hover { opacity: 1; background: rgb(255 246 232 / .1); }
+  #rides button[aria-pressed="true"] { opacity: 1; background: rgb(142 45 60 / .75); }
+  #rides kbd { font: inherit; font-size: 11px; opacity: .6; margin-right: 5px; }
+  @media (max-width: 600px) { #rides button { padding: 6px 8px; font-size: 13px; } #rides kbd { display: none; } #hint { display: none; } }
   #credit { right: 6px; bottom: 6px; font-size: 11px; opacity: .8; }
   body.title .hud:not(#credit) { display: none; }
 </style>
@@ -49,7 +55,8 @@
 <body class="title">
 <canvas id="view" tabindex="0"></canvas>
 <div id="place" class="hud panel"></div>
-<div id="hint" class="hud panel">Click to look around · WASD to walk · Shift to run · Space to jump · M map</div>
+<div id="hint" class="hud panel">Click to look around · WASD to move · Shift for speed · Space to jump · 1–4 to ride · M map</div>
+<div id="rides" class="hud panel" role="group" aria-label="How to get around"></div>
 <canvas id="minimap" class="hud"></canvas>
 <div id="credit" class="hud panel">© OpenStreetMap contributors</div>
 <div id="title" class="gone">

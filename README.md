@@ -31,6 +31,10 @@ Click to look around, WASD or arrows to walk, Shift to run, Space to jump.
   sign, awning and patio (`src/landmarks/cStore.js`).
 - Parking lots laid out stall by stall with lines, about 800 parked cars and tall lot lights; zebra crosswalks wherever
   a campus footpath crosses a road (`src/parking.js`).
+- West of the chapel: Xavier Hall and Arrupe House with a patio of umbrella tables, plus Casa Rodriguez and
+  Ignatian Commons; residence halls have bike racks by their entrances.
+- Rides: press 1-4 (or use the buttons) to walk, skateboard, e-scooter or bike. Rides keep momentum, lean into
+  turns, slow on hills and the camera swings in behind (`src/rides.js`, `src/player.js`).
 - A student character with swinging arms and legs, lamp posts, benches and trash cans along the campus paths (`src/props.js`), and a
   heading-up minimap (`src/minimap.js`, M toggles it).
 - Design notes and the art direction it follows: `DESIGN.md`.

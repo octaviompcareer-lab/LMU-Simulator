@@ -11,6 +11,7 @@ import hannonLibrary from './hannonLibrary.js';
 import burnsRecCenter from './burnsRecCenter.js';
 import cStore from './cStore.js';
 import residenceHall from './residenceHall.js';
+import xavierHall from './xavierHall.js';
 
 export const LANDMARKS = {
   s4: exampleTower,              // "Tower" in the offline data/sample.json
@@ -27,6 +28,9 @@ export const DECOR = {
   w420829721: residenceHall, // Whelan Hall
   w420829694: residenceHall, // Desmond Hall
   w420829716: residenceHall, // Rosecrans Hall
+  w420831421: xavierHall,    // Xavier Hall and Arrupe House, west of the chapel
+  w420670736: residenceHall, // Casa Rodriguez
+  w420830318: residenceHall, // Ignatian Commons
 };
 
 export function buildLandmarks(records, heightAt) {
