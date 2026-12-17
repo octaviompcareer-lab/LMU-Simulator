@@ -79,3 +79,18 @@ export function coffeeStand({ building, material }) {
   for (let i = 0; i < 3; i++) box(x1 + 0.6, cz + 1.2 + i * 0.01, 0.6, 0.5, 0, 1.5 - i * 0.3, '#ece7dc'); // a rack of papers
   return k.mesh(material, building.base);
 }
+
+// Foley Annex: a flat-roofed block clad in grey panels with small square windows (Street View)
+export function foleyAnnex({ building, material }) {
+  const k = kit(), { box, prism } = k, ring = building.rings[0], H = 6.2;
+  prism(ring, 0, H, '#b4b8b4'); prism(ring, H, H + 0.25, '#9fa3a0');
+  for (let i = 0; i < ring.length; i++) {
+    const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length], L = Math.hypot(bx - ax, bz - az), a = Math.atan2(bz - az, bx - ax);
+    if (L < 1) continue;
+    for (let t = 1.4; t < L - 0.3; t += 1.4) box(ax + (bx - ax) * t / L, az + (bz - az) * t / L, 0.06, 0.12, 0.3, H, '#9a9e9b', a); // panel seams
+    box((ax + bx) / 2, (az + bz) / 2, L, 0.12, 3.05, 3.15, '#9a9e9b', a);                                                           // floor line
+    if (L > 4) for (let t = 2.2; t < L - 1.5; t += 4.2) for (const y of [1.2, 4.2])
+      box(ax + (bx - ax) * t / L, az + (bz - az) * t / L, 1.1, 0.16, y, y + 1.1, '#3c4549', a);                                    // windows
+  }
+  return k.mesh(material, building.base);
+}

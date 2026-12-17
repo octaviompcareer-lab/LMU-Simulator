@@ -6,7 +6,7 @@
 // - areas: Regents Terrace (paving west of Malone), the pool deck, the tennis courts' surround and two parking lots.
 // buildCore(heightAt, material) adds the things that stand on them: the terrace's balustrade, steps, umbrellas and
 // lamps; the Foley's reflecting pool on its west face; the Lair's patio, canopy and sign in Malone's courtyard;
-// Foley Annex's awning; the pool (water, lanes, starting blocks, deck chairs, fence); the tennis courts (blue courts,
+// Palm Walk's pergola terrace and the strip in front of Foley Annex; the pool (water, lanes, starting blocks, deck chairs, fence); the tennis courts (blue courts,
 // nets, windscreen fence, light poles).
 import * as THREE from 'three';
 import { kit } from './landmarks/kit.js';
@@ -34,6 +34,9 @@ export function prepareCore(data) {
     { k: 'paving', rings: [rect(1624.5, POOLF.z0 - 1, POOLF.x1 + 0.5, POOLF.z1 + 1)] },
     { k: 'paving', rings: [rect(LAIR.x0 - 1, LAIR.z0, LAIR.x1 + 1, LAIR.z1 + 2)] },
     { k: 'grass', rings: [rect(1595, -632.5, 1619, -600)] },
+    { k: 'paving', name: 'Palm Walk', rings: [rect(1622, -592.6, 1718, -579.6)] },   // the wide concrete walk east of Foley's pool
+    { k: 'paving', rings: [rect(1737, -592.6, 1798, -580.6)] },
+    { k: 'paving', rings: [rect(1698.5, -582.2, 1718, -575)] },                     // the strip in front of Foley Annex
     { k: 'paving', name: 'LMU Pool', rings: [rect(DECK.x0, DECK.z0, DECK.x1, DECK.z1)] },
     { k: 'paving', name: 'East Campus Parking', rings: [rect(1864, -582, 1876, -440)] },
     { k: 'paving', name: 'Engineering Lot', rings: [rect(1813, -454, 1872, -404)] },
@@ -211,11 +214,39 @@ export function buildCore(heightAt, material) {
         add(new THREE.ConeGeometry(0.08, 0.75, 3).translate(0, 0.37, 0).rotateZ(0.6).rotateY(j * 1.26 + x).translate(x, py + 1.0, z), j % 2 ? '#4b6b40' : '#5c7a48');
       const lbl = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.42), new THREE.MeshBasicMaterial({ map: plazaTexture(), transparent: true, toneMapped: false }));
       lbl.position.set(1641.5, py + 0.45, -595.18); g.add(lbl); }
-    // Foley Annex (x 1698-1720): a low awning on its west face and a planter strip
-    const ay = hy(1696, -550); box(1696.5, -550, 2.2, 40, ay + 2.8, ay + 3.0, '#a3263b');
-    for (let z = -569; z <= -531; z += 6) box(1695.5, z, 0.14, 0.14, ay, ay + 2.8, '#22282a');
-    box(1694.5, -550, 0.8, 44, ay, ay + 0.45, '#cdbf9f');
-    for (let z = -571; z <= -529; z += 2.5) add(new THREE.IcosahedronGeometry(0.45, 0).scale(1, 0.7, 1).translate(1694.5, ay + 0.65, z), z % 5 ? '#5f7440' : '#6f7f45');
+    // Palm Walk east of the Lair to Ignatian Circle (Street View): along Malone's low south wing a white pergola heavy
+    // with vines shades a terrace of black tables and pots of red cordyline; the palms stand in square tree wells; bike
+    // racks, benches and bannered lamp posts line the south edge, where SUVs park on a strip in front of Foley Annex
+    { const vy = hy(1694, -593);
+      for (let x = 1671; x <= 1716; x += 3.75) for (const z of [-591.9]) { box(x, z, 0.35, 0.35, vy, vy + 3.1, '#f2efe8'); }
+      box(1693.5, -591.9, 46, 0.3, vy + 3.0, vy + 3.3, '#f2efe8'); box(1693.5, -594.6, 46, 0.3, vy + 3.0, vy + 3.3, '#f2efe8');
+      for (let x = 1671.5; x < 1716; x += 1.25) box(x, -593.3, 0.12, 3.2, vy + 3.3, vy + 3.45, '#f2efe8');            // joists
+      for (let x = 1672; x < 1716; x += 2.2) add(new THREE.IcosahedronGeometry(1.6, 0).scale(1, 0.55, 1.1).translate(x + Math.sin(x) * 0.4, vy + 3.6, -593.2), (Math.round(x) % 3) ? '#4f7a36' : '#5f8a3e'); // vines
+      for (let x = 1673; x < 1716; x += 7.5) add(new THREE.IcosahedronGeometry(0.7, 0).scale(0.8, 1.6, 0.8).translate(x, vy + 2.2, -592.1), '#527d38'); // vines down the posts
+      for (let x = 1675; x < 1715; x += 7.5) { // tables and cordylines under it
+        const y = hy(x, -589.5) + 0.06; add(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 12).translate(x, y + 0.75, -589.5), '#26292b');
+        add(new THREE.CylinderGeometry(0.05, 0.08, 0.75, 6).translate(x, y + 0.37, -589.5), '#26292b');
+        for (let j = 0; j < 4; j++) { const q = j * Math.PI / 2 + 0.4; box(x + Math.cos(q) * 0.9, -589.5 + Math.sin(q) * 0.9, 0.42, 0.42, y + 0.42, y + 0.47, '#2b2e30'); }
+        const px = x + 3.5, py = hy(px, -592.8); add(new THREE.CylinderGeometry(0.45, 0.35, 0.7, 10).translate(px, py + 0.35, -592.8), '#d9d2c3');
+        for (let j = 0; j < 9; j++) add(new THREE.ConeGeometry(0.06, 1.0, 3).translate(0, 0.5, 0).rotateZ(0.5).rotateY(j * 0.7).translate(px, py + 0.7, -592.8), j % 2 ? '#8e2e3c' : '#a8404a'); }
+      { const y = hy(1690, -593.6); box(1690, -594.2, 1.4, 0.6, y, y + 1.9, '#b8322f'); box(1690, -593.88, 0.9, 0.04, y + 0.9, y + 1.5, '#d9e2e4'); } // red ATM / vending box
+    }
+    for (let x = 1614.4; x <= 1796; x += 7.2) { if ((x > 1477 && x < 1500) || (x > 1717 && x < 1738)) continue;            // tree wells
+      for (const z of [-583.8, -591.2]) { const y = hy(x, z); box(x, z, 1.6, 1.6, y - 0.2, y + 0.04, '#7a5f45'); } }
+    for (let x = 1676; x < 1716; x += 2.4) { const y = hy(x, -581.6);                                                        // bike racks
+      add(new THREE.TorusGeometry(0.4, 0.03, 4, 10, Math.PI).translate(x, y, -581.6), '#b9bcbd'); }
+    for (const x of [1680.5, 1695, 1709.5]) { const y = hy(x, -580.4); box(x, -580.4, 1.8, 0.45, y + 0.4, y + 0.48, '#a66b3a'); // benches
+      box(x - 0.7, -580.4, 0.08, 0.4, y, y + 0.4, '#2b2e30'); box(x + 0.7, -580.4, 0.08, 0.4, y, y + 0.4, '#2b2e30'); box(x, -580.18, 1.8, 0.06, y + 0.48, y + 0.9, '#a66b3a'); }
+    for (const x of [1685, 1700, 1715]) { const y = hy(x, -585.6);                                                           // bannered lamp posts
+      add(new THREE.CylinderGeometry(0.08, 0.1, 5.2, 6).translate(x, y + 2.6, -585.6), '#2c3133');
+      box(x, -585.1, 0.04, 0.8, y + 3.2, y + 4.6, '#1f2b4a'); for (const dx of [-0.03, 0.03]) box(x + dx, -585.1, 0.02, 0.6, y + 3.5, y + 4.2, '#e9e6df'); }
+    { const y = hy(1708, -582.6); box(1708, -582.6, 20, 0.45, y - 0.3, y + 0.75, '#f2efe8');                               // planter wall in front of the Annex lot
+      for (let x = 1699; x < 1717; x += 1.3) add(new THREE.IcosahedronGeometry(0.55, 0).scale(1, 0.7, 1).translate(x, y + 0.9, -582.6), x % 2.6 < 1.3 ? '#4f6d3c' : '#5d7a44');
+      for (const x of [1702, 1707.5, 1713]) { const cy = hy(x, -578.5); // dark SUVs nosed in
+        box(x, -578.5, 2.0, 4.7, cy + 0.35, cy + 1.15, '#1c1f22'); box(x, -578.3, 1.85, 2.8, cy + 1.15, cy + 1.85, '#22272b');
+        box(x, -578.3, 1.87, 2.6, cy + 1.25, cy + 1.75, '#3d4a52');
+        for (const [dx, dz] of [[-0.85, -1.5], [0.85, -1.5], [-0.85, 1.5], [0.85, 1.5]]) add(new THREE.CylinderGeometry(0.38, 0.38, 0.28, 10).rotateZ(Math.PI / 2).translate(x + dx, cy + 0.38, -578.5 + dz), '#111'); }
+    }
   }
 
   // --- the pool: deck, water with lane lines, starting blocks, a fence and loungers
