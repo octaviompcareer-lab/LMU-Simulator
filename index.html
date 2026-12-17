@@ -55,14 +55,26 @@
   #flyctl button:active { background: rgb(142 45 60 / .75); }
   #flyctl small { font-size: 11px; padding: 3px 8px; opacity: .85; }
   @media (max-width: 600px) { #flyctl small { display: none; } }
-  #bigmap { position: fixed; inset: 0; z-index: 4; background: rgb(30 20 30 / .6); }
+  #bigmap { position: fixed; inset: 0; z-index: 4; cursor: crosshair; touch-action: none; overflow: hidden;
+    background: radial-gradient(ellipse at center, transparent 55%, rgb(60 36 56 / .35)); }
   #bigmap[hidden] { display: none; }
-  #bigmap canvas { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); border-radius: 14px; cursor: crosshair; touch-action: none; }
-  #bigmap .bar { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 14px; font-size: 14px; white-space: nowrap; }
+  #bigmap .labels { position: absolute; inset: 0; pointer-events: none; }
+  #bigmap .lab { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 9px; white-space: nowrap; font: 600 12px Georgia, serif;
+    color: #3c2a33; background: rgb(255 246 232 / .82); box-shadow: 0 2px 8px rgb(52 34 58 / .25); }
+  #bigmap .lab.b { color: #5a2030; }
+  #bigmap .lab.you { color: #fff; background: #c8323c; font-family: system-ui, sans-serif; z-index: 1; }
+  #bigmap .cloud { position: absolute; pointer-events: none; border-radius: 50%; filter: blur(18px); opacity: .9;
+    background: radial-gradient(circle at 40% 40%, #fff7ee, #f6dcd2 60%, transparent 72%); }
+  #bigmap .c1 { width: 520px; height: 300px; left: -170px; bottom: -120px; }
+  #bigmap .c2 { width: 460px; height: 280px; right: -160px; top: -110px; }
+  #bigmap .c3 { width: 300px; height: 200px; right: -120px; bottom: -90px; opacity: .7; }
+  #bigmap .bar { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 14px; font-size: 14px; white-space: nowrap; cursor: default; }
   #bigmap .bar button { font: inherit; font-size: 17px; color: var(--ink); background: none; border: 0; border-radius: 10px; width: 34px; height: 30px; cursor: pointer; }
   #bigmap .bar button:hover { background: rgb(255 246 232 / .12); }
   #bigmap .tip { position: fixed; padding: 3px 9px; font-size: 13px; pointer-events: none; }
   @media (max-width: 600px) { #bigmap .bar span { display: none; } }
+  #toast { left: 50%; top: 64px; transform: translate(-50%, -8px); padding: 6px 14px; font-size: 14px; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
   #credit { right: 6px; bottom: 6px; font-size: 11px; opacity: .8; }
   body.title .hud:not(#credit) { display: none; }
 </style>
@@ -70,10 +82,11 @@
 <body class="title">
 <canvas id="view" tabindex="0"></canvas>
 <div id="place" class="hud panel"></div>
-<div id="hint" class="hud panel">Click to look around · WASD to move · Shift for speed · Space to jump · 1–4 to ride · 5 to fly · M map</div>
+<div id="hint" class="hud panel">WASD to move · arrow keys or click to look around · Shift for speed · Space to jump · 1–4 to ride · 5 to fly · M map</div>
 <div id="rides" class="hud panel" role="group" aria-label="How to get around"></div>
 <canvas id="minimap" class="hud" title="Open the map (M)"></canvas>
 <div id="flyctl" class="hud" hidden><button id="fly-up" class="panel" aria-label="Fly up">▲</button><button id="fly-down" class="panel" aria-label="Fly down">▼</button><small class="panel">Space / E up · Q / C down</small></div>
+<div id="toast" class="hud panel" role="status"></div>
 <div id="credit" class="hud panel">© OpenStreetMap contributors</div>
 <div id="title" class="gone">
   <h1>Lions Bluff</h1>

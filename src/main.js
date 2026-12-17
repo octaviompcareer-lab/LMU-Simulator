@@ -18,6 +18,8 @@ import { prepareLeavey } from './leaveyArea.js';
 import { buildParking, EXTRA_LOTS } from './parking.js';
 import { createMinimap } from './minimap.js';
 import { createBigMap } from './bigmap.js';
+import { campusBounds, buildCampusEdge } from './campus.js';
+import { setOpenArea } from './look.js';
 import { createPlayer } from './player.js';
 import { RIDES, ORDER } from './rides.js';
 import { installDebug } from './debug.js';
@@ -81,7 +83,15 @@ async function main() {
   const ocean = data.terrain.sea !== undefined ? buildOcean(data.terrain.sea) : null;
   if (ocean) scene.add(ocean.mesh);
 
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings });
+  // off campus is closed for now: the player stays inside the campus outline, and a glowing band marks the edge
+  const bounds = campusBounds(data, name);
+  if (bounds) { scene.add(buildCampusEdge(bounds, heightAt)); setOpenArea(bounds.ring); }
+  let toastAt = 0;
+  const toast = text => {
+    const now = performance.now(); if (now - toastAt < 2500) return; toastAt = now;
+    $('toast').textContent = text; $('toast').classList.add('on'); setTimeout(() => $('toast').classList.remove('on'), 2200);
+  };
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, bounds: bounds?.test, onBlocked: () => toast('Off-campus areas are closed for now') });
   scene.add(player.rig);
   // ride picker: one button per ride, kept in step with the 1-4 keys
   const buttons = ORDER.map((k, i) => {
@@ -102,8 +112,10 @@ async function main() {
   const chapel = buildings.records.find(b => b.id === 'w420830503');
   const sp = chapel ? { x: (chapel.box[0] + chapel.box[2]) / 2, z: chapel.box[3] + 96, yaw: 0 } : { x: 0, z: 0, yaw: 0 };
   const goNear = (x0, z0) => { // the nearest spot outside every building (spiral search); walk-in buildings count as open
+    if (bounds) [x0, z0] = bounds.nearest(x0, z0);
     for (let k = 0, a = 0; k < 400; k++, a += 0.7) {
       const r = k * 0.8, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r;
+      if (bounds && !bounds.test(x, z)) continue;
       if (!buildings.grid.at(x, z).some(b => inside(b.rings, x, z) && (!b.solids || b.solids.some(w => inside(w.rings, x, z))))) { player.go(x, z); return; }
     }
   };
@@ -118,8 +130,9 @@ async function main() {
     $('place').textContent = (b?.topName && p.y > b.topY - 0.5 ? b.topName : b?.name) || named.find(a => inside(a.rings, p.x, p.z))?.name || '';
   };
 
-  // the big map: M or a click on the minimap; a click on it takes you there (flying, you arrive in the air)
-  const bigmap = createBigMap({ painted: minimap.painted, data, player, onPick: (x, z) => {
+  // the big map: M or a click on the minimap opens a 3D overview; a click on it takes you there (flying, you arrive
+  // in the air)
+  const bigmap = createBigMap({ data, player, camera, scene, heightAt, bounds, onPick: (x, z) => {
     goNear(x, z);
     if (player.state.mode === 'fly') player.pos.y += 25;
     canvas.focus();
@@ -141,7 +154,8 @@ async function main() {
   if (!title) document.body.classList.remove('title');
 
   const frame = dt => {
-    player.update(dt);
+    const mapAt = bigmap.isOpen ? bigmap.frame(dt) : null;
+    if (!mapAt) player.update(dt);
     if (title) {
       orbit += dt * 0.05;
       camera.position.set(target[0] + Math.sin(orbit + 0.4) * 150, target[1] + 45, target[2] + Math.cos(orbit + 0.4) * 150);
@@ -149,7 +163,8 @@ async function main() {
     }
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
-    sky.update(camera.position); trees.update(camera.position); props.update(camera.position); parking.update(camera.position); ocean?.update(camera.position, performance.now() / 1000);
+    const near = mapAt || camera.position; // from the map, the small things show around where it looks
+    sky.update(camera.position); trees.update(mapAt ? mapAt.clone().setY(mapAt.y + 300) : camera.position); props.update(near); parking.update(near); ocean?.update(camera.position, performance.now() / 1000);
     place(performance.now());
     if (!title) minimap(player.pos.x, player.pos.z, player.state.camYaw);
     renderer.render(scene, camera);

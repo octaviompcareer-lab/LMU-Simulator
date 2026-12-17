@@ -52,7 +52,14 @@ export const U = {
   uBounce: { value: v3(palette.bounce) }, uHorizon: { value: lin(palette.horizon) }, uHorizonSun: { value: lin(palette.horizonSun) },
   uFog: { value: new THREE.Vector4(...palette.fog) }, uFogDesat: { value: palette.fogDesat },
   uSkyTop: { value: lin(palette.skyTop) }, uSkyMid: { value: lin(palette.skyMid) }, uSunColor: { value: lin(palette.sun) },
+  // the open area (campus.js) and how much to grey out everything outside it (the map sets this; 0 = off)
+  uOpen: { value: Array.from({ length: 128 }, () => new THREE.Vector2()) }, uOpenN: { value: 0 }, uOffDim: { value: 0 },
 };
+export function setOpenArea(ring) {
+  const n = Math.min(128, ring.length);
+  for (let i = 0; i < n; i++) U.uOpen.value[i].set(ring[Math.floor(i * ring.length / n)][0], ring[Math.floor(i * ring.length / n)][1]);
+  U.uOpenN.value = n;
+}
 
 // Two-tone lighting. One sun; each fragment is lit or in shade with a tight terminator. Shade multiplies the
 // surface's own colour (it keeps its hue: red stays red, grass stays green) and never gets brighter than ~60% of lit.
@@ -77,11 +84,25 @@ vec3 twoTone(vec3 albedo, vec3 n, float shadow) {
 // The fog colour is the sky's horizon colour in the view direction, so terrain melts into the sky dome (sky.js).
 export const FOG = /* glsl */`
 uniform vec3 uHorizon, uHorizonSun; uniform vec4 uFog; uniform float uFogDesat;
+uniform vec2 uOpen[128]; uniform int uOpenN; uniform float uOffDim;
+bool openArea(vec2 p) {
+  bool c = false;
+  for (int i = 0; i < 128; i++) {
+    if (i >= uOpenN) break;
+    vec2 a = uOpen[i], b = uOpen[i == uOpenN - 1 ? 0 : i + 1];
+    if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c;
+  }
+  return c;
+}
 vec3 horizonColor(vec3 dir) {
   vec2 d = normalize(dir.xz + 1e-5), s = normalize(uSunDir.xz + 1e-5);
   return mix(uHorizon, uHorizonSun, pow(max(dot(d, s), 0.0), 4.0));
 }
 vec3 fog(vec3 col, vec3 wp) {
+  if (uOffDim > 0.0 && uOpenN > 2 && !openArea(wp.xz)) { // off campus, on the map: muted and cooler
+    float l = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(col, vec3(l * 0.62, l * 0.64, l * 0.74), uOffDim);
+  }
   vec3 v = wp - cameraPosition; float d = length(v), k = uFog.z;
   float fd = 1.0 - exp(-uFog.x * d);
   float hi = abs(v.y) > 0.01 ? (exp(-k * cameraPosition.y) - exp(-k * wp.y)) / (k * v.y) * d : exp(-k * cameraPosition.y) * d;

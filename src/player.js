@@ -1,7 +1,9 @@
 // player.js: a simple character and a third-person camera.
 //
-// - WASD / arrows to walk (relative to where the camera looks), Shift to sprint, Space to jump. Click the canvas for
-//   pointer lock, then the mouse turns the camera.
+// - WASD to walk (relative to where the camera looks), Shift to sprint, Space to jump. The arrow keys turn and tilt
+//   the camera; or click the canvas for pointer lock and the mouse does.
+// - bounds (optional (x, z) => bool): the player can't leave where it's true (LMU: the campus; off-campus is closed for now). Pushing at
+//   the edge slides along it and calls onBlocked.
 // - Collision is 2D against building footprints (cheap, exact enough), plus terrain height from heightAt(), so the
 //   player walks on the same surface the GPU draws.
 // - The step phase advances by distance walked, not by time, so the feet never slide whatever the speed.
@@ -21,7 +23,7 @@ import { RIDES, ORDER, buildRides } from './rides.js';
 const TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55;
 
-export function createPlayer({ camera, dom, heightAt, buildings }) {
+export function createPlayer({ camera, dom, heightAt, buildings, bounds = null, onBlocked = () => {} }) {
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
   const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, mode: 'walk', speed: 0, push: 0, crank: 0, spin: 0, lastMouse: 0, lean: 0 };
   const keys = new Set();
@@ -63,6 +65,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
 
   // ---- input
   addEventListener('keydown', e => {
+    if (e.code.startsWith('Arrow') && (e.target === document.body || e.target === dom)) e.preventDefault(); // no page scroll
     keys.add(e.code);
     if (e.code === 'Space' && st.ground && st.mode !== 'fly') { st.vy = st.mode === 'walk' ? 5 : 4; st.ground = false; }
     const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
@@ -127,10 +130,17 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     dt = Math.min(dt, 0.05);
     fwd.set(-Math.sin(st.camYaw), 0, -Math.cos(st.camYaw)); right.set(-fwd.z, 0, fwd.x);
     move.set(0, 0, 0);
-    if (keys.has('KeyW') || keys.has('ArrowUp')) move.add(fwd);
-    if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(fwd);
-    if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
-    if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
+    if (keys.has('KeyW')) move.add(fwd);
+    if (keys.has('KeyS')) move.sub(fwd);
+    if (keys.has('KeyD')) move.add(right);
+    if (keys.has('KeyA')) move.sub(right);
+    // arrow keys look around, like the mouse
+    const turn = (keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0), tilt = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0);
+    if (turn || tilt) {
+      st.lastMouse = performance.now();
+      st.camYaw += turn * 2.0 * dt;
+      st.camPitch = Math.min(0.9, Math.max(-1.2, st.camPitch - tilt * 1.2 * dt));
+    }
     st.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
     const x0 = pos.x, z0 = pos.z, y0 = groundAt(x0, z0, pos.y), ride = RIDES[st.mode], flying = st.mode === 'fly', riding = st.mode !== 'walk' && !flying;
     let climb = 0;
@@ -166,6 +176,10 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
       pos.x -= Math.sin(st.yaw) * st.speed * dt; pos.z -= Math.cos(st.yaw) * st.speed * dt;
     }
     collide();
+    if (bounds && !bounds(pos.x, pos.z) && bounds(x0, z0)) { // at the edge of the open area: slide along it, or stop
+      if (bounds(pos.x, z0)) pos.z = z0; else if (bounds(x0, pos.z)) pos.x = x0; else { pos.x = x0; pos.z = z0; }
+      onBlocked();
+    }
     if (riding) {
       const d = Math.hypot(pos.x - x0, pos.z - z0) || 0, real = ((pos.x - x0) * -Math.sin(st.yaw) + (pos.z - z0) * -Math.cos(st.yaw)) / dt;
       if (real < st.speed - 0.6) st.speed = Math.max(0, real * 0.5);                              // hit something

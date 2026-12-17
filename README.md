@@ -19,6 +19,8 @@ Click to look around, WASD or arrows to walk, Shift to run, Space to jump.
 
 ## What is in it
 
+- **Map** (M, or click the minimap): a tilted 3D overview of the live world with place names. Drag to pan, right-drag or the arrow keys to turn, scroll to zoom, click a spot on campus to go there. Off campus is greyed out.
+- **Controls**: WASD moves, the arrow keys look around (like the mouse). Off-campus areas are closed for now; a glowing band marks the edge.
 - **Leavey side**: Leavey 4–6, O'Malley, McCarthy and Rains Halls with clay-tile roof bands, planted courtyards, terracotta walks and the central lawn.
 - **Drollinger Field**: the turf pitch on top of a walkable three-level parking structure (P1 blue, P2 green, P3 orange), with an entrance on Leavey Rd and switchback ramps along the east wall.
 - Real map data for the area from OpenStreetMap (about 7,300 buildings, 4,500 paths and roads, 2,900 trees) and
