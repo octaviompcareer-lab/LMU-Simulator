@@ -28,7 +28,7 @@ export const LANDMARKS = {
   w420670217: hannonLibrary,     // William H. Hannon Library
   w1377085429: burnsRecCenter,   // Burns Recreation Center
   w420830500: cStore,            // Founders Pavilion: the C-Store and Kikka Sushi
-  w1372589054: lawtonPlaza,      // Lawton Plaza: the white pavilion and the curved stepped seating
+  w1372589054: lawtonPlaza,      // Lawton Plaza: the Drollinger Family Stage, the bosque behind it, the curved stepped seating
 };
 
 // Roof shape for map buildings whose real roof the default guess (buildings.js autoRoof) gets wrong: null = flat.

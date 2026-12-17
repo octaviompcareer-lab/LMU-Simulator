@@ -1,7 +1,7 @@
 // The academic quad between Hannon Library and Ignatian Circle: Conrad Hilton Center for Business, St. Robert's Hall,
 // the Charles Von der Ahe Building and Lawton Plaza. The three buildings keep their extrusions (their roofs are set in
 // ROOFS in index.js) and get what reads from above and from the lawn: Hilton's roof of mechanical units and big fans,
-// St. Robert's clay-tile hip roof, Von der Ahe's solar array. Lawton Plaza's white pavilion replaces its map building,
+// St. Robert's clay-tile hip roof, Von der Ahe's solar array. Lawton Plaza's Drollinger Family Stage replaces its map building,
 // and its curved stepped seating wraps the south-west of the lawn. Placed from footprints; details are approximate.
 import * as THREE from 'three';
 import { kit, offset } from './kit.js';
@@ -86,15 +86,64 @@ export function vonDerAhe({ building, material }) {
   return k.mesh(material, building.base);
 }
 
-// Lawton Plaza: the small white pavilion on the lawn (in place of its map box) and the curved stepped seating
+// Lawton Plaza: the Drollinger Family Stage on the lawn's east edge (in place of its map box): a raised stage under a
+// thin white floating canopy on clusters of slender columns, a black lighting grid under it, hung speakers, black side
+// curtains and a row of flags either side; behind it (east) a bosque of small trees in planters edged with timber
+// benches, a line of bollards, palms, and a band of ornamental grasses along the south of the lawn. From photos.
+function stageTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#7d7a73'; x.font = 'bold 40px Helvetica, Arial, sans-serif'; x.textBaseline = 'middle';
+  if (x.letterSpacing !== undefined) x.letterSpacing = '6px';
+  x.fillText('DROLLINGER FAMILY STAGE', 12, 34);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
 export function lawtonPlaza({ building, material, heightAt }) {
   const k = kit(), { box, add, prism } = k, ring = building.rings[0], y0 = building.base;
-  // pavilion: a raised white box with a deep fascia and glass under it
-  prism(offset(ring, 0.6), -0.6, 0.25, C.stepTop);
-  prism(ring, 0.25, 4.2, C.glass);
-  prism(offset(ring, 0.5), 4.2, 5.6, C.white);
-  prism(offset(ring, -0.4), 5.6, 5.9, C.white);
-  for (const [x, z] of ring) box(x, z, 0.5, 0.5, 0.25, 4.2, C.white);
+  const g0 = (x, z) => heightAt(x, z) - y0, grp = new THREE.Group();
+  // stage: concrete plinth with a step on the lawn side, dark deck
+  const SX0 = 1447.5, SX1 = 1461, SZ0 = -570, SZ1 = -553, SH = 0.6, sg = Math.min(g0(SX0, SZ0), g0(SX0, SZ1), g0(SX1, SZ0), g0(SX1, SZ1));
+  box((SX0 + SX1) / 2, (SZ0 + SZ1) / 2, SX1 - SX0, SZ1 - SZ0, sg - 0.8, SH - 0.05, '#c9c4ba');
+  box((SX0 + SX1) / 2 + 0.6, (SZ0 + SZ1) / 2, SX1 - SX0 - 1.6, SZ1 - SZ0 - 1.2, SH - 0.05, SH, '#2a2b2d');
+  box(SX0 - 0.6, (SZ0 + SZ1) / 2, 1.2, SZ1 - SZ0 - 2, sg - 0.5, SH / 2, '#d3cec4');
+  // canopy: a thin white plate with a tapered edge, overhanging the stage on every side; black grid under it
+  const CX0 = 1443.5, CX1 = 1465, CZ0 = -577, CZ1 = -546, CY = 7.6;
+  box((CX0 + CX1) / 2, (CZ0 + CZ1) / 2, CX1 - CX0, CZ1 - CZ0, CY, CY + 0.6, '#f3f1ec');
+  box((SX0 + SX1) / 2, (SZ0 + SZ1) / 2, SX1 - SX0 + 2, SZ1 - SZ0 + 2, CY - 0.6, CY - 0.02, '#1d1e20');
+  for (let x = SX0 - 1 + 1.5; x < SX1 + 1; x += 1.5) box(x, (SZ0 + SZ1) / 2, 0.08, SZ1 - SZ0 + 2, CY - 0.64, CY - 0.6, '#5a5c60');
+  for (let z = SZ0 - 1 + 1.5; z < SZ1 + 1; z += 1.5) box((SX0 + SX1) / 2, z, SX1 - SX0 + 2, 0.08, CY - 0.64, CY - 0.6, '#5a5c60');
+  // columns: slender silver posts in a front and a back line, paired
+  for (const x of [SX0 + 0.5, SX1 - 0.5]) for (let z = SZ0 - 2; z <= SZ1 + 2.01; z += 3.8) for (const dz of [0, 0.5])
+    add(new THREE.CylinderGeometry(0.09, 0.09, CY - SH, 8).translate(x, SH + (CY - SH) / 2, z + dz), '#c8ccd0');
+  // speakers hung at the front corners, curtains at the back corners
+  for (const z of [SZ0 + 0.5, SZ1 - 0.5]) box(SX0 + 0.4, z, 0.6, 0.7, CY - 3.0, CY - 0.7, '#161616');
+  for (const z of [SZ0 + 0.8, SZ1 - 0.8]) box(SX1 - 1, z, 0.25, 1.4, SH, CY - 0.6, '#1f2022');
+  box(SX1 - 0.3, (SZ0 + SZ1) / 2, 0.15, SZ1 - SZ0 - 4, SH, 3.2, '#2b3a2c'); // a dark screen hedge behind the stage
+  // flags either side of the stage
+  const FL = ['#c8102e', '#1f4e9c', '#f2c230', '#2e8b57', '#ffffff', '#e05a1c', '#6a3d9a'];
+  for (const zz of [-581, -542]) for (let i = 0; i < 7; i++) { const x = 1447 + i * 2.2, z = zz, g = g0(x, z);
+    add(new THREE.CylinderGeometry(0.04, 0.05, 5.5, 5).translate(x, g + 2.75, z), '#d9d9d9');
+    box(x + 0.6, z, 1.2, 0.03, g + 4.4, g + 5.3, FL[(i + (zz > -560 ? 3 : 0)) % FL.length]); }
+
+  // the wide concrete walk between the lawn and the trees, scored into slabs
+  for (let z = -586; z < -538; z += 2.4) { const x = 1464.2, g = g0(x, z + 1.2); box(x, z + 1.2, 4.4, 2.36, g - 0.4, g + 0.07, '#cfcbc3'); }
+  // behind the stage: a grid of small trees in planters edged with timber benches, bollards, palms
+  for (let ix = 0; ix < 3; ix++) for (let iz = 0; iz < 6; iz++) {
+    const x = 1469 + ix * 5, z = -577 + iz * 5.2, g = g0(x, z);
+    box(x, z, 4, 4.2, g - 0.3, g + 0.1, '#4a3d31');                                   // bed
+    for (const [dx, dz, w, d] of [[0, -2.2, 4.2, 0.5], [0, 2.2, 4.2, 0.5]]) box(x + dx, z + dz, w, d, g - 0.2, g + 0.45, (ix + iz) % 2 ? '#6b5441' : '#5d4838');
+    for (let t = 0; t < 2; t++) { const tx = x + (t ? 1 : -1), tz = z + (t ? 0.6 : -0.6), h = 4.5 + hash(tx, tz) * 1.2;
+      add(new THREE.CylinderGeometry(0.1, 0.13, h, 5).translate(tx, g + h / 2, tz), '#6d5a44');
+      add(new THREE.IcosahedronGeometry(1.7, 0).scale(1.2, 0.8, 1.2).translate(tx, g + h + 0.3, tz), t ? '#6f8f3e' : '#5f8236'); }
+    add(new THREE.IcosahedronGeometry(0.7, 0).scale(1.4, 0.5, 1.4).translate(x, g + 0.25, z), '#4f6b33');
+  }
+  for (let z = -578; z <= -548; z += 2.5) { const x = 1485, g = g0(x, z); add(new THREE.CylinderGeometry(0.16, 0.16, 0.95, 8).translate(x, g + 0.47, z), '#1e1f21'); }
+  for (const [x, z] of [[1487, -583], [1489, -575], [1488, -566], [1490, -556], [1487, -547]]) { const g = g0(x, z), H = 15 + hash(x, z) * 5;
+    add(new THREE.CylinderGeometry(0.22, 0.3, H, 7).translate(x, g + H / 2, z), '#8a7a63');
+    for (let j = 0; j < 11; j++) { const q = j / 11 * Math.PI * 2; add(new THREE.ConeGeometry(0.5, 4, 4).scale(1, 1, 0.25).translate(0, 2, 0).rotateX(Math.PI / 2 + 0.55).rotateY(-q + Math.PI / 2).translate(x, g + H, z), j % 2 ? '#6d8a45' : '#5d7d3c'); } }
+  // ornamental grasses in a long band along the south of the lawn, east of the seating
+  for (let x = 1455; x < 1482; x += 1.1) { const z = -540.5 + (hash(x, 1) - 0.5) * 0.6, g = g0(x, z);
+    add(new THREE.ConeGeometry(0.75, 1.5 + hash(x, 2) * 0.5, 5).translate(x, g + 0.8, z), hash(x, 3) > 0.5 ? '#a8946a' : '#93835e'); }
 
   // seating: rows along a curve that sweeps from the library's south-east corner round to the lawn's south edge,
   // deepest at the west end and tapering to one row at the east; each row a step higher than the one in front
@@ -116,5 +165,10 @@ export function lawtonPlaza({ building, material, heightAt }) {
       add(new THREE.IcosahedronGeometry(0.9, 0).scale(1.3, 0.7, 1.3).translate(a[0] - nx * 1.4, g + 0.5, a[1] - nz * 1.4), C.shrub);
     }
   }
-  return k.mesh(material, y0);
+  grp.add(k.mesh(material, y0));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 0.5).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: stageTexture(), transparent: true, toneMapped: false, depthWrite: false }));
+  sign.position.set(1443.45, y0 + 7.9, -561.5); grp.add(sign);
+  // walk onto the stage (no footprint collision: it is open on every side)
+  grp.userData = { walls: [], floors: [{ ring: [[1447.5, -570], [1461, -570], [1461, -553], [1447.5, -553]], y: y0 + 0.6 }, { ring: [[1446.3, -569], [1447.5, -569], [1447.5, -554], [1446.3, -554]], y: y0 + 0.3 }] };
+  return grp;
 }
