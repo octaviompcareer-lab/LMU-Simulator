@@ -12,6 +12,7 @@ import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
 import { buildOcean } from './ocean.js';
 import { buildProps } from './props.js';
+import { EXTRA, buildChapelLawn } from './chapelLawn.js';
 import { buildParking, EXTRA_LOTS } from './parking.js';
 import { createMinimap } from './minimap.js';
 import { createPlayer } from './player.js';
@@ -44,7 +45,8 @@ async function main() {
   const name = new URLSearchParams(location.search).get('data') || 'lmu';
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
-  data.areas.push(...(EXTRA_LOTS[name] || []));
+  data.areas.push(...(EXTRA_LOTS[name] || []), ...(EXTRA[name]?.areas || []));
+  data.trees.push(...(EXTRA[name]?.trees || []));
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
   const slow = setTimeout(() => bar(0.6, 'Still building: big campuses take a while'), 12000);
@@ -70,6 +72,7 @@ async function main() {
   const props = buildProps(data, heightAt, buildings, ground);
   const parking = buildParking(data, heightAt, buildings);
   scene.add(props.group, parking.group);
+  if (name === 'lmu') scene.add(buildChapelLawn(heightAt, landmarks.material));
   const minimap = createMinimap(data, field, new Set(Object.keys(LANDMARKS)), $('minimap'));
   const ocean = data.terrain.sea !== undefined ? buildOcean(data.terrain.sea) : null;
   if (ocean) scene.add(ocean.mesh);

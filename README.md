@@ -39,8 +39,10 @@ Click to look around, WASD or arrows to walk, Shift to run, Space to jump.
 - Sacred Heart Chapel, open to walk into: the doors stand open at the top of the steps, and inside are pews either
   side of a checkered aisle, white arcades, stained-glass lancets, hanging lanterns, a ribbed vault, the IHS sunburst
   floor and the carved wooden arch with the crucifix. A landmark becomes enterable by returning `userData.walls`,
-  `floors` and `ceiling` (`src/landmarks/sacredHeartChapel.js`). Three parking lots west, east and north of the chapel are
+  `floors` and `ceiling` (`src/landmarks/sacredHeartChapel.js`). Parking lots east and north of the chapel are
   added in `src/parking.js` (`EXTRA_LOTS`), since OSM doesn't map them.
+- The chapel lawn west of the chapel: a curved row of stalls along Lot I, two big shade trees, umbrella tables in
+  red, orange and white, and red benches by the walks (`src/chapelLawn.js`).
 - Rides: press 1-4 (or use the buttons) to walk, skateboard, e-scooter or bike. Rides keep momentum, lean into
   turns, slow on hills and the camera swings in behind (`src/rides.js`, `src/player.js`).
 - A student character with swinging arms and legs, lamp posts, benches and trash cans along the campus paths (`src/props.js`), and a

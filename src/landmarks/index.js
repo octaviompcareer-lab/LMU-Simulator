@@ -67,5 +67,5 @@ export function buildLandmarks(records, heightAt) {
   }
   let triangles = 0, drawCalls = 0;
   group.traverse(o => { if (o.isMesh) { drawCalls++; const g = o.geometry; triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
-  return { group, stats: { landmarks: built, drawCalls, triangles } };
+  return { group, material, stats: { landmarks: built, drawCalls, triangles } };
 }
