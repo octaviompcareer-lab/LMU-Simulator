@@ -16,6 +16,7 @@ import tileHall from './tileHall.js';
 import drollinger from '../drollinger.js';
 import universityHall, { universityHallGrounds } from './universityHall.js';
 import leaveyBridge from './leaveyBridge.js';
+import foley, { coffeeStand } from './foley.js';
 import { hiltonCenter, hiltonEast, stRoberts, vonDerAhe, lawtonPlaza } from './academicQuad.js';
 
 export const LANDMARKS = {
@@ -28,6 +29,8 @@ export const LANDMARKS = {
   w420670217: hannonLibrary,     // William H. Hannon Library
   w1377085429: burnsRecCenter,   // Burns Recreation Center
   w420830500: cStore,            // Founders Pavilion: the C-Store and Kikka Sushi
+  w420829712: foley,             // Foley Building: white block in an arcade of pointed arches under a pierced roof
+  w420830753: coffeeStand,       // the coffee stand by Foley's pool
   w1372589054: lawtonPlaza,      // Lawton Plaza: the Drollinger Family Stage, the bosque behind it, the curved stepped seating
 };
 

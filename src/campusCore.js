@@ -142,7 +142,7 @@ export function buildCore(heightAt, material) {
   }
 
   // --- Foley's reflecting pool (a long turquoise basin along the building's west face, stone coping, two rows of
-  // water jets), a strip of grey paving with white circles beside it with red-umbrella tables; the Lair's patio in
+  // water jets), a strip of grey paving with white circles beside it with black-umbrella tables, GO LIONS letters in the water; the Lair's patio in
   // Malone's courtyard, with its glass front and sign; a row of palms along the walk between Malone and Foley
   { const P = POOLF, py = Math.max(hy(P.x0, P.z0), hy(P.x1, P.z1), hy(P.x0, P.z1), hy(P.x1, P.z0)) + 0.35;
     const mx = (P.x0 + P.x1) / 2, mz = (P.z0 + P.z1) / 2, W = P.x1 - P.x0, D = P.z1 - P.z0;
@@ -163,13 +163,18 @@ export function buildCore(heightAt, material) {
         g.add(new THREE.Mesh(new THREE.RingGeometry(0.2, 0.75, 16).rotateX(-Math.PI / 2).translate(x, wy + 0.015, z), foam)); // foam ring
       }
     }
+    // GO LIONS: big silver letters standing in the water near the west edge, read from the lawn
+    { const L = new THREE.Mesh(new THREE.PlaneGeometry(16, 2).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: lionsTexture(), transparent: true, alphaTest: 0.4, toneMapped: false }));
+      L.position.set(P.x0 + 1.2, py + 0.85, mz); g.add(L);
+      const S = new THREE.Mesh(new THREE.PlaneGeometry(16, 2).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: lionsTexture('#9aa2a6'), transparent: true, alphaTest: 0.4, toneMapped: false }));
+      S.position.set(P.x0 + 1.4, py + 0.85, mz); g.add(S); }
     for (let x = 1625; x < 1633; x += 2) for (let z = P.z0 - 1; z < P.z1 + 1; z += 2) { const y = hy(x + 1, z + 1);  // circle-patterned paving
       box(x + 1, z + 1, 1.98, 1.98, y - 0.5, y + 0.06, '#8f8d88');
       add(new THREE.CylinderGeometry(0.85, 0.85, 0.02, 16).translate(x + 1, y + 0.07, z + 1), '#e9e6df'); }
     for (let i = 0; i < 5; i++) { const x = 1628.5, z = P.z0 + 3 + i * 6.5, y = hy(x, z) + 0.08;
       add(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 10).translate(x, y + 0.75, z), '#2d3331');
       add(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 5).translate(x, y + 1.2, z), '#ccc');
-      add(new THREE.ConeGeometry(1.4, 0.5, 8).translate(x, y + 2.5, z), '#c8392b');
+      add(new THREE.ConeGeometry(1.4, 0.5, 8).translate(x, y + 2.5, z), '#2b2c2e');
       for (let j = 0; j < 4; j++) box(x + Math.cos(j * 1.57) * 0.85, z + Math.sin(j * 1.57) * 0.85, 0.42, 0.42, y + 0.4, y + 0.46, '#8a8f93'); }
     // the Lair: glass front on Malone's south-facing wall inside the courtyard (z = -616, x 1653-1670), canopy, sign
     const L = LAIR, ly = hy(1661, -614);
@@ -266,4 +271,12 @@ function lairTexture() {
   g.font = '700 70px Georgia, serif'; g.fillText('THE LAIR', 512, 52);
   g.font = '500 28px Helvetica, Arial, sans-serif'; g.fillText('MALONE STUDENT CENTER', 512, 104);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function lionsTexture(col = '#eef0f0') {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = col; x.font = 'bold 118px Georgia, "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  if (x.letterSpacing !== undefined) x.letterSpacing = '28px';
+  x.fillText('GO LIONS', 512, 122);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
