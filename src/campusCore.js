@@ -27,6 +27,8 @@ export function prepareCore(data) {
   hall('w420829713', 'Huesman Hall', 1742, -663, 1815, -598, 1756, -650, 1800, -612, 17);
   hall('w1377073412', 'Sullivan Hall', 1743, -576, 1815, -516, 1758, -562, 1800, -530, 17);
   if (byId.w420831181) { byId.w420831181.name = 'Academic Resource Center'; byId.w420831181.roof = 'hipped'; }
+  // the mall's lawns are kept clear of the map's trees (its own rows of trees are built here)
+  { const t = data.trees, keep = []; for (let i = 0; i < t.length; i += 2) if (!(t[i] > 1589 && t[i] < 1617 && t[i + 1] > -580 && t[i + 1] < -420)) keep.push(t[i], t[i + 1]); data.trees = keep; }
   // the lawn south of Regents Terrace has only its own palms (built here); drop the map's trees there
   { const t = data.trees, keep = []; for (let i = 0; i < t.length; i += 2) if (!(t[i] > 1592 && t[i] < 1622 && t[i + 1] > -634 && t[i + 1] < -600)) keep.push(t[i], t[i + 1]); data.trees = keep; }
   data.areas.push(
@@ -35,7 +37,12 @@ export function prepareCore(data) {
     { k: 'paving', rings: [rect(LAIR.x0, LAIR.z0 - 1, LAIR.x1 + 1, LAIR.z1 + 0.5)] },
     { k: 'paving', rings: [rect(1635.5, -631.8, 1646, -615)] },                     // the patio's upper arm
     { k: 'grass', rings: [rect(1595, -632.5, 1619, -600)] },
-    { k: 'paving', name: 'Palm Walk', rings: [rect(1622, -592.6, 1718, -579.6)] },   // the wide concrete walk east of Foley's pool
+    { k: 'paving', name: 'Palm Walk', rings: [rect(1622, -592.6, 1718, -579.6)] },
+    // the mall running south from Palm Walk (aerial): concrete walks either side of a chain of lawns and a paved court
+    { k: 'paving', rings: [rect(1590, -580, 1594.5, -420)] }, { k: 'paving', rings: [rect(1611.5, -580, 1616, -420)] },
+    { k: 'paving', rings: [rect(1594.5, -555, 1611.5, -524)] },
+    ...[[-579.5, -556.5], [-522, -511.5], [-506.5, -475.5], [-470.5, -431.5]].map(([z0, z1]) => ({ k: 'grass', rings: [rect(1595, z0, 1611, z1)] })),
+    ...[-511, -475, -431].map(z => ({ k: 'paving', rings: [rect(1594.5, z, 1611.5, z + 4.5)] })),   // the wide concrete walk east of Foley's pool
     { k: 'paving', rings: [rect(1737, -592.6, 1798, -580.6)] },
     { k: 'paving', rings: [rect(1698.5, -582.2, 1718, -575)] },                     // the strip in front of Foley Annex
     { k: 'paving', name: 'LMU Pool', rings: [rect(DECK.x0, DECK.z0, DECK.x1, DECK.z1)] },
@@ -136,6 +143,28 @@ export function buildCore(heightAt, material) {
     for (const [x0, x1] of [[1588, 1592], [1595, 1605], [1608.5, 1618.5], [1622, 1626]]) { const zz = -599.3, yy = hy((x0 + x1) / 2, zz) + 0.04;
       box((x0 + x1) / 2, zz, x1 - x0, 0.9, yy - 0.3, yy + 0.5, white); }
     g.userData.terrace = { y, ...T };
+  }
+
+  // --- the mall south of Palm Walk (aerial, looking north to Regents Terrace): lawns in low concrete curbs, a paved
+  // court with red-flowering planter boxes and benches, rows of shade trees down the west side and trees and palms
+  // down the east side towards Foley's pool
+  { const curb = (x0, z0, x1, z1) => { for (const [x, z, w, d] of [[(x0 + x1) / 2, z0, x1 - x0, 0.3], [(x0 + x1) / 2, z1, x1 - x0, 0.3], [x0, (z0 + z1) / 2, 0.3, z1 - z0], [x1, (z0 + z1) / 2, 0.3, z1 - z0]]) {
+        const y = hy(x, z); box(x, z, w, d, y - 0.3, y + 0.18, '#e6e1d6'); } };
+    for (const [z0, z1] of [[-579.5, -556.5], [-522, -511.5], [-506.5, -475.5], [-470.5, -431.5]]) curb(1595, z0, 1611, z1);
+    const planter = (x, z, w, d) => { const y = hy(x, z); box(x, z, w, d, y - 0.2, y + 0.6, '#ece7dc'); box(x, z, w - 0.3, d - 0.3, y + 0.5, y + 0.65, '#6b4f3a');
+      for (let i = 0; i < Math.round(w * d * 1.2); i++) { const px = x + (hash2(x * 3 + i) - 0.5) * (w - 0.6), pz = z + (hash2(z * 5 + i * 7) - 0.5) * (d - 0.6);
+        add(new THREE.IcosahedronGeometry(0.2, 0).translate(px, y + 0.78, pz), i % 3 ? '#c23a4a' : '#4f7a38'); } };
+    // the court: four corner planters, a central line of two long planters, benches facing them
+    for (const [x, z] of [[1597.5, -552], [1608.5, -552], [1597.5, -527], [1608.5, -527]]) planter(x, z, 2.2, 2.2);
+    for (const z of [-545, -534]) { planter(1603, z, 2.4, 5); const y = hy(1600, z);
+      for (const bx of [1599.6, 1606.4]) { box(bx, z, 0.5, 2.2, y + 0.4, y + 0.48, '#a66b3a'); box(bx, z - 0.8, 0.4, 0.08, y, y + 0.4, '#2b2e30'); box(bx, z + 0.8, 0.4, 0.08, y, y + 0.4, '#2b2e30'); } }
+    // shade trees down the west side, trees and palms down the east side
+    for (let z = -576; z < -425; z += 7.5) { if (Math.abs(z - -509) < 2.5 || Math.abs(z - -473) < 2.5 || Math.abs(z - -429) < 2.5) continue;
+      const y = hy(1587.5, z); add(new THREE.CylinderGeometry(0.2, 0.28, 3.2, 6).translate(1587.5, y + 1.6, z), '#6f5d48');
+      add(new THREE.IcosahedronGeometry(3.0, 0).scale(1, 0.8, 1).translate(1587.5, y + 4.6, z), (Math.round(z) & 1) ? '#4f6f35' : '#5a7a3c'); }
+    for (let z = -574; z < -425; z += 9) { const x = 1618.5, y = hy(x, z);
+      if (Math.round(z / 9) % 2) palm(k, x, y, z, 12 + (Math.abs(z) % 3));
+      else { add(new THREE.CylinderGeometry(0.22, 0.3, 3.5, 6).translate(x, y + 1.75, z), '#6f5d48'); add(new THREE.IcosahedronGeometry(3.2, 0).scale(1, 0.85, 1).translate(x, y + 5, z), '#4c6b33'); } }
   }
 
   // --- Palm Walk: the long east-west walk from Hannon Library past Lawton Plaza, across Ignatian Circle and along
