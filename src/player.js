@@ -82,15 +82,25 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
   const near = (x, z) => { const s = new Set(); for (const [a, b] of [[R, R], [-R, R], [R, -R], [-R, -R]]) for (const r of buildings.grid.at(x + a, z + b)) s.add(r); return s; };
   // A building that can be entered (landmarks with walls, e.g. the chapel) collides with its own wall pieces
   // instead of its footprint, and its floors count as ground; under its ceiling the camera stays inside.
+  // A floor is a rectangle (x0..x1, z0..z1) or a ring with holes, at height y; a ramp is a rectangle whose height
+  // runs from y at z0 to y1 at z1. Inside a building marked cut (the terrain is cut away there) only its floors count.
+  const floorY = (f, x, z) => {
+    if (f.ring) return inside([f.ring], x, z) && !f.holes?.some(h => inside([h], x, z)) ? f.y : null;
+    if (x < f.x0 || x > f.x1 || z < f.z0 || z > f.z1) return null;
+    return f.y1 === undefined ? f.y : f.y + (f.y1 - f.y) * (z - f.z0) / (f.z1 - f.z0);
+  };
+  const cutAt = (x, z) => buildings.grid.at(x, z).some(b => b.cut && inside(b.rings, x, z));
   function groundAt(x, z, y) {
-    let g = heightAt(x, z);
-    for (const b of buildings.grid.at(x, z)) if (b.floors) for (const f of b.floors)
-      if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 && f.y <= y + 0.65 && f.y > g) g = f.y;
-    return g;
+    let g = cutAt(x, z) ? -Infinity : heightAt(x, z);
+    for (const b of buildings.grid.at(x, z)) if (b.floors) for (const f of b.floors) {
+      const fy = floorY(f, x, z);
+      if (fy !== null && fy <= y + 0.65 && fy > g) g = fy;
+    }
+    return g === -Infinity ? heightAt(x, z) : g;
   }
   function collide() {
     for (const bb of near(pos.x, pos.z)) for (const b of bb.solids || [bb]) {
-      if (pos.y > b.top - 0.2 || pos.y + 1.8 < b.base - 2) continue;
+      if (pos.y > b.top - 0.2 || pos.y + 1.8 < b.base - (b.own ? 0 : 2)) continue;
       let best = null;
       for (const r of b.rings) for (let i = 0; i < r.length; i++) {
         const c = closest(pos.x, pos.z, ...r[i], ...r[(i + 1) % r.length]);
@@ -103,9 +113,13 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
       pos.x = best[0] + nx * s * R; pos.z = best[1] + nz * s * R;
     }
   }
-  const solid = (x, y, z) => y < heightAt(x, z) + 0.25 || [...buildings.grid.at(x, z)].some(bb => {
+  const solid = (x, y, z) => (!cutAt(x, z) && y < heightAt(x, z) + 0.25) || [...buildings.grid.at(x, z)].some(bb => {
     if (bb.ceiling && y > bb.ceiling && inside(bb.rings, x, z) && inside(bb.rings, pos.x, pos.z)) return true;
-    return (bb.solids || [bb]).some(b => y < b.top + 0.7 && y > bb.base - 3 && inside(b.rings, x, z));
+    if (bb.slabs && inside(bb.rings, x, z)) { // stacked floors: the camera stays on the player's side of each slab
+      if (!inside(bb.rings, pos.x, pos.z) && pos.y < bb.topY - 0.3) return y < bb.topY + 0.3;
+      if (bb.slabs.some(s => (pos.y < s.y0 && y > s.y0 - 0.3) || (pos.y >= s.y1 - 0.05 && y < s.y1 + 0.3))) return true;
+    }
+    return (bb.solids || [bb]).some(b => y < b.top + 0.7 && y > (b.own ? b.base : bb.base - 3) && inside(b.rings, x, z));
   });
 
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), move = new THREE.Vector3();

@@ -12,9 +12,12 @@ import burnsRecCenter from './burnsRecCenter.js';
 import cStore from './cStore.js';
 import residenceHall from './residenceHall.js';
 import xavierHall from './xavierHall.js';
+import tileHall from './tileHall.js';
+import drollinger from '../drollinger.js';
 import { hiltonCenter, hiltonEast, stRoberts, vonDerAhe, lawtonPlaza } from './academicQuad.js';
 
 export const LANDMARKS = {
+  x_drollinger: drollinger, // Drollinger Field and the parking levels under it (added to the data by main.js)
   s4: exampleTower,              // "Tower" in the offline data/sample.json
   w420830503: sacredHeartChapel, // Sacred Heart Chapel
   w420670217: hannonLibrary,     // William H. Hannon Library
@@ -25,6 +28,7 @@ export const LANDMARKS = {
 
 // Roof shape for map buildings whose real roof the default guess (buildings.js autoRoof) gets wrong: null = flat.
 export const ROOFS = {
+  r6252341: null, r6252342: null, r6252343: null, w420670286: null, w420670244: null, w420670216: null, // Leavey side: tile bands in tileHall.js
   w420831008: null,  // Conrad Hilton Center for Business: flat, full of mechanical units
   w1077824463: null, // Hilton's east wing
   w420829717: null,  // St. Robert's Hall: flat extrusion, its tile roof is built in academicQuad.js
@@ -45,6 +49,12 @@ export const DECOR = {
   w1077824463: hiltonEast,   // Hilton's east wing
   w420829717: stRoberts,     // St. Robert's Hall
   w420829720: vonDerAhe,     // Charles Von der Ahe Building
+  r6252341: tileHall,        // Leavey 4 Apartments
+  r6252342: tileHall,        // Leavey 5 Apartments
+  r6252343: tileHall,        // Leavey 6 Apartments
+  w420670286: tileHall,      // O'Malley Apartments
+  w420670244: tileHall,      // McCarthy Hall
+  w420670216: tileHall,      // Rains Hall
 };
 
 export function buildLandmarks(records, heightAt) {
@@ -57,8 +67,9 @@ export function buildLandmarks(records, heightAt) {
       obj.name = `landmark:${rec.id}`;
       const u = obj.userData || {};
       if (u.walls) { // a landmark you can walk into: collide with its walls, stand on its floors (player.js)
-        rec.solids = u.walls.map(w => ({ rings: [w.ring], top: w.top, base: rec.base }));
+        rec.solids = u.walls.map(w => ({ rings: [w.ring], top: w.top, base: w.base ?? rec.base, own: w.base !== undefined }));
         rec.floors = u.floors || []; rec.ceiling = u.ceiling;
+        rec.slabs = u.slabs; rec.cut = u.cut; rec.topY = u.topY; rec.topName = u.topName; rec.keepClear = u.keepClear; // floors above floors (Drollinger)
       }
       group.add(obj);
       built.push(rec.id);

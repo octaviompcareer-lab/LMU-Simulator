@@ -36,6 +36,7 @@ function paint(ctx, data, field, s, mask) {
     ctx.strokeStyle = mask ? '#fff' : palette[k];
     for (const p of data.paths) if (p.k === k) {
       const pts = toPts(p.p);
+      if (!mask) ctx.strokeStyle = p.c || palette[k]; // a path can carry its own colour (Leavey's terracotta walks)
       ctx.lineWidth = (p.w + (mask ? 2 : 0)) * s;
       ctx.beginPath(); ctx.moveTo(X(pts[0][0]), Z(pts[0][1]));
       for (const q of pts) ctx.lineTo(X(q[0]), Z(q[1]));

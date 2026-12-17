@@ -13,6 +13,8 @@ import { buildSky } from './sky.js';
 import { buildOcean } from './ocean.js';
 import { buildProps } from './props.js';
 import { EXTRA, buildChapelLawn } from './chapelLawn.js';
+import { DROLLINGER } from './drollinger.js';
+import { prepareLeavey } from './leaveyArea.js';
 import { buildParking, EXTRA_LOTS } from './parking.js';
 import { createMinimap } from './minimap.js';
 import { createBigMap } from './bigmap.js';
@@ -48,6 +50,7 @@ async function main() {
   const data = await load(name);
   data.areas.push(...(EXTRA_LOTS[name] || []), ...(EXTRA[name]?.areas || []));
   data.trees.push(...(EXTRA[name]?.trees || []));
+  if (name === 'lmu') { data.buildings.push(DROLLINGER); prepareLeavey(data); }
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
   const slow = setTimeout(() => bar(0.6, 'Still building: big campuses take a while'), 12000);
@@ -59,7 +62,7 @@ async function main() {
   bar(0.45, 'Terrain and ground'); await tick();
   const field = makeHeightField(data.terrain), { heightAt } = field;
   const ground = paintGround(data, field, renderer);
-  scene.add(buildTerrain(field, ground.texture, data.terrain.sea));
+  scene.add(buildTerrain(field, ground.texture, data.terrain.sea, name === 'lmu' ? toPts(DROLLINGER.rings[0]) : null));
 
   bar(0.6, 'Buildings'); await tick();
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)), ROOFS);
@@ -112,7 +115,7 @@ async function main() {
   const place = t => {
     if (t - placeAt < 250) return; placeAt = t;
     const p = player.pos, b = buildings.grid.at(p.x, p.z).find(b => b.name && inside(b.rings, p.x, p.z));
-    $('place').textContent = b?.name || named.find(a => inside(a.rings, p.x, p.z))?.name || '';
+    $('place').textContent = (b?.topName && p.y > b.topY - 0.5 ? b.topName : b?.name) || named.find(a => inside(a.rings, p.x, p.z))?.name || '';
   };
 
   // the big map: M or a click on the minimap; a click on it takes you there (flying, you arrive in the air)

@@ -19,6 +19,8 @@ Click to look around, WASD or arrows to walk, Shift to run, Space to jump.
 
 ## What is in it
 
+- **Leavey side**: Leavey 4–6, O'Malley, McCarthy and Rains Halls with clay-tile roof bands, planted courtyards, terracotta walks and the central lawn.
+- **Drollinger Field**: the turf pitch on top of a walkable three-level parking structure (P1 blue, P2 green, P3 orange), with an entrance on Leavey Rd and switchback ramps along the east wall.
 - Real map data for the area from OpenStreetMap (about 7,300 buildings, 4,500 paths and roads, 2,900 trees) and
   USGS 3DEP bare-earth elevation, so the 40 m bluff, the Ballona wetlands, the marina and the beach are where they are.
 - Hand-built landmarks: Sacred Heart Chapel and its clock tower, the William H. Hannon Library, Burns Recreation

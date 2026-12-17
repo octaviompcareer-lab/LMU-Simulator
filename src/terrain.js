@@ -29,7 +29,9 @@ export function makeHeightField(t) {
 
 // The terrain mesh, textured with the painted ground canvas (ground.js) in world space, plus an apron out to the
 // horizon so the edge of the data never shows as a cliff against the sky.
-export function buildTerrain(field, groundTex, sea) {
+// hole: an optional ring [[x, z], ...] (at most 24 points) where the ground is not drawn, so a structure built into
+// the ground (the Drollinger parking levels) can be seen and entered; the structure closes the gap with its own walls.
+export function buildTerrain(field, groundTex, sea, hole = null) {
   const { grid, x0, z0, W, D, sx, sz, cx, cz } = field;
   const pos = [], idx = [];
   for (let j = 0; j <= sz; j++) for (let i = 0; i <= sx; i++) {
@@ -62,14 +64,23 @@ export function buildTerrain(field, groundTex, sea) {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...U, uMap: { value: groundTex }, uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uEdge: { value: new THREE.Color(palette.ground) } },
+    uniforms: { ...U, uHole: { value: Array.from({ length: 24 }, (_, i) => new THREE.Vector2(...(hole?.[Math.min(i, hole.length - 1)] || [0, 0]))) }, uHoleN: { value: hole ? hole.length : 0 }, uMap: { value: groundTex }, uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uEdge: { value: new THREE.Color(palette.ground) } },
     vertexShader: /* glsl */`
       varying vec3 vWorld, vN;
       void main() { vWorld = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
-      uniform sampler2D uMap; uniform vec4 uRect; uniform vec3 uEdge;
+      uniform sampler2D uMap; uniform vec4 uRect; uniform vec3 uEdge; uniform vec2 uHole[24]; uniform int uHoleN;
       varying vec3 vWorld, vN;
       void main() {
+        if (uHoleN > 0) {
+          bool c = false; vec2 p = vWorld.xz;
+          for (int i = 0; i < 24; i++) {
+            if (i >= uHoleN) break;
+            vec2 a = uHole[i], b = uHole[i == uHoleN - 1 ? 0 : i + 1];
+            if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c;
+          }
+          if (c) discard;
+        }
         vec2 uv = (vWorld.xz - uRect.xy) / uRect.zw;
         bool off = any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)));
         vec3 albedo = off ? uEdge : texture2D(uMap, vec2(uv.x, 1.0 - uv.y)).rgb;

@@ -34,6 +34,7 @@ export function createMinimap(data, field, landmarkIds, el) {
     }
   }
   for (const b of data.buildings) {
+    if (b.noMap) continue;
     c.fillStyle = landmarkIds.has(b.id) ? palette.accent : '#f3e4c8';
     c.beginPath(); b.rings.map(toPts).forEach(ring); c.fill('evenodd');
   }

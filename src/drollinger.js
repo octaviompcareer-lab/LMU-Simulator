@@ -1,0 +1,206 @@
+// drollinger.js: Drollinger Field and the three-level parking structure under it (Drollinger Parking Plaza).
+//
+// The field's OSM outline is the structure's footprint. The turf deck sits at the grade of LMU Drive on the east
+// side; three parking levels (P1-P3) stack below it. The terrain is cut away inside the footprint (terrain.js
+// draws a hole there and the player ignores the ground), so the structure is a real space you can walk or ride
+// into: in through the entrance on the Leavey Rd side (placed where the ground is lowest), down the switchback
+// ramps along the east wall, and up again. Layout, stall counts and colours are approximate.
+//
+// The world has no building for it in OSM, so main.js adds DROLLINGER to data.buildings and registers the landmark.
+import * as THREE from 'three';
+import { kit } from './landmarks/kit.js';
+import { inside } from './geom.js';
+
+const FIELD = [1368.2, -487.0, 1393.3, -486.8, 1393.0, -477.5, 1397.0, -474.1, 1396.4, -353.7, 1392.7, -351.7, 1372.6, -354.2,
+  1360.7, -353.7, 1324.7, -342.2, 1298.9, -340.5, 1282.9, -337.3, 1275.9, -339.7, 1268.5, -348.9, 1250.8, -348.0, 1251.5, -368.6];
+export const DROLLINGER = { id: 'x_drollinger', name: 'Drollinger Parking Plaza', h: 1, rings: [FIELD], noMap: true };
+
+const C = { concrete: '#c9c2b6', slab: '#bdb5a8', under: '#a49d92', floor: '#8a857e', line: '#f1ede4', wall: '#d8cdb8',
+  cap: '#efe6d4', lamp: '#fff2cc', rail: '#2d3a33', net: '#e8e8e8', sign: '#2f3d5c',
+  level: ['#3d6fb0', '#3f8f5a', '#d9822b'], car: ['#e9e7e2', '#2b2f36', '#8d939a', '#3d5a80', '#9a2a2a', '#c9c4b8', '#5d6b4f'] };
+
+// the turf: stripes, a full-size pitch in white along Leavey Rd and a second one in yellow north-south, as in the
+// aerial photo; drawn in world metres onto one canvas that spans the footprint's bounding box
+function turf(B) {
+  const [X0, Z0, X1, Z1] = B, ppm = 7, c = document.createElement('canvas');
+  c.width = Math.ceil((X1 - X0) * ppm); c.height = Math.ceil((Z1 - Z0) * ppm);
+  const g = c.getContext('2d');
+  g.scale(ppm, ppm); g.translate(-X0, -Z0);
+  g.fillStyle = '#3f7d3a'; g.fillRect(X0, Z0, X1 - X0, Z1 - Z0);
+  const pitch = (cx, cz, a, L, W, col, lw, stripes) => {
+    g.save(); g.translate(cx, cz); g.rotate(a);
+    if (stripes) for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)'; g.fillRect(-L / 2 + i * L / 12, -W / 2, L / 12, W); }
+    g.strokeStyle = col; g.lineWidth = lw;
+    g.strokeRect(-L / 2, -W / 2, L, W);
+    g.beginPath(); g.moveTo(0, -W / 2); g.lineTo(0, W / 2); g.stroke();
+    g.beginPath(); g.arc(0, 0, 9.15, 0, Math.PI * 2); g.stroke();
+    for (const s of [-1, 1]) {
+      g.strokeRect(s > 0 ? L / 2 - 16.5 : -L / 2, -20.15, 16.5, 40.3);
+      g.strokeRect(s > 0 ? L / 2 - 5.5 : -L / 2, -9.16, 5.5, 18.32);
+      g.beginPath(); g.arc(s * (L / 2 - 11), 0, 9.15, s > 0 ? Math.PI - 0.93 : -0.93, s > 0 ? Math.PI + 0.93 : 0.93); g.stroke();
+    }
+    g.restore();
+  };
+  pitch(1334, -402, -Math.PI / 4, 98, 62, 'rgba(255,255,255,.9)', 0.15, true);
+  pitch(1373, -416, Math.PI / 2, 92, 40, 'rgba(240,210,80,.75)', 0.12, false);
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '700 4px sans-serif'; g.textAlign = 'center';
+  g.save(); g.translate(1330, -360); g.rotate(-Math.PI / 4); g.fillText('DROLLINGER FIELD', 0, 0); g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+function signTexture(text) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 160;
+  const g = c.getContext('2d');
+  g.fillStyle = C.sign; g.fillRect(0, 0, 1024, 160);
+  g.fillStyle = '#f4ead8'; g.font = '600 72px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, 84);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+export default function drollinger({ building, material, heightAt }) {
+  const k = kit(), { box, add } = k, ring = building.rings[0];
+  const walls = [], floors = [], slabs = [];
+  const solid = (r, base, top) => walls.push({ ring: r, base, top });
+  let X0 = 1e9, Z0 = 1e9, X1 = -1e9, Z1 = -1e9;
+  for (const [x, z] of ring) { X0 = Math.min(X0, x); Z0 = Math.min(Z0, z); X1 = Math.max(X1, x); Z1 = Math.max(Z1, z); }
+  const n = ring.length, edge = i => { // an edge with its outward normal (checked, whichever way the ring winds)
+    const p = ring[i], q = ring[(i + 1) % n], L = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / L, uz = (q[1] - p[1]) / L;
+    const s = inside([ring], (p[0] + q[0]) / 2 + uz * 0.5, (p[1] + q[1]) / 2 - ux * 0.5) ? -1 : 1;
+    return { p, q, L, ux, uz, nx: s * uz, nz: -s * ux };
+  };
+
+  // levels: the deck at the grade of LMU Drive (east side), the entrance where the ground outside is lowest
+  const YF = heightAt(1402, -420) + 0.05;
+  const diag = edge(n - 1); // the long edge along Leavey Rd, from its south-west end to its north-east end
+  let best = { t: 0.5, y: 1e9 };
+  for (let t = 0.2; t <= 0.8; t += 0.02) {
+    const y = heightAt(diag.p[0] + diag.ux * diag.L * t + diag.nx * 5, diag.p[1] + diag.uz * diag.L * t + diag.nz * 5);
+    if (y < best.y) best = { t, y };
+  }
+  const P1 = Math.min(YF - 3.8, Math.max(YF - 4.6, best.y)), P2 = P1 - 3.4, P3 = P2 - 3.4, LEV = [P1, P2, P3], T = 0.45;
+
+  // ramps along the east wall: A from P1 down to P2 (heading north), B from P2 down to P3 (heading south)
+  const RZ0 = -426, RZ1 = -384, A = [1389.6, 1395.6], Bx = [1382.6, 1388.6];
+  const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+  const inRamp = (x, z, m = 0) => z > RZ0 - m && z < RZ1 + m && x > Bx[0] - m && x < A[1] + m;
+
+  // slabs: deck, P1 (hole over ramp A), P2 (hole over ramp B), P3
+  const slab = (y, hole, col) => {
+    const sh = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
+    if (hole) sh.holes.push(new THREE.Path(hole.map(([x, z]) => new THREE.Vector2(x, -z)).reverse()));
+    add(new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false, curveSegments: 1 }).rotateX(-Math.PI / 2).translate(0, y - T, 0), col);
+    slabs.push({ y0: y - T, y1: y });
+    floors.push({ ring, holes: hole ? [hole] : [], y });
+  };
+  slab(YF, null, C.slab);
+  slab(P1, rect(A[0], A[1], RZ0, RZ1), C.floor);
+  slab(P2, rect(Bx[0], Bx[1], RZ0, RZ1), C.floor);
+  slab(P3, null, C.floor);
+  // ramps: sloped plates, with floors that rise along z
+  const ramp = (x0, x1, yN, yS) => {
+    const L = RZ1 - RZ0, a = Math.atan2(yN - yS, L);
+    add(new THREE.BoxGeometry(x1 - x0, T, Math.hypot(L, yN - yS)).rotateX(-a).translate((x0 + x1) / 2, (yN + yS) / 2 - T / 2, (RZ0 + RZ1) / 2), C.floor);
+    floors.push({ x0, x1, z0: RZ0, z1: RZ1, y: yN, y1: yS });
+  };
+  ramp(A[0], A[1], P2, P1);   // north end at P2, south end at P1
+  ramp(Bx[0], Bx[1], P2, P3); // north end at P2, south end at P3
+  // ramp walls: the divider between the two, the west side of B, and the ends you can't walk under
+  const dividerX = (Bx[1] + A[0]) / 2;
+  box(dividerX, (RZ0 + RZ1) / 2, 0.3, RZ1 - RZ0, P3, P1 + 1.0, C.wall); solid(rect(dividerX - 0.15, dividerX + 0.15, RZ0, RZ1), P3, P1 + 1.0);
+  box(Bx[0] - 0.15, (RZ0 + RZ1) / 2, 0.3, RZ1 - RZ0, P3, P2 + 1.0, C.wall); solid(rect(Bx[0] - 0.3, Bx[0], RZ0, RZ1), P3, P2 + 1.0);
+  box((A[0] + A[1]) / 2, RZ1 + 0.15, A[1] - A[0], 0.3, P2, P1 - 0.1, C.wall); solid(rect(A[0], A[1], RZ1, RZ1 + 0.3), P2, P1 - 0.3);
+  box((Bx[0] + Bx[1]) / 2, RZ0 - 0.15, Bx[1] - Bx[0], 0.3, P3, P2 - 0.1, C.wall); solid(rect(Bx[0], Bx[1], RZ0 - 0.3, RZ0), P3, P2 - 0.3);
+  box((A[0] + A[1]) / 2, RZ0 - 0.15, A[1] - A[0], 0.3, P1, P1 + 1.0, C.wall); solid(rect(A[0], A[1], RZ0 - 0.3, RZ0), P1, P1 + 1.0);   // P1 railing at the drop
+
+  // perimeter walls, outside the footprint, up to the deck (or to the ground where the ground is higher), with the
+  // vehicle entrance cut into the Leavey Rd wall at P1
+  const E0 = best.t - 0.03, E1 = best.t + 0.03;
+  for (let i = 0; i < n; i++) {
+    const e = edge(i), entrance = i === n - 1;
+    let gy = YF;
+    for (let t = 0; t <= 1; t += 0.1) gy = Math.max(gy, heightAt(e.p[0] + e.ux * e.L * t + e.nx, e.p[1] + e.uz * e.L * t + e.nz) + 0.15);
+    const seg = (t0, t1, y0, y1) => {
+      const a = [e.p[0] + e.ux * e.L * t0, e.p[1] + e.uz * e.L * t0], b = [e.p[0] + e.ux * e.L * t1, e.p[1] + e.uz * e.L * t1];
+      const q = [a, b, [b[0] + e.nx * 0.6, b[1] + e.nz * 0.6], [a[0] + e.nx * 0.6, a[1] + e.nz * 0.6]];
+      k.prism(q, y0, y1, C.concrete); solid(q, y0, Math.min(y1, YF - 0.2));
+    };
+    if (!entrance) seg(0, 1, P3 - T, gy);
+    else { seg(0, E0, P3 - T, gy); seg(E1, 1, P3 - T, gy); seg(E0, E1, P3 - T, P1 - 0.05); seg(E0, E1, P1 + 3.3, gy); }
+    k.prism([[e.p[0], e.p[1]], [e.q[0], e.q[1]], [e.q[0] + e.nx * 0.7, e.q[1] + e.nz * 0.7], [e.p[0] + e.nx * 0.7, e.p[1] + e.nz * 0.7]], gy, gy + 0.15, C.cap);
+    if (i === n - 1) { // tall ball-stop netting along Leavey Rd, and a railing (the field is above the road here)
+      solid([[e.p[0], e.p[1]], [e.q[0], e.q[1]], [e.q[0] + e.nx * 0.6, e.q[1] + e.nz * 0.6], [e.p[0] + e.nx * 0.6, e.p[1] + e.nz * 0.6]], YF - 0.3, YF + 1.2);
+      for (let t = 0; t <= e.L; t += 6) box(e.p[0] + e.ux * t + e.nx * 0.3, e.p[1] + e.uz * t + e.nz * 0.3, 0.12, 0.12, YF, YF + 7, C.rail);
+      add(new THREE.BoxGeometry(e.L, 0.06, 0.05).rotateY(-Math.atan2(e.uz, e.ux)).translate((e.p[0] + e.q[0]) / 2 + e.nx * 0.3, YF + 1.1, (e.p[1] + e.q[1]) / 2 + e.nz * 0.3), C.rail);
+      add(new THREE.BoxGeometry(e.L, 0.06, 0.05).rotateY(-Math.atan2(e.uz, e.ux)).translate((e.p[0] + e.q[0]) / 2 + e.nx * 0.3, YF + 7, (e.p[1] + e.q[1]) / 2 + e.nz * 0.3), C.rail);
+    }
+  }
+  // the entrance: a canopy, a sign, a driveway apron down to the road and a striped barrier arm (raised)
+  const em = (E0 + E1) / 2, ex = diag.p[0] + diag.ux * diag.L * em, ez = diag.p[1] + diag.uz * diag.L * em, ang = Math.atan2(diag.uz, diag.ux);
+  box(ex + diag.nx * 1.6, ez + diag.nz * 1.6, diag.L * (E1 - E0) + 2, 2.6, P1 + 3.3, P1 + 3.6, C.cap, ang);
+  add(new THREE.BoxGeometry(14, T, 8).rotateY(-ang).translate(ex + diag.nx * 4, P1 - T / 2 - 0.02, ez + diag.nz * 4), C.floor);
+  box(ex - diag.ux * 3.6 + diag.nx * 0.2, ez - diag.uz * 3.6 + diag.nz * 0.2, 0.3, 0.3, P1, P1 + 1.1, C.rail, ang);
+  add(new THREE.BoxGeometry(0.1, 3.2, 0.1).translate(0, 1.6, 0).rotateZ(0.1).rotateY(-ang).translate(ex - diag.ux * 3.6 + diag.nx * 0.2, P1 + 1.1, ez - diag.uz * 3.6 + diag.nz * 0.2), '#d8322c');
+
+  // columns (one tall pier per bay, through every level) with a band in each level's colour, ceiling lights, stalls
+  // and parked cars on every level
+  const inner = (x, z, m) => inside([ring], x, z) && [[m, 0], [-m, 0], [0, m], [0, -m]].every(([a, b]) => inside([ring], x + a, z + b));
+  const cols = [];
+  for (let x = 1258; x < 1396; x += 9.5) for (let z = -482; z < -340; z += 16) {
+    if (!inner(x, z, 3) || inRamp(x, z, 1.5)) continue;
+    cols.push([x, z]);
+    box(x, z, 0.6, 0.6, P3, YF - T, C.concrete);
+    LEV.forEach((y, i) => box(x, z, 0.64, 0.64, y + 0.9, y + 1.6, C.level[i]));
+    solid(rect(x - 0.3, x + 0.3, z - 0.3, z + 0.3), P3, YF - 0.5);
+  }
+  let seed = 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let cars = 0;
+  LEV.forEach((y, li) => {
+    const top = li === 0 ? YF - T : LEV[li - 1] - T;
+    for (let x = 1262; x < 1394; x += 9.5) for (let z = -478; z < -342; z += 16) if (inner(x, z, 2) && !inRamp(x, z, 3)) {
+      box(x, z, 1.4, 0.25, top - 0.18, top, C.under); box(x, z, 1.2, 0.18, top - 0.22, top - 0.16, C.lamp);
+    }
+    // stall rows: pairs of rows facing an aisle, 16 m apart, stalls 2.7 m wide along x
+    for (let zr = -470; zr < -346; zr += 16) for (const side of [-1, 1]) for (let x = 1256; x < 1395; x += 2.7) {
+      const zc = zr + side * 5.4, zs = zc;
+      if (!inner(x, zs, 3.2) || inRamp(x, zs, 3) || cols.some(([cx, cz]) => Math.abs(cx - x) < 1.6 && Math.abs(cz - zs) < 3)) continue;
+      if (li === 0 && Math.hypot(x - ex, zs - ez) < 14) continue; // keep the entrance clear
+      box(x - 1.35, zs, 0.1, 5.2, y + 0.005, y + 0.02, C.line);
+      if (r() < 0.6) {
+        const c = C.car[Math.floor(r() * C.car.length)], a = side > 0 ? 0 : Math.PI;
+        add(new THREE.BoxGeometry(1.78, 0.62, 4.4).translate(0, 0.62, 0).rotateY(a).translate(x, y, zs), c);
+        add(new THREE.BoxGeometry(1.6, 0.52, 2.3).translate(0, 1.18, 0.15).rotateY(a).translate(x, y, zs), '#2a3342');
+        add(new THREE.BoxGeometry(1.62, 0.06, 2.1).translate(0, 1.46, 0.15).rotateY(a).translate(x, y, zs), c);
+        cars++;
+      }
+    }
+  });
+
+  // goals on the main pitch (white frames with a back bar) and small goals on the yellow one
+  const goal = (x, z, a, w, h) => {
+    const ux = Math.cos(a), uz = -Math.sin(a), bx = Math.sin(a), bz = Math.cos(a); // across the goal, and backwards
+    for (const s of [-1, 1]) { box(x + ux * s * w / 2, z + uz * s * w / 2, 0.12, 0.12, YF, YF + h, C.net); box(x + ux * s * w / 2 + bx * 1.8, z + uz * s * w / 2 + bz * 1.8, 0.08, 0.08, YF, YF + h * 0.6, C.net); }
+    add(new THREE.BoxGeometry(w, 0.12, 0.12).rotateY(a).translate(x, YF + h, z), C.net);
+    add(new THREE.BoxGeometry(w, h * 0.6, 0.03).rotateY(a).translate(x + bx * 1.8, YF + h * 0.3, z + bz * 1.8), '#dfe3e2');
+  };
+  const d = 49 / Math.SQRT2;
+  goal(1334 + d, -402 - d, Math.PI / 4, 7.32, 2.44); goal(1334 - d, -402 + d, Math.PI / 4 + Math.PI, 7.32, 2.44);
+  goal(1373, -462, 0, 5, 2); goal(1373, -370, Math.PI, 5, 2);
+  // team benches and a scoreboard
+  for (const s of [-1, 1]) box(1300 + s * 9, -370 + s * 9, 6, 1.2, YF, YF + 1.6, '#2f3d5c', -Math.PI / 4);
+  box(1390, -452, 6, 0.4, YF + 3, YF + 6, '#1f2a24'); box(1390, -452, 0.3, 0.3, YF, YF + 3, C.rail);
+
+  // the facade sign on Leavey Rd, above the entrance
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 0.85), new THREE.MeshBasicMaterial({ map: signTexture('DROLLINGER PARKING'), toneMapped: false, fog: true }));
+  sign.position.set(ex + diag.nx * 0.78, (P1 + 3.6 + YF) / 2, ez + diag.nz * 0.78); sign.rotation.y = Math.atan2(diag.nx, diag.nz);
+
+  // the turf on top: the footprint shape with world-mapped UVs
+  const sh = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const tg = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2).translate(0, YF + 0.06, 0);
+  const pos = tg.attributes.position, uv = tg.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - X0) / (X1 - X0), 1 - (pos.getZ(i) - Z0) / (Z1 - Z0));
+  const field = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ map: turf([X0, Z0, X1, Z1]), color: '#c9d2bf', toneMapped: false, fog: true }));
+
+  const g = new THREE.Group();
+  g.add(k.mesh(material, 0), field, sign);
+  g.userData = { walls, floors, slabs, cut: true, topY: YF, topName: 'Drollinger Field', keepClear: [[ex + diag.nx * 8, ez + diag.nz * 8, 13]], levels: { P1, P2, P3, deck: YF, entrance: [ex, ez] }, cars };
+  return g;
+}
