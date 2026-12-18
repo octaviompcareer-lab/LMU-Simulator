@@ -3,17 +3,40 @@
 // The field's OSM outline is the structure's footprint. The turf deck sits at the grade of LMU Drive on the east
 // side; three parking levels (P1-P3) stack below it. The terrain is cut away inside the footprint (terrain.js
 // draws a hole there and the player ignores the ground), so the structure is a real space you can walk or ride
-// into: in through the entrance on the Leavey Rd side (placed where the ground is lowest), down the switchback
+// into: in through the entrance at the north end of the field, down the switchback
 // ramps along the east wall, and up again. Layout, stall counts and colours are approximate.
 //
 // The world has no building for it in OSM, so main.js adds DROLLINGER to data.buildings and registers the landmark.
 import * as THREE from 'three';
 import { kit } from './landmarks/kit.js';
-import { inside } from './geom.js';
+import { inside, toPts } from './geom.js';
 
 const FIELD = [1368.2, -487.0, 1393.3, -486.8, 1393.0, -477.5, 1397.0, -474.1, 1396.4, -353.7, 1392.7, -351.7, 1372.6, -354.2,
   1360.7, -353.7, 1324.7, -342.2, 1298.9, -340.5, 1282.9, -337.3, 1275.9, -339.7, 1268.5, -348.9, 1250.8, -348.0, 1251.5, -368.6];
 export const DROLLINGER = { id: 'x_drollinger', name: 'Drollinger Parking Plaza', h: 1, rings: [FIELD], noMap: true };
+
+// The curved road from Leavey ends at (1387.9, -486.8) in data/lmu.json.
+// Project its endpoint onto the short north wall. Local d points out to the road.
+const outline = toPts(FIELD), [west, east] = outline;
+const ang = Math.atan2(east[1] - west[1], east[0] - west[0]);
+const ux = Math.cos(ang), uz = Math.sin(ang), nx = uz, nz = -ux;
+const offset = (1387.9 - west[0]) * ux + (-486.8 - west[1]) * uz;
+const ex = west[0] + ux * offset, ez = west[1] + uz * offset;
+const half = 4.5, mouth = 2 * half, run = 10;
+const at = (u, d) => [ex + ux * u + nx * d, ez + uz * u + nz * d];
+const entryLevel = heightAt => heightAt(1402, -420) + 0.05 - 3.8;
+
+// The coarse terrain rises almost two metres over P1. Extend the existing
+// terrain cut to the driveway and blend the last four metres into the road.
+export function prepareDriveway(field) {
+  const original = field.heightAt, y = entryLevel(original);
+  field.heightAt = (x, z) => {
+    const d = (x - ex) * nx + (z - ez) * nz;
+    if (d < -0.001 || d > run || Math.abs((x - ex) * ux + (z - ez) * uz) > half + 0.001) return original(x, z);
+    return y + (original(x, z) - y) * Math.max(0, 1 - (run - d) / 4);
+  };
+  return [west, at(-half, 0), at(-half, run), at(half, run), at(half, 0), ...outline.slice(1)];
+}
 
 const C = { concrete: '#c6bba8', panel: ['#c2b7a3', '#cbc1ae', '#bcb19c', '#c7bca7'], joint: '#a89e8b', slab: '#bdb5a8', under: '#a49d92', floor: '#8a857e', line: '#f1ede4', wall: '#d8cdb8',
   cap: '#efe6d4', lamp: '#fff2cc', rail: '#2d3a33', net: '#e8e8e8', sign: '#2f3d5c',
@@ -79,15 +102,8 @@ export default function drollinger({ building, material, heightAt }) {
     return { p, q, L, ux, uz, nx: s * uz, nz: -s * ux };
   };
 
-  // levels: the deck at the grade of LMU Drive (east side), the entrance where the ground outside is lowest
   const YF = heightAt(1402, -420) + 0.05;
-  const diag = edge(n - 1); // the long edge along Leavey Rd, from its south-west end to its north-east end
-  let best = { t: 0.5, y: 1e9 };
-  for (let t = 0.2; t <= 0.8; t += 0.02) {
-    const y = heightAt(diag.p[0] + diag.ux * diag.L * t + diag.nx * 5, diag.p[1] + diag.uz * diag.L * t + diag.nz * 5);
-    if (y < best.y) best = { t, y };
-  }
-  const P1 = Math.min(YF - 3.8, Math.max(YF - 4.6, best.y)), P2 = P1 - 3.4, P3 = P2 - 3.4, LEV = [P1, P2, P3], T = 0.45;
+  const P1 = entryLevel(heightAt), P2 = P1 - 3.4, P3 = P2 - 3.4, LEV = [P1, P2, P3], T = 0.45;
 
   // ramps along the east wall: A from P1 down to P2 (heading north), B from P2 down to P3 (heading south)
   const RZ0 = -426, RZ1 = -384, A = [1389.6, 1395.6], Bx = [1382.6, 1388.6];
@@ -124,10 +140,11 @@ export default function drollinger({ building, material, heightAt }) {
 
   // perimeter walls, outside the footprint, up to the deck (or to the ground where the ground is higher), with the
   // vehicle entrance cut into the Leavey Rd wall at P1
-  const E0 = best.t - 0.03, E1 = best.t + 0.03;
+  const northLength = edge(0).L;
+  const E0 = (offset - half) / northLength, E1 = (offset + half) / northLength;
   let slotSpan = null;
   for (let i = 0; i < n; i++) {
-    const e = edge(i), entrance = i === n - 1;
+    const e = edge(i), entrance = i === 0;
     let gy = YF;
     for (let t = 0; t <= 1; t += 0.1) gy = Math.max(gy, heightAt(e.p[0] + e.ux * e.L * t + e.nx, e.p[1] + e.uz * e.L * t + e.nz) + 0.15);
     const seg = (t0, t1, y0, y1) => {
@@ -135,23 +152,25 @@ export default function drollinger({ building, material, heightAt }) {
       const q = [a, b, [b[0] + e.nx * 0.6, b[1] + e.nz * 0.6], [a[0] + e.nx * 0.6, a[1] + e.nz * 0.6]];
       k.prism(q, y0, y1, C.concrete); solid(q, y0, Math.min(y1, YF - 0.2));
     };
-    if (!entrance) seg(0, 1, P3 - T, gy);
+    if (entrance) {
+      seg(0, E0, P3 - T, gy); seg(E0, E1, P3 - T, P1 - 0.05); seg(E0, E1, P1 + 3.3, gy);
+      seg(E1, 1, P3 - T, gy);
+    } else if (i !== n - 1) seg(0, 1, P3 - T, gy);
     else {
       // a long open slot into the P1 level where the ground outside is low enough to look in (as from the road)
       let s0 = null, s1 = null;
-      for (let t = E1 + 0.04; t < 0.97; t += 0.01) {
+      for (let t = 0.45; t < 0.97; t += 0.01) {
         const low = heightAt(e.p[0] + e.ux * e.L * t + e.nx * 2, e.p[1] + e.uz * e.L * t + e.nz * 2) < P1 + 1.9;
         if (low && s0 === null) s0 = t; if (low) s1 = t; else if (s0 !== null) break;
       }
       if (s0 !== null && (s1 - s0) * e.L < 8) s0 = null;
-      seg(0, E0, P3 - T, gy); seg(E0, E1, P3 - T, P1 - 0.05); seg(E0, E1, P1 + 3.3, gy);
-      if (s0 === null) seg(E1, 1, P3 - T, gy);
+      if (s0 === null) seg(0, 1, P3 - T, gy);
       else {
-        let sill = P1 + 1.0; for (let t = s0; t <= s1; t += 0.01) sill = Math.max(sill, heightAt(e.p[0] + e.ux * e.L * t + e.nx * 1.2, e.p[1] + e.uz * e.L * t + e.nz * 1.2) + 1.0);
         if ((s1 - s0) * e.L > 32) s1 = s0 + 32 / e.L;
+        let sill = P1 + 1.0; for (let t = s0; t <= s1; t += 0.01) sill = Math.max(sill, heightAt(e.p[0] + e.ux * e.L * t + e.nx * 1.2, e.p[1] + e.uz * e.L * t + e.nz * 1.2) + 1.0);
         seg(s0, s1, P3 - T, sill); seg(s0, s1, YF - 0.9, gy);
         for (let t = s0 + 7 / e.L; t < s1; t += 8.5 / e.L) { const a = [e.p[0] + e.ux * e.L * t + e.nx * 0.3, e.p[1] + e.uz * e.L * t + e.nz * 0.3]; box(a[0], a[1], 0.5, 0.5, sill, YF - 0.9, C.concrete, Math.atan2(e.uz, e.ux)); }
-        seg(E1, s0, P3 - T, gy); seg(s1, 1, P3 - T, gy);
+        seg(0, s0, P3 - T, gy); seg(s1, 1, P3 - T, gy);
         slotSpan = [s0, s1];
       }
     }
@@ -160,7 +179,7 @@ export default function drollinger({ building, material, heightAt }) {
       const a = Math.atan2(e.uz, e.ux), np = Math.max(1, Math.round(e.L / 3.6));
       for (let j = 0; j < np; j++) {
         const t0 = j / np, t1 = (j + 1) / np, tm = (t0 + t1) / 2;
-        if (entrance && ((tm > E0 - 0.005 && tm < E1 + 0.005) || (slotSpan && tm > slotSpan[0] && tm < slotSpan[1]))) continue;
+        if ((entrance && t1 > E0 && t0 < E1) || (slotSpan && tm > slotSpan[0] && tm < slotSpan[1])) continue;
         const g0 = Math.max(P3, Math.min(ground(t0), ground(t1)) - 0.3);
         if (g0 > gy - 0.6) continue;
         const x = e.p[0] + e.ux * e.L * tm + e.nx * 0.62, z = e.p[1] + e.uz * e.L * tm + e.nz * 0.62;
@@ -177,42 +196,65 @@ export default function drollinger({ building, material, heightAt }) {
     }
   }
   // the entrance: a canopy, a sign, a driveway apron down to the road and a striped barrier arm (raised)
-  const em = (E0 + E1) / 2, ex = diag.p[0] + diag.ux * diag.L * em, ez = diag.p[1] + diag.uz * diag.L * em, ang = Math.atan2(diag.uz, diag.ux);
-  const mouth = diag.L * (E1 - E0);
-  box(ex + diag.nx * 0.75, ez + diag.nz * 0.75, mouth + 1.0, 0.3, P1 + 2.75, P1 + 3.4, '#20262a', ang); // header band
-  // the concrete stair tower beside the mouth (on its south-west side), with dark slot windows and a rail on top
-  { const tx = ex - diag.ux * (mouth / 2 + 2.6) + diag.nx * 2.4, tz = ez - diag.uz * (mouth / 2 + 2.6) + diag.nz * 2.4, ty = Math.min(P1, heightAt(tx, tz)) - 0.3;
+  box(ex + nx * 0.75, ez + nz * 0.75, mouth + 1.0, 0.3, P1 + 2.75, P1 + 3.4, '#20262a', ang); // header band
+  // the concrete stair tower beside the mouth (on its west side), with dark slot windows and a rail on top
+  { const tx = ex - ux * (mouth / 2 + 2.6) + nx * 2.4, tz = ez - uz * (mouth / 2 + 2.6) + nz * 2.4, ty = Math.min(P1, heightAt(tx, tz)) - 0.3;
     box(tx, tz, 4.2, 4.2, ty, YF + 3.6, C.concrete, ang);
-    for (const y of [P1 + 1.2, YF + 1.4]) box(tx + diag.nx * 2.12, tz + diag.nz * 2.12, 0.9, 0.05, y, y + 1.0, '#1f2428', ang);
-    box(tx + diag.nx * 2.12 + diag.ux * 1.0, tz + diag.nz * 2.12 + diag.uz * 1.0, 1.0, 0.05, P1, P1 + 2.2, '#2f5a55', ang); // door
-    solid([[tx - 2.2, tz - 2.2], [tx + 2.2, tz - 2.2], [tx + 2.2, tz + 2.2], [tx - 2.2, tz + 2.2]], ty, YF + 3.6);
+    for (const y of [P1 + 1.2, YF + 1.4]) box(tx + nx * 2.12, tz + nz * 2.12, 0.9, 0.05, y, y + 1.0, '#1f2428', ang);
+    box(tx + nx * 2.12 + ux * 1.0, tz + nz * 2.12 + uz * 1.0, 1.0, 0.05, P1, P1 + 2.2, '#2f5a55', ang); // door
+    solid([at(-half - 4.7, 0.3), at(-half - 0.5, 0.3), at(-half - 0.5, 4.5), at(-half - 4.7, 4.5)], ty, YF + 3.6);
   }
   // light masts at the field's corners
   for (const [mx, mz] of [[1372, -480], [1390, -360], [1300, -404]]) if (inside([ring], mx, mz)) {
     add(new THREE.CylinderGeometry(0.22, 0.3, 18, 8).translate(mx, YF + 9, mz), '#9aa0a5');
     box(mx, mz, 2.4, 0.5, YF + 17.6, YF + 18.6, '#d9dde0'); box(mx, mz, 2.2, 0.1, YF + 17.7, YF + 18.5, C.lamp);
   }
-  // planting: a curbed island in front of the mouth with low purple-flowered shrubs and grasses, pines and grasses
-  // along the wall's foot either side
+  // Keep planting beside the driveway and off the road.
   { const r = (() => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
     const grass = (x, z, sc) => { const y = heightAt(x, z); for (let j = 0; j < 7; j++) add(new THREE.ConeGeometry(0.05, 1.1 * sc, 3).translate(0, 0.55 * sc, 0).rotateZ(0.25 + r() * 0.3).rotateY(j * 0.9 + r()).translate(x, y, z), j % 2 ? '#a7a36a' : '#8f8f5a'); };
     const lowShrub = (x, z) => { const y = heightAt(x, z); add(new THREE.IcosahedronGeometry(0.55, 0).scale(1.3, 0.55, 1.3).translate(x, y + 0.2, z), r() < 0.5 ? '#6f7f66' : '#5f7358'); if (r() < 0.6) add(new THREE.IcosahedronGeometry(0.22, 0).translate(x, y + 0.5, z), r() < 0.5 ? '#8a6bb8' : '#a47fcf'); };
     const pine = (x, z) => { const y = heightAt(x, z), H = 7 + r() * 4, lean = (r() - 0.5) * 0.25;
       add(new THREE.CylinderGeometry(0.18, 0.3, H, 6).rotateZ(lean).translate(x - lean * H / 2, y + H / 2, z), '#6a5444');
       for (let j = 0; j < 7; j++) { const t = r() * 6.3, d = 0.8 + r() * 1.8; add(new THREE.IcosahedronGeometry(1.1 + r() * 0.7, 0).scale(1.4, 0.55, 1.4).translate(x - lean * H + Math.cos(t) * d, y + H - 1.5 + r() * 2.5, z + Math.sin(t) * d), r() < 0.3 ? '#7a6a3d' : '#3f5a35'); } };
-    const cx = ex + diag.nx * 9, cz = ez + diag.nz * 9, cy = heightAt(cx, cz);
-    // island: a curbed oval between the in and out lanes
-    for (let j = 0; j < 20; j++) { const t = j / 20 * Math.PI * 2, x = cx + diag.nx * Math.cos(t) * 3.2 + diag.ux * Math.sin(t) * 1.6, z = cz + diag.nz * Math.cos(t) * 3.2 + diag.uz * Math.sin(t) * 1.6; box(x, z, 0.9, 0.3, heightAt(x, z) - 0.2, heightAt(x, z) + 0.18, '#d8d2c6', Math.atan2(diag.nz * -Math.sin(t) * 3.2 + diag.uz * Math.cos(t) * 1.6, diag.nx * -Math.sin(t) * 3.2 + diag.ux * Math.cos(t) * 1.6)); }
-    for (let j = 0; j < 12; j++) { const u = (r() - 0.5) * 4.8, v = (r() - 0.5) * 2.2; lowShrub(cx + diag.nx * u + diag.ux * v, cz + diag.nz * u + diag.uz * v); }
-    for (const side of [-1, 1]) for (let j = 0; j < 22; j++) {
-      const along = side * (mouth / 2 + 6 + j * 2.2), out = 1.6 + r() * 3, x = ex + diag.ux * along + diag.nx * out, z = ez + diag.uz * along + diag.nz * out;
-      grass(x, z, 0.8 + r() * 0.6); if (r() < 0.5) lowShrub(x + diag.nx * 1.2, z + diag.nz * 1.2);
-      if (j % 6 === 2) pine(x + diag.nx * 3.5, z + diag.nz * 3.5);
+    const wall = edge(n - 1);
+    for (let along = 12; along < wall.L - 10; along += 2.2) {
+      const out = 1.6 + r() * 3, x = wall.p[0] + wall.ux * along + wall.nx * out, z = wall.p[1] + wall.uz * along + wall.nz * out;
+      grass(x, z, 0.8 + r() * 0.6); if (r() < 0.5) lowShrub(x + wall.nx * 1.2, z + wall.nz * 1.2);
+      if (r() < 0.15) pine(x + wall.nx * 3.5, z + wall.nz * 3.5);
     }
   }
-  add(new THREE.BoxGeometry(14, T, 8).rotateY(-ang).translate(ex + diag.nx * 4, P1 - T / 2 - 0.02, ez + diag.nz * 4), C.floor);
-  box(ex - diag.ux * 3.6 + diag.nx * 0.2, ez - diag.uz * 3.6 + diag.nz * 0.2, 0.3, 0.3, P1, P1 + 1.1, C.rail, ang);
-  add(new THREE.BoxGeometry(0.1, 3.2, 0.1).translate(0, 1.6, 0).rotateZ(0.1).rotateY(-ang).translate(ex - diag.ux * 3.6 + diag.nx * 0.2, P1 + 1.1, ez - diag.uz * 3.6 + diag.nz * 0.2), '#d8322c');
+  // Sample the same surface as the player. Retaining walls close the cut on both sides.
+  const apron = new THREE.PlaneGeometry(mouth, run, 18, 20).rotateX(-Math.PI / 2);
+  const vertices = apron.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const [x, z] = at(vertices.getX(i), run / 2 - vertices.getZ(i));
+    vertices.setXYZ(i, x, heightAt(x, z), z);
+  }
+  add(apron, C.floor);
+  for (const side of [-1, 1]) {
+    const u = side * half;
+    for (let j = 0; j < run; j++) {
+      const q = [at(u, j), at(u + side * 0.25, j), at(u + side * 0.25, j + 1), at(u, j + 1)];
+      const top = Math.max(P1, ...q.map(p => heightAt(...p))) + 0.18;
+      k.prism(q, P1 - 1, top, C.concrete);
+      solid(q, P1 - 1, top);
+    }
+  }
+  // Lane markings on the level section. Facing the garage, the entrance is on the right (-u).
+  const stripe = (u, d, w, length, angle = 0) => {
+    const geo = new THREE.BoxGeometry(w, 0.015, length).rotateY(angle).translate(u, 0.01, -d);
+    add(geo.rotateY(-ang).translate(ex, P1, ez), C.line);
+  };
+  stripe(0, 3, 0.14, 6);
+  for (const side of [-1, 1]) {
+    const u = side * half / 2;
+    stripe(u, 4, 0.18, 2.4);
+    for (const wing of [-1, 1]) stripe(u + wing * 0.34, 4 + side * 0.84, 0.18, 1.05, side * wing * Math.PI / 4);
+  }
+  // Raised gate at the outside jamb, clear of the inbound lane and header.
+  const [gx, gz] = at(-half + 0.28, 1.25);
+  box(gx, gz, 0.3, 0.3, P1 - 0.05, P1 + 1.1, C.rail, ang);
+  for (let j = 0; j < 8; j++) box(gx, gz, 0.1, 0.1, P1 + 1.1 + j * 0.4, P1 + 1.5 + j * 0.4, j % 2 ? C.line : '#d8322c', ang);
 
   // columns (one tall pier per bay, through every level) with a band in each level's colour, ceiling lights, stalls
   // and parked cars on every level
@@ -220,6 +262,7 @@ export default function drollinger({ building, material, heightAt }) {
   const cols = [];
   for (let x = 1258; x < 1396; x += 9.5) for (let z = -482; z < -340; z += 16) {
     if (!inner(x, z, 3) || inRamp(x, z, 1.5)) continue;
+    if (Math.abs(x - ex) < half + 0.5 && z < ez + 10) continue; // turning space inside the portal
     cols.push([x, z]);
     box(x, z, 0.6, 0.6, P3, YF - T, C.concrete);
     LEV.forEach((y, i) => box(x, z, 0.64, 0.64, y + 0.9, y + 1.6, C.level[i]));
@@ -264,7 +307,7 @@ export default function drollinger({ building, material, heightAt }) {
 
   // the facade sign on Leavey Rd, above the entrance
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(mouth + 0.9, 0.62), new THREE.MeshBasicMaterial({ map: headerTexture(), toneMapped: false, fog: true }));
-  sign.position.set(ex + diag.nx * 0.92, P1 + 3.07, ez + diag.nz * 0.92); sign.rotation.y = Math.atan2(diag.nx, diag.nz);
+  sign.position.set(ex + nx * 0.92, P1 + 3.07, ez + nz * 0.92); sign.rotation.y = Math.atan2(nx, nz);
 
   // the turf on top: the footprint shape with world-mapped UVs
   const sh = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
@@ -276,6 +319,6 @@ export default function drollinger({ building, material, heightAt }) {
   const g = new THREE.Group();
   g.add(k.mesh(material, 0), field, sign);
 
-  g.userData = { walls, floors, slabs, cut: true, topY: YF, topName: 'Drollinger Field', keepClear: [[ex + diag.nx * 8, ez + diag.nz * 8, 13]], levels: { P1, P2, P3, deck: YF, entrance: [ex, ez] }, cars };
+  g.userData = { walls, floors, slabs, cut: true, topY: YF, topName: 'Drollinger Field', keepClear: [[ex + nx * 8, ez + nz * 8, 13]], levels: { P1, P2, P3, deck: YF, entrance: [ex, ez] }, cars };
   return g;
 }
