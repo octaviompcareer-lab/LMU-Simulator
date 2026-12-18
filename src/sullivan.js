@@ -64,7 +64,7 @@ export function buildSullivan(heightAt, material) {
       for (const x of [xa, xb]) box(x, zg, 0.5, 0.5, yg - 0.1, yg + 2.5, '#1d2023'); }
     for (const [x0, x1] of [[1576, 1584.3], [1606.7, 1616]]) { const yw = hy((x0 + x1) / 2, -88);
       box((x0 + x1) / 2, -88, x1 - x0, 0.5, yw - 0.2, yw + 1.9, '#efebe3'); box((x0 + x1) / 2, -88, x1 - x0 + 0.2, 0.6, yw + 1.9, yw + 2.05, '#d8d2c6'); }
-    for (const [x0, x1] of [[1560, 1576], [1616, 1640]]) for (let x = x0; x <= x1; x += 2.2) { const yf = hy(x, -86);
+    for (const [x0, x1] of [[1560, 1576]]) for (let x = x0; x <= x1; x += 2.2) { const yf = hy(x, -86);
       box(x, -86, 0.06, 0.06, yf, yf + 2.1, '#1d2023'); if (x + 2.2 <= x1) box(x + 1.1, -86, 2.2, 0.05, yf + 1.95, yf + 2.02, '#1d2023'); }
     g.userData.banners = [[lp[0] + 0.25, ly + 6.2, lp[1] - 0.5, 0], [lp[0] + 0.25, ly + 6.2, lp[1] + 0.5, 1]];
     // traffic cones by the booth
@@ -119,20 +119,20 @@ export function buildSullivan(heightAt, material) {
   // hedge and a row of trees on the campus side to screen them.
   { const zs = -86, xe = 1872.5, gap = [1726.5, 1731.5];
     const picket = (x0, x1) => { for (let x = x0; x <= x1 + 0.01; x += 2.2) { const yf = hy(x, zs);
-      box(x, zs, 0.06, 0.06, yf - 0.1, yf + 2.1, '#1d2023');
+      box(x, zs, 0.06, 0.06, yf - 0.1, yf + 2.8, '#1d2023');
       if (x + 2.2 <= x1 + 0.01) { const mx = x + 1.1, my = hy(mx, zs);
-        for (const yy of [0.12, 1.95]) box(mx, zs, 2.2, 0.05, my + yy, my + yy + 0.07, '#1d2023');
-        for (let q = -0.96; q < 1.05; q += 0.16) box(mx + q, zs, 0.025, 0.025, my + 0.12, my + 2.02, '#1d2023'); } } };
-    picket(1640, gap[0]); picket(gap[1], xe - 0.5);
-    for (const x of gap) { const y = hy(x, zs); box(x, zs, 0.3, 0.3, y - 0.1, y + 2.3, '#1d2023'); }   // the gate posts, gate left open
-    { const y = hy(gap[0], zs); box(gap[0] + 0.1, zs - 1.1, 0.05, 2.2, y + 0.1, y + 1.95, '#1d2023'); }
+        for (const yy of [0.12, 1.4, 2.65]) box(mx, zs, 2.2, 0.05, my + yy, my + yy + 0.07, '#1d2023');
+        for (let q = -0.96; q < 1.05; q += 0.16) box(mx + q, zs, 0.025, 0.025, my + 0.12, my + 2.72, '#1d2023'); } } };
+    picket(1616.4, gap[0]); picket(gap[1], xe - 0.5);
+    for (const x of gap) { const y = hy(x, zs); box(x, zs, 0.3, 0.3, y - 0.1, y + 3.0, '#1d2023'); }   // the gate posts, gate left open
+    { const y = hy(gap[0], zs); box(gap[0] + 0.1, zs - 1.1, 0.05, 2.2, y + 0.1, y + 2.65, '#1d2023'); }
     // the east line: posts every 3 m, top, middle and bottom rails, a dark green screen up to 2.6 m
     const z0 = zs, z1 = -462, L = z0 - z1;
-    for (let z = z0; z >= z1 - 0.01; z -= 3) { const y = hy(xe, z); box(xe, z, 0.09, 0.09, y - 0.1, y + 3.4, '#1d2023'); }
+    for (let z = z0; z >= z1 - 0.01; z -= 3) { const y = hy(xe, z); box(xe, z, 0.09, 0.09, y - 0.1, y + 4.6, '#1d2023'); }
     for (let z = z0; z > z1; z -= 12) { const zb = Math.max(z1, z - 12), mz = (z + zb) / 2, y = hy(xe, mz), l = z - zb;
-      for (const yy of [0.05, 1.7, 3.3]) box(xe, mz, 0.06, l, y + yy, y + yy + 0.07, '#1d2023');
-      box(xe, mz, 0.03, l, y, y + 2.6, '#25332c'); box(xe, mz, 0.02, l, y + 2.6, y + 3.35, '#3d4a44'); }
-    { const y = hy(xe, z0); box(xe, z0, 0.32, 0.32, y - 0.1, y + 3.5, '#1d2023'); }                 // corner post
+      for (const yy of [0.05, 1.7, 3.3, 4.5]) box(xe, mz, 0.06, l, y + yy, y + yy + 0.07, '#1d2023');
+      box(xe, mz, 0.03, l, y, y + 3.4, '#25332c'); box(xe, mz, 0.02, l, y + 3.4, y + 4.55, '#3d4a44'); }
+    { const y = hy(xe, z0); box(xe, z0, 0.32, 0.32, y - 0.1, y + 4.7, '#1d2023'); }                 // corner post
     hedge(xe - 1.4, z0 - 2, xe - 1.4, z1, 2.6, 1.6);
     for (let z = -230; z > z1; z -= 14) tree(xe - 4.2, z, 0.9 + ((Math.abs(z) * 13) % 5) * 0.05);
     hedge(1745, zs - 1.2, xe - 2.2, zs - 1.2, 1.2, 1.0); }
