@@ -307,6 +307,13 @@ export function buildBallparks(heightAt, material) {
       for (const d of [-L / 2, 0, L / 2]) { box(rx + Math.cos(ang) * d + nx * 3.6, rz + Math.sin(ang) * d + nz * 3.6, 0.3, 0.3, yH, yH + 7.2, '#e9e6df'); box(rx + Math.cos(ang) * d - nx * 3, rz + Math.sin(ang) * d - nz * 3, 0.2, 0.2, yH, yH + 5.6, '#e9e6df'); }
       const roof = new THREE.BoxGeometry(L + 1, 0.25, 9).rotateX(-0.18).translate(0, yH + 6.5, 0).rotateY(-ang).translate(rx, 0, rz); add(roof, '#ece9e2');
       box(bx + nx * 7.2, bz + nz * 7.2, L, 0.3, yH, yH + 6.8, '#e9e6df', ang); }
+    // and the curved grandstand wrapping from it round behind the plate, under a white roof
+    for (let i = 0; i < 9; i++) { const r = rb + 3 + i * 0.85;
+      for (let j = 0; j < 9; j++) { const t0 = -Math.PI * 0.88 + j / 9 * Math.PI * 0.36, t1 = t0 + Math.PI * 0.36 / 9, [xa, za] = at(r, t0), [xb, zb] = at(r, t1);
+        const mx = (xa + xb) / 2, mz = (za + zb) / 2, L = Math.hypot(xb - xa, zb - za) + 0.1, ang = Math.atan2(zb - za, xb - xa);
+        box(mx, mz, L, 0.9, yH - 0.2, yH + 0.5 + i * 0.42, '#c9c5bc', ang); box(mx, mz, L - 0.2, 0.42, yH + 0.5 + i * 0.42, yH + 0.9 + i * 0.42, '#8a2236', ang);
+        if (i === 8) { box(mx, mz, L, 0.3, yH + 4.2, yH + 7.6, '#e9e6df', ang); box(mx, mz, L + 0.1, 8.5, yH + 7.6, yH + 7.9, '#f1efea', ang); } } }
+    for (let j = 0; j <= 3; j++) { const [x, z] = at(rb + 4, -Math.PI * 0.88 + j / 3 * Math.PI * 0.36); box(x, z, 0.25, 0.25, yH, yH + 7.6, '#e9e6df'); }
     // first-base side: the long LOYOLA MARYMOUNT stand, a light-blue face over seats, with a box on top
     { const ang = dirR, nx = Math.cos(ang + Math.PI / 2), nz = Math.sin(ang + Math.PI / 2), L = 30;
       const [bx, bz] = [hx + Math.cos(ang) * 26 + nx * 10, hz + Math.sin(ang) * 26 + nz * 10], y = hy(bx, bz);
@@ -343,7 +350,16 @@ export function buildBallparks(heightAt, material) {
       box(cx0 + 10, -150, 2.2, 0.08, y, y + 2, '#3a3f44'); }
     // tall eucalyptus screening the outfield from the houses: along the east property line and the south edge
     for (let z = -220; z < -92; z += 6.5) euc(1866 + ((z * 7) & 3) * 0.5, z, 1.25 + ((Math.abs(z) * 13) % 4) * 0.1);
-    for (let x = 1772; x < 1862; x += 7) euc(x, -96 - ((x * 5) & 3) * 0.5, 1.2 + ((x * 11) % 4) * 0.08);
+    // along the south side, by W 80th St: big dense clumps of trees, and a run of pale grey screen panels behind the
+    // right-field wall
+    const clump = (x, z, s) => { const y = hy(x, z), H = 6 * s;
+      add(new THREE.CylinderGeometry(0.35 * s, 0.55 * s, H, 6).translate(x, y + H / 2, z), '#8d7f6a');
+      for (let j = 0; j < 7; j++) { const q = j * 0.9 + x * 0.37, r = (j ? 2.6 : 0) * s, yy = y + H + (j % 3) * 1.6 * s;
+        add(new THREE.IcosahedronGeometry((j ? 3.2 : 4) * s, 1).scale(1, 0.85, 1).translate(x + Math.cos(q) * r, yy, z + Math.sin(q) * r * 0.7), ['#3f5432', '#4a6038', '#53693d'][j % 3]); } };
+    for (let x = 1742; x < 1862; x += 9.5) { if (x > 1788 && x < 1800) continue; clump(x + ((x * 7) % 3), -93.5 - ((x * 3) % 4) * 0.6, 1.15 + ((x * 13) % 5) * 0.06); }
+    for (const x of [1803, 1809, 1815, 1821, 1827]) euc(x, -222.5 - (x % 3) * 0.6, 0.9 + (x % 4) * 0.06);   // the eucalyptus between Page and Smith
+    for (let x = 1766; x < 1860; x += 13) { const L = 11.8, mx = x + L / 2, y = hy(mx, -99.5);
+      box(mx, -99.5, L, 0.12, y - 0.2, y + 2.6, '#c8ccca'); for (const d of [0, L]) box(x + d, -99.5, 0.15, 0.15, y - 0.2, y + 2.8, '#7c8184'); }
   }
   g.add(k.mesh(material, 0));
   for (let [tex, w, h, x, y, z, ry, rep] of planes) {
