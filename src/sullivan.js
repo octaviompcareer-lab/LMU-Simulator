@@ -105,6 +105,14 @@ export function buildSullivan(heightAt, material) {
   fence(F.x0 + 1, F.z0 + 1, F.x0 + 1, -152); fence(F.x0 + 1, -146, F.x0 + 1, F.z1 - 1);
   fence(F.x1 - 9, F.z0 + 1, F.x1 - 9, F.z1 - 1);
 
+  // --- the lawn bank between Sullivan Field and W 80th St (Google Earth 3D): scattered tall Italian cypress and a few
+  // shade trees, and a low stucco planter wall at the corner by the back gate
+  for (const [x, z, s] of [[1636, -89.5, 1], [1652, -90.5, 0.85], [1667, -89, 1.1], [1684, -90.5, 0.9], [1697, -89.5, 1.05], [1709, -91, 0.8]]) { const y = hy(x, z), H = 13 * s;
+    add(new THREE.CylinderGeometry(0.15, 0.25, 2, 5).translate(x, y + 1, z), '#6b5a46');
+    add(new THREE.ConeGeometry(1.3 * s, H, 7).translate(x, y + 1.5 + H / 2, z), '#3e5530'); add(new THREE.IcosahedronGeometry(1.25 * s, 0).scale(1, 1.6, 1).translate(x, y + 3.2, z), '#3e5530'); }
+  for (const [x, s] of [[1644, 0.85], [1676, 0.95], [1718, 0.9]]) tree(x, -91.5, s);
+  { const y = hy(1626, -90); box(1626, -90, 16, 1.6, y - 0.3, y + 0.9, '#c98a6a'); box(1626, -90, 16.3, 1.8, y + 0.9, y + 1.0, '#d8cfc0'); box(1626, -90, 15.2, 1.0, y + 0.9, y + 1.4, '#55703c'); }
+
   // --- the campus edge by the ballparks: the black picket fence from the back gate carries on east along W 80th St to
   // the corner, with a pedestrian gate where the walk from the fields comes down; then a tall dark fence with windscreen
   // runs north along the property line, between the ballparks and the back yards of the houses on the east side, with a
