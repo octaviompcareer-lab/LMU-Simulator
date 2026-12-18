@@ -365,6 +365,12 @@ export function buildBallparks(heightAt, material) {
       for (let j = 0; j < 7; j++) { const q = j * 0.9 + x * 0.37, r = (j ? 2.6 : 0) * s, yy = y + H + (j % 3) * 1.6 * s;
         add(new THREE.IcosahedronGeometry((j ? 3.2 : 4) * s, 1).scale(1, 0.85, 1).translate(x + Math.cos(q) * r, yy, z + Math.sin(q) * r * 0.7), ['#3f5432', '#4a6038', '#53693d'][j % 3]); } };
     for (let x = 1742; x < 1862; x += 9.5) { if (x > 1788 && x < 1800) continue; clump(x + ((x * 7) % 3), -93.5 - ((x * 3) % 4) * 0.6, 1.15 + ((x * 13) % 5) * 0.06); }
+    for (let z = -228; z > -300; z -= 7) euc(1866.5 - ((z * 3) & 1), z, 1.1 + ((Math.abs(z) * 7) % 4) * 0.08);   // and on up past Smith Field
+    // the short-game putting green with a sand bunker, between Smith Field and the tennis courts
+    { const cx = 1853, cz = -286, y = hy(cx, cz);
+      add(new THREE.CylinderGeometry(1, 1, 0.12, 20).scale(7, 1, 5).translate(cx, y + 0.06, cz), '#8fbf5a');
+      add(new THREE.CylinderGeometry(1, 1, 0.14, 14).scale(2.2, 1, 1.6).translate(cx + 6.5, y + 0.07, cz + 3.5), '#e6d6a8');
+      box(cx - 2, cz + 1, 0.05, 0.05, y, y + 1.8, '#f4f2ee'); box(cx - 1.75, cz + 1, 0.5, 0.02, y + 1.45, y + 1.8, '#c8243a'); }
     for (const x of [1803, 1809, 1815, 1821, 1827]) euc(x, -222.5 - (x % 3) * 0.6, 0.9 + (x % 4) * 0.06);   // the eucalyptus between Page and Smith
     for (let x = 1766; x < 1860; x += 13) { const L = 11.8, mx = x + L / 2, y = hy(mx, -99.5);
       box(mx, -99.5, L, 0.12, y - 0.2, y + 2.6, '#c8ccca'); for (const d of [0, L]) box(x + d, -99.5, 0.15, 0.15, y - 0.2, y + 2.8, '#7c8184'); }
