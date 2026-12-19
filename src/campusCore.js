@@ -1,8 +1,7 @@
-// campusCore.js: detail for the middle of campus (around Malone) and the east side (Huesman Hall to the tennis courts).
+// campusCore.js: detail for the middle of campus (around Malone) and the east side (Palm North to the tennis courts).
 //
 // prepareCore(data) fixes the map data before anything is built:
-// - the old Palm North / Palm South footprints are now Huesman Hall and Sullivan Hall (residence halls around
-//   courtyards), the unnamed tile-roofed block north of Doheny is the Academic Resource Center;
+// - retain the Palm North and South outlines and link their courts to Doheny and the Academic Resource Center;
 // - areas: Regents Terrace (paving west of Malone), the pool deck, the tennis courts' surround and two parking lots.
 // buildCore(heightAt, material) adds the things that stand on them: the terrace's balustrade, steps, umbrellas and
 // lamps; the Foley's reflecting pool on its west face; the Lair's patio, canopy and sign in Malone's courtyard;
@@ -10,7 +9,6 @@
 // nets, windscreen fence, light poles).
 import * as THREE from 'three';
 import { kit } from './landmarks/kit.js';
-import { hipRoof } from './landmarks/academicQuad.js';
 
 const rect = (x0, z0, x1, z1) => [x0, z0, x1, z0, x1, z1, x0, z1];
 const POOL = { x0: 1760, x1: 1808, z0: -380, z1: -352 }, DECK = { x0: 1752, x1: 1815, z0: -383, z1: -343 };
@@ -20,19 +18,21 @@ const LAIR = { x0: 1643.2, x1: 1669, z0: -615, z1: -598 };       // the Lair's p
 
 export function prepareCore(data) {
   const byId = Object.fromEntries(data.buildings.map(b => [b.id, b]));
-  const hall = (id, name, x0, z0, x1, z1, cx0, cz0, cx1, cz1, h) => {
-    const b = byId[id]; if (!b) return;
-    b.name = name; b.h = h; b.rings = [rect(x0, z0, x1, z1), rect(cx0, cz0, cx1, cz1)]; // courtyard as an inner ring
-    data.areas.push({ k: 'grass', rings: [rect(cx0 + 0.5, cz0 + 0.5, cx1 - 0.5, cz1 - 0.5)] });
-  };
-  // Huesman and Sullivan are C-shaped round courtyards that face each other across the plaza (top-down aerial):
-  // Huesman's opens south, Sullivan's opens north, each with a long wing down the west side
-  const cHall = (id, name, pts, h) => { const b = byId[id]; if (!b) return; b.name = name; b.h = h; b.rings = [pts.flat()]; };
-  cHall('w420829713', 'Huesman Hall', [[1742, -663], [1815, -663], [1815, -614.5], [1800.4, -614.5], [1800.4, -643.9], [1756.6, -643.9], [1756.6, -597.9], [1742, -597.9]], 17);
-  cHall('w1377073412', 'Sullivan Hall', [[1742, -516.3], [1815, -516.3], [1815, -564.7], [1799.7, -564.7], [1799.7, -536.7], [1754, -536.7], [1754, -560.9], [1775.8, -560.9], [1775.8, -576.2], [1742, -576.2]], 17);
-  data.areas.push(
-    { k: 'paving', rings: [rect(1757, -643.5, 1800, -598)] }, { k: 'paving', rings: [rect(1754.4, -564.5, 1799.3, -537.1)] }, // the courtyards
-    { k: 'paving', rings: [rect(1742, -597.9, 1801, -576.2)] });                                                             // the plaza between
+  // The baked rings already capture the projecting bays and unequal wings.
+  for (const [id,name,h] of [['w420829713','Palm North Hall',15.95],
+    ['w1377073412','Palm South Apartments',15.95],['w420829695','Doheny Hall',18.92]]) {
+    if (byId[id]) Object.assign(byId[id],{name,h});
+  }
+  // Keep the planted courts open to Palm Walk. The old diagonal paths across
+  // the seating terraces are replaced by the straight walk beside the lawn.
+  data.paths = data.paths.filter(({p}) => p[0] !== 1778.4 || p[1] !== -588.4);
+  data.paths.push(
+    { k:'path', w:2.8, p:[1795,-640,1795,-568.8,1821.9,-568.8] },
+    { k:'path', w:2.8, p:[1795,-610.4,1831.9,-609.8,1861.2,-609] },
+    { k:'path', w:2.4, p:[1795,-568.8,1795,-545,1776,-545] });
+  for (const span of [[1754,-644,1803,-598],[1771,-599,1797,-592],
+    [1735,-592.6,1800,-582.4],[1775.7,-583,1797,-537],[1754,-559.7,1776,-537],
+    [1831,-579,1838.6,-566]]) data.areas.push({ k:'paving', rings:[rect(...span)] });
   if (byId.w420831181) { byId.w420831181.name = 'Academic Resource Center'; byId.w420831181.roof = 'hipped'; }
   // around Regents Terrace (top-down aerial): St Robert's south garden is lawn under big trees with a walk along the hall
   // and one cutting diagonally down to Palm Walk; the notch by the Lair is lawn; Palm Walk is paved right across the
@@ -61,7 +61,6 @@ export function prepareCore(data) {
     ...[[-579.5, -558], [-552, -516.5], [-510.5, -482], [-477, -440], [-434, -401]].map(([z0, z1]) => ({ k: 'grass', rings: [rect(1595, z0, 1611, z1)] })),
     ...[-558, -516.5, -482, -440].map(z => ({ k: 'paving', rings: [rect(1594.5, z, 1611.5, z + 6)] })),
     ...[-548, -471.5].map(z => ({ k: 'paving', rings: [rect(1598.3, z, 1607.6, z + 27)] })),   // the two sunken-ledge courts   // the wide concrete walk east of Foley's pool
-    { k: 'paving', rings: [rect(1737, -592.6, 1798, -580.6)] },
     { k: 'paving', rings: [rect(1698.5, -582.2, 1718, -575)] },                     // the strip in front of Foley Annex
     { k: 'paving', name: 'LMU Pool', rings: [rect(DECK.x0, DECK.z0, DECK.x1, DECK.z1)] },
     { k: 'paving', name: 'East Campus Parking', rings: [rect(1864, -582, 1876, -440)] },
@@ -240,20 +239,74 @@ export function buildCore(heightAt, material) {
     // blue bins and bike rack by the door
     for (const dz of [-3.2, 2.8]) box(1580.6, zc + dz, 0.6, 0.6, y + 7 * R, y + 7 * R + 1.0, '#2c3f73'); }
 
-  // --- Doheny Hall: a cross of clay-tile hip roofs (aerial), and the low block inside Sullivan's courtyard
-  { const y = hy(1820, -589) + 16.5 + 0.7, T = '#b4583a', D = '#9c4a31';
-    hipRoof(add, 1800, -608, 1817, -571, y, 4.2, T, D); hipRoof(add, 1817, -596, 1839, -583, y - 0.3, 3.2, T, D);
-    const by = hy(1765, -549); box(1764.9, -548.8, 21.8, 24.2, by - 0.5, by + 4.2, '#e9e4da'); box(1764.9, -548.8, 22.2, 24.6, by + 4.2, by + 4.6, '#d6d0c4');
-    for (const [x, z] of [[1760, -556], [1770, -543]]) box(x, z, 3, 3, by + 4.6, by + 5.8, '#b9b4aa');
-    // the courtyard lawns, in low curbs
-    for (const [x0, z0, x1, z1] of [[1775.2, -626, 1793.8, -599.8], [1779.2, -562.8, 1791.1, -550.1]]) { const x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = hy(x, z);
-      box(x, z, x1 - x0 + 0.5, z1 - z0 + 0.5, y - 0.3, y + 0.15, '#e6e1d6'); box(x, z, x1 - x0, z1 - z0, y - 0.3, y + 0.17, '#8fa352'); }
-    // planters and trees in the two courtyards and on the plaza
-    for (const [x, z] of [[1762, -630], [1766, -612], [1797, -630], [1762, -545], [1795, -545], [1748, -583], [1793, -594]]) { const ty = hy(x, z);
-      add(new THREE.CylinderGeometry(0.2, 0.28, 3.4, 6).translate(x, ty + 1.7, z), '#6f5d48'); add(new THREE.IcosahedronGeometry(2.6, 0).scale(1, 0.85, 1).translate(x, ty + 4.6, z), '#55743a'); }
-    for (const [x, z, w, d] of [[1784.5, -628.5, 18.6, 2], [1767, -620, 2, 16], [1785, -565, 12, 1.6]]) { const ty = hy(x, z);
-      box(x, z, w, d, ty - 0.2, ty + 0.5, '#ece7dc'); box(x, z, w - 0.3, d - 0.3, ty + 0.45, ty + 0.6, '#5a4636');
-      for (let i = 0; i < Math.round(w * d / 2); i++) add(new THREE.IcosahedronGeometry(0.35, 0).translate(x + (hash2(i + x) - 0.5) * (w - 0.6), ty + 0.8, z + (hash2(i * 3 + z) - 0.5) * (d - 0.6)), i % 4 ? '#5c7440' : '#a8566a'); }
+  // Palm North: two seating terraces separated by the long rectangular green.
+  // Follow the grade instead of resting a flat lawn above the sloping paving.
+  {
+    const surface = (x0,z0,x1,z1,c,lift) => {
+      const geo = new THREE.PlaneGeometry(x1-x0,z1-z0,Math.ceil(x1-x0),Math.ceil(z1-z0))
+        .rotateX(-Math.PI/2).translate((x0+x1)/2,0,(z0+z1)/2);
+      const p = geo.attributes.position;
+      for (let i=0; i<p.count; i++) p.setY(i,hy(p.getX(i),p.getZ(i))+lift);
+      add(geo,c);
+    };
+    for (const [x,z,X,Z] of [[1774.5,-625.9,1793,-599.9],[1779,-562.8,1787.5,-550]]) {
+      surface(x-0.35,z-0.35,X+0.35,Z+0.35,'#f0e3cb',0.052);
+      surface(x,z,X,Z,'#92a85b',0.084);
+    }
+    // Sandstone panels on Palm Walk, with the centre open all the way to Doheny.
+    for (let i=0;i<20;i++) for (let j=0;j<4;j++) {
+      const x=1737+i*3.1, z=-592.62+j*2.54;
+      surface(x,z,x+3.06,z+2.5,(i+j)%2 ? '#d9c4a8' : '#ddc9af',0.045);
+    }
+    const bed = (x,z,w,d) => {
+      surface(x-w/2,z-d/2,x+w/2,z+d/2,'#876948',0.065);
+      for (let i=0;i<Math.ceil(w*d*0.67);i++) {
+        const px=x+(hash2(x+i)-0.5)*(w-0.7), pz=z+(hash2(z+i*17)-0.5)*(d-0.7);
+        add(new THREE.IcosahedronGeometry(0.48,0).scale(1.2,0.82,1).translate(px,hy(px,pz)+0.38,pz),
+          ['#587340','#808d50','#65804a','#86956c','#98535a'][i%5]);
+      }
+    };
+    for (const spec of [[1784,-629.4,18,2.5],[1798,-622,3.6,18],[1799,-601.4,3.4,14],
+      [1799,-577,3.5,11],[1765,-621,2,18],[1792,-559,3,10],[1824,-580.9,10,1.7]]) bed(...spec);
+    // Low outdoor tables, benches and burnt-orange parasols.
+    const table = (x,z,shade) => {
+      const y=hy(x,z);
+      box(x,z,1.85,0.86,y+0.72,y+0.8,'#9e7551');
+      for (const s of [-1,1]) {
+        box(x,z+s*0.83,1.85,0.4,y+0.4,y+0.49,'#ac825a');
+        box(x+s*0.66,z,0.09,2,y+0.32,y+0.41,C.rail);
+        box(x+s*0.66,z,0.1,0.56,y-0.12,y+0.73,C.rail);
+      }
+      if (!shade) return;
+      add(new THREE.CylinderGeometry(0.04,0.055,2.7,6).translate(x,y+1.35,z),C.rail);
+      add(new THREE.ConeGeometry(1.95,0.58,8).translate(x,y+2.76,z),'#cf602e');
+      add(new THREE.CylinderGeometry(1.95,1.95,0.065,8).translate(x,y+2.47,z),'#9b4627');
+    };
+    for (const x of [1777.5,1783.5,1789.5]) {
+      table(x,-636.5,x!==1777.5); table(x,-596.2,x===1789.5);
+    }
+    table(1834,-575.8,true); table(1834,-570.6,true);
+    // Hanging fabric on steel frames in the shaded west lounge.
+    for (const z of [-624,-618,-612]) {
+      const y=hy(1761,z);
+      for (const s of [-1,1]) box(1761+s*2,z,0.1,0.12,y-0.2,y+1.37,C.rail);
+      const cloth=new THREE.PlaneGeometry(4,1.25,12,2).rotateX(-Math.PI/2), p=cloth.attributes.position;
+      for (let i=0;i<p.count;i++) {
+        const u=p.getX(i), v=p.getZ(i);
+        p.setXYZ(i,1761+u,y+0.51+0.19*u*u+0.28*v*v,z+v*(1-0.41*Math.abs(u)));
+      }
+      add(cloth,z===-618 ? '#b4553d' : '#456579');
+    }
+    // Broad canopies west of the ARC and in the grove beside North Hall.
+    for (const [x,z,r] of [[1821,-638,5],[1824,-626,5],[1822,-617,4],[1824,-556,5.3],
+      [1828,-545,5],[1836,-537,4],[1762,-603,2.8],[1763,-635,2.6],[1778,-553,2.4]]) {
+      const y=hy(x,z);
+      add(new THREE.CylinderGeometry(0.15,0.31,5.6,7).translate(x,y+2.7,z),'#74634b');
+      for (let j=0;j<5;j++) add(new THREE.IcosahedronGeometry(r*0.72,1).scale(1,0.88,1)
+        .translate(x+Math.cos(j*2.4)*r*0.48,y+5.7+j*0.38,z+Math.sin(j*2.4)*r*0.48),j%2 ? '#476838' : '#587344');
+    }
+    // Shorter palms frame the tower; the longer palm rows end at the west court.
+    for (const z of [-604,-599,-595,-583,-578,-574]) palm(k,1797,hy(1797,z),z,7.5+hash2(z)*2);
     // along Ignatian Circle (aerial): dry gravel beds of low shrubs, grasses and agaves between the walk and both halls
     for (const [z0, z1] of [[-662, -599], [-575, -517]]) for (let z = z0; z < z1; z += 1.2) { const x = 1739.5, ty = hy(x, z), k = hash2(z * 7.1);
       box(x, z + 0.6, 4.2, 1.2, ty - 0.2, ty + 0.06, '#c9b99c');
@@ -264,8 +317,9 @@ export function buildCore(heightAt, material) {
   // --- Palm Walk: the long east-west walk from Hannon Library past Lawton Plaza, across Ignatian Circle and along
   // Von der Ahe, past Malone and Foley Annex and across Ignatian Circle to Doheny Hall, lined on both sides with tall palms (satellite). Gaps at the road crossing
   { const zs = [-583.2, -590.6];
-    for (let x = 1386; x <= 1796; x += 7.2) { if ((x > 1477 && x < 1500) || (x > 1717 && x < 1738)) continue; // gaps at the two road crossings
-      for (const z0 of zs) { const z = z0 + (x > 1490 ? -0.6 : 0), H = 15 + ((x * 7 + z0) % 3), y = hy(x, z); palm(k, x, y, z, H); } }
+    for (let x = 1386; x <= 1771; x += 7.2) { if ((x > 1477 && x < 1500) || (x > 1717 && x < 1738)) continue; // gaps at the two road crossings
+      for (const z0 of zs) { const z = z0 + (x > 1490 ? -0.6 : 0), H = 15 + ((x * 7 + z0) % 3), y = hy(x, z); palm(k, x, y, z, H);
+        if (x > 1738) box(x,z,1.55,1.55,y-0.15,y+0.084,'#786149'); } }
   }
 
   // --- Foley's reflecting pool (a long turquoise basin along the building's west face, stone coping, two rows of
@@ -386,7 +440,7 @@ export function buildCore(heightAt, material) {
         for (let j = 0; j < 9; j++) add(new THREE.ConeGeometry(0.06, 1.0, 3).translate(0, 0.5, 0).rotateZ(0.5).rotateY(j * 0.7).translate(px, py + 0.7, -592.8), j % 2 ? '#8e2e3c' : '#a8404a'); }
       { const y = hy(1690, -593.6); box(1690, -594.2, 1.4, 0.6, y, y + 1.9, '#b8322f'); box(1690, -593.88, 0.9, 0.04, y + 0.9, y + 1.5, '#d9e2e4'); } // red ATM / vending box
     }
-    for (let x = 1614.4; x <= 1796; x += 7.2) { if ((x > 1477 && x < 1500) || (x > 1717 && x < 1738)) continue;            // tree wells
+    for (let x = 1614.4; x <= 1716; x += 7.2) { if ((x > 1477 && x < 1500) || (x > 1717 && x < 1738)) continue;            // tree wells
       for (const z of [-583.8, -591.2]) { const y = hy(x, z); box(x, z, 1.6, 1.6, y - 0.2, y + 0.04, '#7a5f45'); } }
     for (let x = 1676; x < 1716; x += 2.4) { const y = hy(x, -581.6);                                                        // bike racks
       add(new THREE.TorusGeometry(0.4, 0.03, 4, 10, Math.PI).translate(x, y, -581.6), '#b9bcbd'); }
