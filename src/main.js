@@ -13,7 +13,7 @@ import { buildSky } from './sky.js';
 import { buildOcean } from './ocean.js';
 import { buildProps } from './props.js';
 import { EXTRA, buildChapelLawn } from './chapelLawn.js';
-import { DROLLINGER } from './drollinger.js';
+import { DROLLINGER, prepareDriveway } from './drollinger.js';
 import { sinkGarden, buildSunkenGarden, SG_HOLE } from './sunkenGarden.js';
 import { buildRoadside } from './roadside.js';
 import { buildEntrance, ENTRANCE_AREAS } from './entrance.js';
@@ -72,9 +72,10 @@ async function main() {
   bar(0.45, 'Terrain and ground'); await tick();
   const field = makeHeightField(data.terrain);
   if (name === 'lmu') sinkGarden(field); // before anything reads the ground: the garden sits below the walks
+  const garageHole = name === 'lmu' ? prepareDriveway(field) : null;
   const { heightAt } = field;
   const ground = paintGround(data, field, renderer);
-  scene.add(buildTerrain(field, ground.texture, data.terrain.sea, name === 'lmu' ? [toPts(DROLLINGER.rings[0]), ...UH_HOLES, SG_HOLE] : []));
+  scene.add(buildTerrain(field, ground.texture, data.terrain.sea, name === 'lmu' ? [garageHole, ...UH_HOLES, SG_HOLE] : []));
 
   bar(0.6, 'Buildings'); await tick();
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)), ROOFS);
