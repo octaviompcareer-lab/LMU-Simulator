@@ -10,6 +10,7 @@ import sacredHeartChapel from './sacredHeartChapel.js';
 import hannonLibrary from './hannonLibrary.js';
 import burnsRecCenter from './burnsRecCenter.js';
 import cStore from './cStore.js';
+import { palmHall, doheny } from './eastQuad.js';
 import residenceHall from './residenceHall.js';
 import xavierHall from './xavierHall.js';
 import tileHall from './tileHall.js';
@@ -21,6 +22,9 @@ import lifeSciences, { seaver } from './lifeSciences.js';
 import { hiltonCenter, hiltonEast, stRoberts, vonDerAhe, lawtonPlaza } from './academicQuad.js';
 
 export const LANDMARKS = {
+  w420829713: palmHall, // Palm North
+  w1377073412: palmHall, // Palm South
+  w420829695: doheny,
   w364867684: universityHall,          // University Hall (enterable lobby)
   x_leavey_bridge: leaveyBridge,       // the footbridge over LMU Drive (added to the data by main.js)
   x_uh_grounds: universityHallGrounds, // its plaza and garage ramp (added to the data by main.js)
@@ -40,6 +44,7 @@ export const LANDMARKS = {
 
 // Roof shape for map buildings whose real roof the default guess (buildings.js autoRoof) gets wrong: null = flat.
 export const ROOFS = {
+  w420830972: null, w420830613: null, w420830676: null, // North Hall and annexes
   r6252341: null, r6252342: null, r6252343: null, w420670286: null, w420670244: null, w420670216: null, // Leavey side: tile bands in tileHall.js
   w420831008: null,  // Conrad Hilton Center for Business: flat, full of mechanical units
   w1077824463: null, // Hilton's east wing
@@ -57,9 +62,6 @@ export const DECOR = {
   w420829721: residenceHall, // Whelan Hall
   w420829694: residenceHall, // Desmond Hall
   w420829716: residenceHall, // Rosecrans Hall
-  w420829713: residenceHall, // Huesman Hall (was Palm North in the map)
-  w1377073412: residenceHall, // Sullivan Hall (was Palm South in the map)
-  w420829695: residenceHall, // Doheny Hall
   w420831421: xavierHall,    // Xavier Hall and Arrupe House, west of the chapel
   w420670736: residenceHall, // Casa Rodriguez
   w420830318: residenceHall, // Ignatian Commons

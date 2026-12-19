@@ -132,7 +132,12 @@ async function main() {
       if (!buildings.grid.at(x, z).some(b => inside(b.rings, x, z) && (!b.solids || b.solids.some(w => inside(w.rings, x, z))))) { player.go(x, z); return; }
     }
   };
-  goNear(sp.x, sp.z); player.look(sp.yaw, -0.12);
+  // Share a walk-up view of Doheny without changing the normal chapel start.
+  if (name === 'lmu' && new URLSearchParams(location.search).get('start') === 'doheny') {
+    goNear(1760, -588.5); player.look(-Math.PI / 2, 0.12);
+  } else {
+    goNear(sp.x, sp.z); player.look(sp.yaw, -0.12);
+  }
 
   // place names: the smallest named area under the player, at most 4 times a second
   const named = data.areas.filter(a => a.name).map(a => ({ name: a.name, rings: a.rings.map(toPts) })).map(a => ({ ...a, size: Math.abs(area(a.rings[0])) })).sort((a, b) => a.size - b.size);
