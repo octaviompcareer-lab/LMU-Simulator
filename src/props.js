@@ -26,14 +26,22 @@ function prototypes() {
     paint(nonIdx(new THREE.CylinderGeometry(0.33, 0.33, 0.12, 10).translate(0, 1.0, 0)), '#2c2f2c'),
     paint(nonIdx(new THREE.CylinderGeometry(0.31, 0.31, 0.06, 10).translate(0, 0.7, 0)), '#8e2d3c'),
   ]);
-  return [lamp, bench, can];
+  // the plain modern post by the film school and along the east side: a straight pole with a flat lamp head
+  const modern = mergeGeometries([
+    paint(nonIdx(new THREE.CylinderGeometry(0.07, 0.09, 5, 6).translate(0, 2.5, 0)), '#8d9196'),
+    paint(nonIdx(new THREE.BoxGeometry(0.75, 0.1, 0.3).translate(0.3, 5.0, 0)), '#6c7075'),
+    paint(nonIdx(new THREE.BoxGeometry(0.5, 0.03, 0.22).translate(0.35, 4.94, 0)), '#ffe7b0'),
+  ]);
+  return [lamp, bench, can, modern];
 }
 
 export function buildProps(data, heightAt, buildings, ground) {
   const campus = data.areas.filter(a => a.k === 'campus' && /Loyola/.test(a.name || '')).map(a => a.rings.map(toPts));
-  const r = rng(7), items = [[], [], []]; // lamps, benches, cans: [x, z, yaw]
+  const r = rng(7), items = [[], [], [], []]; // lamps, benches, cans, modern posts: [x, z, yaw]
+  const modern = (x, z) => (x > 1488 && x < 1590 && z > -512 && z < -380) || (x > 1735 && z > -540 && z < -300); // film school and arts center; Pereira and the east lots
+  const lone = (x, z) => ![items[0], items[3]].some(l => l.some(q => Math.hypot(q[0] - x, q[1] - z) < 17)); // where walks run side by side, one lamp serves both
   const onCampus = (x, z) => campus.some(c => inside(c, x, z));
-  const free = (x, z) => !buildings.grid.at(x, z).some(b => inside(b.rings, x, z) || (b.floors && b.floors.some(f => x > f.x0 - 1 && x < f.x1 + 1 && z > f.z0 - 1 && z < f.z1 + 1)) || b.keepClear?.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r));
+  const free = (x, z) => Math.hypot(x - 906, z + 55) > 18 && Math.hypot(x - 1602, z + 758) > 14 && !buildings.grid.at(x, z).some(b => inside(b.rings, x, z) || (b.floors && b.floors.some(f => x > f.x0 - 1 && x < f.x1 + 1 && z > f.z0 - 1 && z < f.z1 + 1)) || b.keepClear?.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r));
   for (const p of data.paths) {
     if (p.k === 'steps') continue;
     const pts = toPts(p.p), lampStep = p.k === 'road' ? 38 : 30;
@@ -44,7 +52,7 @@ export function buildProps(data, heightAt, buildings, ground) {
       const ux = (bx - ax) / L, uz = (bz - az) / L, side = p.w / 2 + 0.7;
       for (let t = carry; t < L; t += lampStep) {
         const s = (Math.floor(t / lampStep) % 2 ? 1 : -1), x = ax + ux * t - uz * side * s, z = az + uz * t + ux * side * s;
-        if (onCampus(x, z) && free(x, z)) items[0].push([x, z, 0]);
+        if (onCampus(x, z) && free(x, z) && lone(x, z)) items[modern(x, z) ? 3 : 0].push([x, z, Math.atan2(uz * s, -ux * s) - Math.PI / 2]);
       }
       carry = ((carry - L) % lampStep + lampStep) % lampStep;
       if (p.k === 'path') {
@@ -73,5 +81,5 @@ export function buildProps(data, heightAt, buildings, ground) {
     group.add(mesh);
   }
   const update = cam => { for (const m of group.children) m.visible = m.boundingSphere.center.distanceTo(cam) - m.boundingSphere.radius < FAR; };
-  return { group, update, stats: { lamps: items[0].length, benches: items[1].length, cans: items[2].length, drawCalls: group.children.length } };
+  return { group, update, stats: { lamps: items[0].length + items[3].length, benches: items[1].length, cans: items[2].length, drawCalls: group.children.length } };
 }

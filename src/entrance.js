@@ -75,7 +75,7 @@ export function buildEntrance(heightAt, material, paths) {
     add(new THREE.CylinderGeometry(0.1, 0.14, 8, 8).translate(x, y + 4, z), C.pole);
     for (const s of [-1, 1]) { const ex = x + m.dir[1] * s * 1.2, ez = z - m.dir[0] * s * 1.2; box((x + ex) / 2, (z + ez) / 2, 0.08, 2.4, y + 7.6, y + 7.7, C.pole, Math.atan2(m.dir[1], m.dir[0])); add(new THREE.BoxGeometry(0.45, 0.35, 0.45).translate(ex, y + 7.45, ez), '#fff0c4'); }
     const geo = new THREE.PlaneGeometry(1.6, 1.6); // two banners side by side: blue LMU and crimson LIONS
-    const mm = new THREE.Mesh(geo, bmat); mm.position.set(x, y + 5.6, z); mm.rotation.y = -Math.atan2(m.dir[1], m.dir[0]); group.add(mm); const back = mm.clone(); back.rotation.y += Math.PI; back.scale.x = -1; group.add(back); // readable from both sides
+    const mm = new THREE.Mesh(geo, bmat); mm.position.set(x, y + 5.6, z); mm.rotation.y = -Math.atan2(m.dir[1], m.dir[0]) + Math.PI / 2; group.add(mm); const back = mm.clone(); back.rotation.y += Math.PI; group.add(back); // one face for each direction, both the right way round
     box(x, z, 0.06, 1.8, y + 6.45, y + 6.5, C.pole, Math.atan2(m.dir[1], m.dir[0]) + Math.PI / 2);
   });
   // Leavey Gate: booth, bollards, boom gates, plaque, golf cart
@@ -102,7 +102,7 @@ export function buildEntrance(heightAt, material, paths) {
     const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.42), new THREE.MeshBasicMaterial({ map: plaque, toneMapped: false }));
     const [qx, qz] = P(0, -0.96); pm.position.set(qx, y + 0.83, qz); pm.rotation.y = Math.atan2(-n[0], -n[1]); group.add(pm);
   }
-  // Lincoln Boulevard intersection: signal poles with mast arms, crosswalks, a street-name sign, the fencing
+  // Lincoln Boulevard intersection: signal poles with mast arms, crosswalks, a street-name sign
   {
     const roads = paths.filter(p => p.k === 'road').map(p => ({ w: p.w || 7, pts: Array.from({ length: p.p.length / 2 }, (_, i) => [p.p[i * 2], p.p[i * 2 + 1]]) }))
       .filter(r => r.pts.some(([x, z]) => Math.hypot(x - NODE[0], z - NODE[1]) < 120));
@@ -151,18 +151,20 @@ export function buildEntrance(heightAt, material, paths) {
       }
       return best;
     };
-    const fSpot = corner(1, 13), sSpot = corner(-1, 5, 22); // fountain on the right going up, sign on the left, the sign up the drive clear of the signal poles
+    const fSpot = { x: 906, z: -55 }, sSpot = corner(-1, 5, 22); // fountain on the right going up, sign on the left, the sign up the drive clear of the signal poles
     let spot = null;
     if (fSpot) {
-      const fx = fSpot.x, fz = fSpot.z, fy = hy(fx, fz), R = 10.5; spot = [fx, fz];
-      add(new THREE.CylinderGeometry(R, R, 0.08, 40).translate(fx, fy + 0.18, fz), '#3f7f98');            // water
-      add(new THREE.CylinderGeometry(R + 0.4, R + 0.6, 0.9, 40).translate(fx, fy - 0.35, fz), '#6f6a60');   // pond bed
-      for (let i = 0; i < 70; i++) { // boulders round the rim, a few spilling inward
-        const t = i / 70 * Math.PI * 2 + (i % 3) * 0.02, rr = R + 0.3 + ((i * 37) % 10) / 10 * 1.4, x = fx + Math.cos(t) * rr, z = fz + Math.sin(t) * rr, s = 0.55 + ((i * 53) % 10) / 10 * 0.6;
-        add(new THREE.DodecahedronGeometry(s, 0).scale(1.3, 0.75, 1.1).rotateY(i).translate(x, hy(x, z) + s * 0.35, z), ['#8d8a83', '#a3a099', '#77746d', '#b3aea3'][i % 4]);
-      }
-      for (let i = 0; i < 9; i++) { const t = i / 9 * Math.PI * 2, x = fx + Math.cos(t) * 2.2, z = fz + Math.sin(t) * 2.2;
-        add(new THREE.DodecahedronGeometry(0.7, 0).scale(1.2, 0.6, 1.2).translate(x, fy + 0.1, z), '#8d8a83'); }
+      const fx = fSpot.x, fz = fSpot.z, fy = hy(fx, fz), R = 15.2; spot = [fx, fz];
+      // a wide round bed of pale grey cobbles that follows the slope, with a small pool in the middle for the jet
+      const lie = (r, h, col, rings = 6) => { const geo = new THREE.RingGeometry(0.01, r, 40, rings).rotateX(-Math.PI / 2), p = geo.attributes.position;
+        for (let i = 0; i < p.count; i++) { const x = p.getX(i) + fx, z = p.getZ(i) + fz; p.setXYZ(i, x, hy(x, z) + h, z); } geo.computeVertexNormals(); add(geo, col); };
+      lie(R + 0.5, 0.1, '#d8d2c5'); lie(R, 0.18, '#a9a69e');
+      const stone = ['#c9c7c0', '#b5b2aa', '#dad7cf', '#9d9a92', '#c0bdb5'];
+      for (let i = 0; i < 620; i++) { const t = i * 2.39996 + Math.sin(i * 91.7) * 0.09, rr = Math.min(R - 0.2, 3.9 + Math.sqrt((i + 0.5) / 620) * (R - 4.1) + Math.sin(i * 47.3) * 0.35), x = fx + Math.cos(t) * rr, z = fz + Math.sin(t) * rr, s = 0.36 + ((i * 53) % 10) / 10 * 0.24;
+        add(new THREE.OctahedronGeometry(s, 0).scale(1.25, 0.6, 1.1).rotateY(i).translate(x, hy(x, z) + 0.28, z), stone[Math.floor(Math.abs(Math.sin(i * 12.9)) * 5)]); }
+      add(new THREE.CylinderGeometry(3.7, 3.7, 1.6, 28).translate(fx, fy - 0.45, fz), '#8d8a83'); add(new THREE.CylinderGeometry(3.4, 3.4, 0.04, 28).translate(fx, fy + 0.37, fz), '#3f7f98');
+      for (let i = 0; i < 22; i++) { const t = i / 22 * Math.PI * 2, x = fx + Math.cos(t) * 3.7, z = fz + Math.sin(t) * 3.7; // the pool's rim
+        add(new THREE.DodecahedronGeometry(0.62, 0).scale(1.2, 0.7, 1.1).rotateY(i).translate(x, fy + 0.35, z), stone[i % 5]); }
       const mist = (op) => new THREE.MeshBasicMaterial({ color: '#f2f8fb', transparent: true, opacity: op, depthWrite: false, fog: true });
       const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 1.3, 20, 14, 1, true).translate(fx, fy + 10.2, fz), mist(0.55)); group.add(jet);
       const core = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.5, 18, 10, 1, true).translate(fx, fy + 9.2, fz), mist(0.7)); group.add(core);
@@ -172,6 +174,11 @@ export function buildEntrance(heightAt, material, paths) {
       for (let i = 0; i < 6; i++) { const t = i / 6 * Math.PI * 2, x = fx + Math.cos(t) * 3, z = fz + Math.sin(t) * 3; // ring of small jets
         group.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.35, 3.2, 8, 1, true).translate(x, fy + 1.8, z), mist(0.5))); }
     }
+    // across the drive, on the sign side: a round clay-coloured planter in a mown green slope and an oval bed below it
+    { const disc = (cx, cz, rx, rz, a, col, h) => { const geo = new THREE.CircleGeometry(1, 36).rotateX(-Math.PI / 2).scale(rx, 1, rz).rotateY(-a), p = geo.attributes.position;
+        for (let i = 0; i < p.count; i++) { const x = p.getX(i) + cx, z = p.getZ(i) + cz; p.setXYZ(i, x, hy(x, z) + h, z); } geo.computeVertexNormals(); add(geo, col); };
+      disc(879, -115, 10.6, 10.6, 0, C.curb, 0.1); disc(879, -115, 10, 10, 0, '#c9ab86', 0.16); disc(862, -88, 9, 4.6, -0.85, C.curb, 0.1); disc(862, -88, 8.4, 4, -0.85, '#7a5a44', 0.16);
+      for (let i = 0; i < 26; i++) { const t = i * 2.4, r = Math.sqrt((i * 0.618) % 1), u = Math.cos(t) * r * 7.6, v = Math.sin(t) * r * 3.3, x = 862 + u * Math.cos(-0.85) - v * Math.sin(-0.85), z = -88 + u * Math.sin(-0.85) + v * Math.cos(-0.85); add(new THREE.IcosahedronGeometry(0.5, 0).scale(1, 0.75, 1).translate(x, hy(x, z) + 0.4, z), ['#c8264a', '#6b8a45', '#e0a63c'][i % 3]); } }
     if (sSpot) {
       const cx = sSpot.x, cz = sSpot.z, face = Math.atan2(NODE[1] - cz, NODE[0] - cx); // the wall faces the junction
       // a shallow arc, its middle nearest the junction: centre of curvature further from the road
@@ -201,14 +208,6 @@ export function buildEntrance(heightAt, material, paths) {
         add(new THREE.CylinderGeometry(0.22, 0.32, H, 7).translate(x, y + H / 2, z), '#8a7a63');
         for (let j = 0; j < 11; j++) { const q = j / 11 * Math.PI * 2; add(new THREE.ConeGeometry(0.5, 4.2, 4).scale(1, 1, 0.25).translate(0, 2.1, 0).rotateX(Math.PI / 2 + 0.55).rotateY(-q + Math.PI / 2).translate(x, y + H, z), j % 2 ? '#6d8a45' : '#5d7d3c'); }
       }
-    }
-    // black construction fencing along the drive's west side, past the junction
-    const f0 = [NODE[0] + LM[0] * 30 - LM[1] * 14, NODE[1] + LM[1] * 30 + LM[0] * 14];
-    for (let s = 0; s < 26; s += 2.5) {
-      const x = f0[0] + LM[0] * s, z = f0[1] + LM[1] * s, y = hy(x, z);
-      if (!clear(x, z) || (spot && Math.hypot(x - spot[0], z - spot[1]) < 14)) continue;
-      box(x, z, 2.5, 0.06, y, y + 1.9, C.fence, Math.atan2(LM[1], LM[0]));
-      add(new THREE.CylinderGeometry(0.04, 0.04, 2.0, 5).translate(x - LM[0] * 1.25, y + 1.0, z - LM[1] * 1.25), '#555');
     }
   }
   group.add(k.mesh(material, 0));

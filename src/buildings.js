@@ -115,7 +115,7 @@ function pitchedRoof(B, box, shape, eave, rise, wallCol, roofCol, base) {
   }
 }
 
-export function buildBuildings(data, heightAt, skip = new Set(), roofs = {}) {
+export function buildBuildings(data, heightAt, skip = new Set(), roofs = {}, styles = {}) {
   const chunks = new Map(), grid = new Grid(16), records = [];
   let extruded = 0;
   // Most of the map has no roof tags. Around here the honest default is a clay-tile hip roof: the campus is Spanish
@@ -131,7 +131,7 @@ export function buildBuildings(data, heightAt, skip = new Set(), roofs = {}) {
   const wallBase = new THREE.Color(palette.wall), hsl = {};
   wallBase.getHSL(hsl);
   for (const b of data.buildings) {
-    const rings = b.rings.map(toPts), outer = rings[0];
+    const rings = b.rings.map(toPts), outer = rings[0], own = styles[b.id] || {}; // this building's own colours and windows
     // level pad: median ground along the outline (sampled every ~4 m)
     const g = [];
     for (let i = 0; i < outer.length; i++) {
@@ -151,17 +151,18 @@ export function buildBuildings(data, heightAt, skip = new Set(), roofs = {}) {
     const key = `${Math.floor((x0 + x1) / 2 / CHUNK)},${Math.floor((z0 + z1) / 2 / CHUNK)}`;
     if (!chunks.has(key)) chunks.set(key, new Batch());
     const B = chunks.get(key), j = hash(b.id);
-    const wall = new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l + (j - 0.5) * 2 * palette.wallJitter).toArray();
+    const wall = own.wall ? rgb(own.wall) : new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l + (j - 0.5) * 2 * palette.wallJitter).toArray();
     // facade grammar: floor height from levels, window size and rhythm varied per building
-    const small = SMALL.has(b.kind), fh = b.lv ? Math.min(5, Math.max(2.8, (b.h - 1.5) / b.lv)) : small ? 2.9 : 3.6;
-    const ww = small ? 1.0 : 1.2 + hash(b.id + 'w') * 0.8, style = [fh, ww, ww + (small ? 1.8 : 1.1 + hash(b.id + 'b') * 1.4), 0];
+    const small = SMALL.has(b.kind), lv = own.lv || b.lv, fh = lv ? Math.min(5, Math.max(2.4, (b.h - (own.lv ? 0.6 : 1.5)) / lv)) : small ? 2.9 : 3.6;
+    const ww = own.win ? own.win[0] : small ? 1.0 : 1.2 + hash(b.id + 'w') * 0.8, style = [fh, ww, own.win ? own.win[1] : ww + (small ? 1.8 : 1.1 + hash(b.id + 'b') * 1.4), 0];
 
+    const onCampus = campus.some(r => inside(r, ...outer[0]));
     const roof = autoRoof(b, outer), box = roof ? obb(outer) : null;
     const pitched = box && rings.length === 1 && area(outer) / box[6] > 0.72;
     if (pitched) {
       const rise = Math.min(box[5] / 2 * Math.tan(THREE.MathUtils.degToRad(small ? 35 : 28)), b.h * 0.45), eave = top - rise;
       for (const r of rings) walls(B, r, foot, eave, base, eave - base, wall, 1, style);
-      pitchedRoof(B, box, roof, eave, rise, wall, rgb(palette.roofPitched, 0.92 + j * 0.16), base);
+      pitchedRoof(B, box, roof, eave, rise, wall, onCampus ? rgb(palette.roofPitched, 0.92 + j * 0.16) : rgb(palette.shingles[Math.floor(hash(b.id + 'r') * palette.shingles.length)], 0.9 + j * 0.2), base);
     } else if (area(outer) > 80) { // flat roof with a 0.7 m parapet
       const par = top + 0.7, trim = rgb(palette.trim), ins = rings.map(r => inset(r, 0.3));
       for (const r of rings) walls(B, r, foot, par, base, par - base, wall, 1, style);
@@ -169,7 +170,7 @@ export function buildBuildings(data, heightAt, skip = new Set(), roofs = {}) {
       rings.forEach((r, k) => { const s = ins[k]; // parapet top
         for (let i = 0; i < r.length; i++) { const n = (i + 1) % r.length;
           B.quad([[r[i][0], par, r[i][1]]], [[r[n][0], par, r[n][1]]], [[s[n][0], par, s[n][1]]], [[s[i][0], par, s[i][1]]], [0, 1, 0], trim); } });
-      cap(B, ins, top, rgb(palette.roof, 0.94 + j * 0.12));
+      cap(B, ins, top, own.roof ? rgb(own.roof) : rgb(palette.roof, 0.94 + j * 0.12));
     } else {
       for (const r of rings) walls(B, r, foot, top, base, top - base, wall, 1, style);
       cap(B, rings, top, rgb(palette.roof));

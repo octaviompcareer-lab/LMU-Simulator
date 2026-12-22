@@ -159,7 +159,7 @@ const PARKS = [
 ];
 const atP = (P, r, th) => { const a = Math.atan2(P.u[1], P.u[0]); return [P.H[0] + Math.cos(a + th) * r, P.H[1] + Math.sin(a + th) * r]; };
 // Page's outfield wall, left-field pole round to the right-field pole
-const PAGE_WALL = (() => { const P = PARKS[0]; return [atP(P, P.R, -Math.PI / 4), [1856, -127], [1848, -114], [1832, -105.5], atP(P, P.R, Math.PI / 4)]; })();
+const PAGE_WALL = (() => { const P = PARKS[0]; return [atP(P, P.R, -Math.PI / 4), [1856.5, -136], [1854.6, -126], [1850, -117], [1842.5, -110], [1832, -105.6], [1822, -104.4], atP(P, P.R, Math.PI / 4)]; })();
 const CLAY = [1734, -166, 1757, -133];   // the clay practice area between the first-base stand and the Lion Cage
 
 function diamondTexture(P) {
@@ -167,7 +167,7 @@ function diamondTexture(P) {
   c.width = Math.ceil((X1 - X0) * ppm); c.height = Math.ceil((Z1 - Z0) * ppm); const g = c.getContext('2d');
   g.scale(ppm, ppm); g.translate(-X0, -Z0);
   g.fillStyle = '#4f8a3c'; g.fillRect(X0, Z0, X1 - X0, Z1 - Z0);
-  const [hx, hz] = P.H, a = Math.atan2(P.u[1], P.u[0]), dirt = '#b9825a';
+  const [hx, hz] = P.H, a = Math.atan2(P.u[1], P.u[0]), dirt = P.soft ? '#b9825a' : '#b0654c'; // Page: red clay
   if (P.soft) {
     for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)';   // mowing rings
       g.beginPath(); g.arc(hx, hz, P.R * (i + 1) / 16, a - Math.PI / 4, a + Math.PI / 4); g.arc(hx, hz, P.R * i / 16, a + Math.PI / 4, a - Math.PI / 4, true); g.fill(); }
@@ -189,7 +189,11 @@ function diamondTexture(P) {
     g.fillStyle = '#a77352'; for (const z of [-160, -152, -144]) { g.beginPath(); g.arc(cx0 + 4, z, 1.6, 0, Math.PI * 2); g.fill(); }   // bullpen mounds
     g.fillStyle = '#3f7a33'; g.fillRect(cx0 + 12, cz0 + 2, 9, 6);                                     // a patch of turf with a plate
   }
-  g.fillStyle = dirt; g.beginPath(); g.moveTo(hx, hz); g.arc(hx, hz, P.inf + 0.5, a - Math.PI / 4 - 0.06, a + Math.PI / 4 + 0.06); g.closePath(); g.fill();   // infield dirt
+  g.fillStyle = dirt;                                                                                 // infield dirt
+  if (P.soft) { g.beginPath(); g.moveTo(hx, hz); g.arc(hx, hz, P.inf + 0.5, a - Math.PI / 4 - 0.06, a + Math.PI / 4 + 0.06); g.closePath(); g.fill(); }
+  else { // a wide arc struck from the mound, kept inside the foul lines
+    g.save(); g.translate(hx, hz); g.rotate(a - Math.PI / 4); g.beginPath(); g.rect(-1.6, -1.6, 60, 60); g.clip();
+    const m = P.mound * Math.SQRT1_2; g.beginPath(); g.arc(m, m, 29, 0, Math.PI * 2); g.fill(); g.restore(); }
   g.save(); g.translate(hx, hz); g.rotate(a - Math.PI / 4);
   if (!P.soft) { g.fillStyle = '#5a9a44'; g.fillRect(1.8, 1.8, P.base - 3.6, P.base - 3.6);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) & 1) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(1.8 + i * (P.base - 3.6) / 4, 1.8 + j * (P.base - 3.6) / 4, (P.base - 3.6) / 4, (P.base - 3.6) / 4); } }
@@ -371,7 +375,7 @@ export function buildBallparks(heightAt, material) {
       add(new THREE.CylinderGeometry(1, 1, 0.12, 20).scale(7, 1, 5).translate(cx, y + 0.06, cz), '#8fbf5a');
       add(new THREE.CylinderGeometry(1, 1, 0.14, 14).scale(2.2, 1, 1.6).translate(cx + 6.5, y + 0.07, cz + 3.5), '#e6d6a8');
       box(cx - 2, cz + 1, 0.05, 0.05, y, y + 1.8, '#f4f2ee'); box(cx - 1.75, cz + 1, 0.5, 0.02, y + 1.45, y + 1.8, '#c8243a'); }
-    for (const x of [1803, 1809, 1815, 1821, 1827]) euc(x, -222.5 - (x % 3) * 0.6, 0.9 + (x % 4) * 0.06);   // the eucalyptus between Page and Smith
+    for (const x of [1796, 1803, 1809, 1846, 1852]) euc(x, -211.5 - (x % 3) * 0.6, 0.9 + (x % 4) * 0.06);   // the eucalyptus between Page and Smith
     for (let x = 1766; x < 1860; x += 13) { const L = 11.8, mx = x + L / 2, y = hy(mx, -99.5);
       box(mx, -99.5, L, 0.12, y - 0.2, y + 2.6, '#c8ccca'); for (const d of [0, L]) box(x + d, -99.5, 0.15, 0.15, y - 0.2, y + 2.8, '#7c8184'); }
   }

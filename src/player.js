@@ -2,6 +2,8 @@
 //
 // - WASD to walk (relative to where the camera looks), Shift to sprint, Space to jump. The arrow keys turn and tilt
 //   the camera; or click the canvas for pointer lock and the mouse does.
+// - Touch: a thumb on the left half of the screen is a joystick (push it all the way to run), a drag on the right half
+//   looks around, and jump() is for an on-screen button. onStick(origin, offset) lets the page draw the joystick.
 // - bounds (optional (x, z) => bool): the player can't leave where it's true (LMU: the campus; off-campus is closed for now). Pushing at
 //   the edge slides along it and calls onBlocked.
 // - Collision is 2D against building footprints (cheap, exact enough), plus terrain height from heightAt(), so the
@@ -23,7 +25,7 @@ import { RIDES, ORDER, buildRides } from './rides.js';
 const TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55;
 
-export function createPlayer({ camera, dom, heightAt, buildings, bounds = null, onBlocked = () => {} }) {
+export function createPlayer({ camera, dom, heightAt, buildings, bounds = null, onBlocked = () => {}, onStick = () => {} }) {
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
   const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, mode: 'walk', speed: 0, push: 0, crank: 0, spin: 0, lastMouse: 0, lean: 0 };
   const keys = new Set();
@@ -67,13 +69,38 @@ export function createPlayer({ camera, dom, heightAt, buildings, bounds = null, 
   addEventListener('keydown', e => {
     if (e.code.startsWith('Arrow') && (e.target === document.body || e.target === dom)) e.preventDefault(); // no page scroll
     keys.add(e.code);
-    if (e.code === 'Space' && st.ground && st.mode !== 'fly') { st.vy = st.mode === 'walk' ? 5 : 4; st.ground = false; }
+    if (e.code === 'Space') jump();
     const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
     if (n >= 0) setRide(ORDER[n]);
   });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
-  dom.addEventListener('click', () => { try { dom.requestPointerLock?.()?.catch?.(() => {}); } catch {} });
+  // touch: the first finger on the left half walks, the first on the right half looks
+  const STICK = 52, stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 }, eye = { id: null, x: 0, y: 0 };
+  let touched = false;
+  dom.addEventListener('pointerdown', e => {
+    touched = e.pointerType === 'touch';
+    if (!touched) return;
+    e.preventDefault();
+    try { dom.setPointerCapture(e.pointerId); } catch {} // the finger may already be up
+    if (e.clientX < innerWidth / 2 && stick.id === null) { Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }); onStick([stick.x0, stick.y0], [0, 0]); }
+    else if (eye.id === null) Object.assign(eye, { id: e.pointerId, x: e.clientX, y: e.clientY });
+  });
+  dom.addEventListener('pointermove', e => {
+    if (e.pointerId === stick.id) {
+      const dx = e.clientX - stick.x0, dy = e.clientY - stick.y0, d = Math.max(STICK, Math.hypot(dx, dy));
+      stick.x = dx / d; stick.y = dy / d; onStick([stick.x0, stick.y0], [stick.x * STICK, stick.y * STICK]);
+    } else if (e.pointerId === eye.id) {
+      st.lastMouse = performance.now();
+      st.camYaw -= (e.clientX - eye.x) * 0.006;
+      st.camPitch = Math.min(0.9, Math.max(-1.2, st.camPitch - (e.clientY - eye.y) * 0.005));
+      eye.x = e.clientX; eye.y = e.clientY;
+    }
+  });
+  const lift = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; onStick(null); } if (e.pointerId === eye.id) eye.id = null; };
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) dom.addEventListener(ev, lift);
+  const jump = () => { if (st.ground && st.mode !== 'fly') { st.vy = st.mode === 'walk' ? 5 : 4; st.ground = false; } };
+  dom.addEventListener('click', () => { if (touched) return; try { dom.requestPointerLock?.()?.catch?.(() => {}); } catch {} });
   addEventListener('mousemove', e => {
     if (document.pointerLockElement !== dom) return;
     st.lastMouse = performance.now();
@@ -140,6 +167,8 @@ export function createPlayer({ camera, dom, heightAt, buildings, bounds = null, 
     if (keys.has('KeyS')) move.sub(fwd);
     if (keys.has('KeyD')) move.add(right);
     if (keys.has('KeyA')) move.sub(right);
+    const push = Math.hypot(stick.x, stick.y), pushing = push > 0.15;
+    if (pushing) move.addScaledVector(fwd, -stick.y).addScaledVector(right, stick.x);
     // arrow keys look around, like the mouse
     const turn = (keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0), tilt = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0);
     if (turn || tilt) {
@@ -147,7 +176,7 @@ export function createPlayer({ camera, dom, heightAt, buildings, bounds = null, 
       st.camYaw += turn * 2.0 * dt;
       st.camPitch = Math.min(0.9, Math.max(-1.2, st.camPitch - tilt * 1.2 * dt));
     }
-    st.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    st.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight') || push > 0.96;
     const x0 = pos.x, z0 = pos.z, y0 = groundAt(x0, z0, pos.y), ride = RIDES[st.mode], flying = st.mode === 'fly', riding = st.mode !== 'walk' && !flying;
     let climb = 0;
     let turned = 0;
@@ -161,7 +190,7 @@ export function createPlayer({ camera, dom, heightAt, buildings, bounds = null, 
       pos.y = Math.min(y0 + 450, pos.y + climb * v * 0.6 * dt);
     } else if (!riding) {
       if (move.lengthSq() > 0) {
-        move.normalize().multiplyScalar((st.sprint ? SPRINT : WALK) * dt);
+        move.normalize().multiplyScalar((st.sprint ? SPRINT : pushing ? WALK * (0.4 + 0.6 * push) : WALK) * dt);
         pos.add(move);
         const want = Math.atan2(-move.x, -move.z); // turn toward where it walks
         st.yaw += wrap(want - st.yaw) * Math.min(1, dt * 12);
@@ -233,11 +262,11 @@ export function createPlayer({ camera, dom, heightAt, buildings, bounds = null, 
       if (st.mode === 'skate') {
         // side-on stance; the back foot pushes while speeding up, arms out for balance, an ollie tips the board
         man.rotation.y = Math.PI / 2;
-        const pushing = st.ground && move.lengthSq() > 0 && st.speed < (st.sprint ? ride.boost : ride.max) - 0.3;
-        st.push = pushing ? (st.push + dt * 1.4) % 1 : 0;
+        const kicking = st.ground && move.lengthSq() > 0 && st.speed < (st.sprint ? ride.boost : ride.max) - 0.3;
+        st.push = kicking ? (st.push + dt * 1.4) % 1 : 0;
         const kick = Math.max(0, Math.sin(st.push * TAU));
         legs[0].position.x = -0.2; legs[1].position.x = 0.2;
-        legs[0].rotation.z = -0.12 - kick * 0.5; legs[0].scale.y = 1 - kick * 0.06 + (pushing ? 0.12 * kick : 0);
+        legs[0].rotation.z = -0.12 - kick * 0.5; legs[0].scale.y = 1 - kick * 0.06 + (kicking ? 0.12 * kick : 0);
         legs[1].rotation.z = 0.12; legs[1].scale.y = 0.94;
         man.position.y = ride.deck - 0.05 + kick * 0.0;
         arms[0].rotation.set(0.15, 0, -0.55 - kick * 0.2); arms[1].rotation.set(-0.15, 0, 0.6);
@@ -279,7 +308,7 @@ export function createPlayer({ camera, dom, heightAt, buildings, bounds = null, 
   }
 
   return {
-    rig, pos, state: st, update, setRide, onRide: f => listeners.push(f),
+    rig, pos, state: st, update, setRide, jump, onRide: f => listeners.push(f),
     go(x, z) { pos.set(x, groundAt(x, z, 1e4), z); st.vy = 0; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
   };

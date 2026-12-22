@@ -51,8 +51,7 @@ export function buildRoadside(heightAt, material, paths, blocked) {
         const cx = ax + d[0] * (s + 0.75), cz = az + d[1] * (s + 0.75);
         if (!inBox(cx, cz)) continue;
         const y = heightAt(cx, cz);
-        // road paint: dashed lane line down the middle, solid edge lines
-        if (Math.floor(s / 1.5) % 4 < 2) box(cx, cz, 1.5, 0.14, y + 0.03, y + 0.07, C.line, ang);
+        // road paint: solid edge lines (ground.js paints the yellow centre line)
         for (const side of [-1, 1]) {
           const ex = cx + n[0] * side * (half - 0.45), ez = cz + n[1] * side * (half - 0.45);
           box(ex, ez, 1.52, 0.13, heightAt(ex, ez) + 0.03, heightAt(ex, ez) + 0.07, C.line, ang);

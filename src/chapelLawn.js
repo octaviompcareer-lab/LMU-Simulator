@@ -14,6 +14,7 @@ export const EXTRA = { lmu: {
     // one row of stalls along Lot I's east edge, bending with the lawn
     { k: 'paving', name: 'Chapel Parking (West)', rings: [flat([[1534, -796], ...CURVE, [1566, -767], [1556, -767], [1537, -786]])] },
     { k: 'grass', name: 'Chapel Lawn', rings: [flat([...CURVE, [1578, -770], [1575, -796], [1567, -811], [1545, -811]])] },
+    { k: 'paving', name: 'Chapel Forecourt', rings: [flat([[1589, -768], [1615.4, -768], [1615.4, -748.6], [1589, -748.6]])] },
   ],
 }};
 

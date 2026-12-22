@@ -74,11 +74,15 @@ export function stRoberts({ building, material }) {
   return k.mesh(material, building.base);
 }
 
-// Von der Ahe: rows of tilted solar panels over most of the roof, kept a metre in from the edge
+// Von der Ahe: tilted solar panels in three blocks (satellite), a long blue skylight between them
 export function vonDerAhe({ building, material, heightAt }) {
   const k = kit(), { add } = k, ring = building.rings[0], H = building.h + 0.2;
   const [x0, z0, x1, z1] = building.box, inner = offset(ring, -1.5);
+  const blocks = [[1502, -575, 1517.5, -561], [1503, -551, 1519, -536], [1537.5, -567, 1579, -534]], sky = [1521, -563.5, 1535, -539];
+  k.box((sky[0] + sky[2]) / 2, (sky[1] + sky[3]) / 2, sky[2] - sky[0], sky[3] - sky[1], H, H + 0.7, '#e9e6df'); k.box((sky[0] + sky[2]) / 2, (sky[1] + sky[3]) / 2, sky[2] - sky[0] - 0.6, sky[3] - sky[1] - 0.6, H + 0.7, H + 0.8, '#7fa6c4');
+  for (let x = sky[0] + 1.6; x < sky[2] - 0.5; x += 1.6) k.box(x, (sky[1] + sky[3]) / 2, 0.08, sky[3] - sky[1] - 0.6, H + 0.8, H + 0.84, '#dfe6ea');
   for (let z = z0 + 2; z < z1 - 1; z += 2.6) for (let x = x0 + 2; x < x1 - 1; x += 4.2) {
+    if (!blocks.some(([a, b, c, d]) => x > a && x < c && z > b && z < d)) continue;
     if (!inside([inner], x - 1.8, z) || !inside([inner], x + 1.8, z) || !inside([inner], x, z + 1)) continue;
     add(new THREE.BoxGeometry(4.0, 0.06, 1.9).rotateX(-0.22).translate(x, H + 0.85, z), C.panel);
     add(new THREE.BoxGeometry(3.9, 0.5, 0.08).translate(x, H + 0.4, z + 0.8), C.frame);
@@ -257,30 +261,26 @@ export function lawtonPlaza({ building, material, heightAt }) {
   for (let x = 1455; x < 1482; x += 1.1) { const z = -540.5 + (hash(x, 1) - 0.5) * 0.6, g = g0(x, z);
     add(new THREE.ConeGeometry(0.75, 1.5 + hash(x, 2) * 0.5, 5).translate(x, g + 0.8, z), hash(x, 3) > 0.5 ? '#a8946a' : '#93835e'); }
 
-  // seating: rows along a curve that sweeps from the library's south-east corner round to the lawn's south edge,
-  // deepest at the west end and tapering to one row at the east; each row a step higher than the one in front
-  const P0 = [1386, -574], P1 = [1394, -533], P2 = [1452, -538];
-  const at = t => [(1 - t) ** 2 * P0[0] + 2 * (1 - t) * t * P1[0] + t * t * P2[0], (1 - t) ** 2 * P0[1] + 2 * (1 - t) * t * P1[1] + t * t * P2[1]];
-  const N = 28, ROW = 1.0;
-  for (let i = 0; i < N; i++) {
-    const t0 = i / N, t1 = (i + 1) / N, a = at(t0), b = at(t1), dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
-    const nx = dz / L, nz = -dx / L; // toward the lawn (east, then north, of the curve)
-    const rows = Math.max(1, Math.round(6 * (1 - (t0 + t1) / 2) + 0.5)), ang = Math.atan2(dz, dx);
-    for (let r = 0; r < rows; r++) {
-      const off = r * ROW, h = 0.42 * (rows - r), mx = (a[0] + b[0]) / 2 + nx * (off + ROW / 2), mz = (a[1] + b[1]) / 2 + nz * (off + ROW / 2);
-      const g = heightAt(mx, mz) - y0;
-      box(mx, mz, L + 0.15, ROW, g - 0.5, g + h, r === rows - 1 ? C.stepTop : C.step, ang);
-      if (r < rows - 1) box(mx - nx * 0.25, mz - nz * 0.25, L + 0.15, 0.45, g + h, g + h + 0.06, C.wood, ang); // timber seat edge
-    }
-    if (i % 3 === 1) { // planting behind the top row
-      const g = heightAt(a[0] - nx * 1.2, a[1] - nz * 1.2) - y0;
-      add(new THREE.IcosahedronGeometry(0.9, 0).scale(1.3, 0.7, 1.3).translate(a[0] - nx * 1.4, g + 0.5, a[1] - nz * 1.4), C.shrub);
-    }
-  }
+  // seating (satellite): ten broad steps of grass climbing south-west from the lawn, each with a white concrete seat edge.
+  // They fan out from a point at the lawn's south-east corner: P is the edge along the lawn, Q the top edge.
+  const P = [[1404, -575], [1406.5, -563], [1412, -554], [1423, -547.5], [1440, -543.5], [1459, -540.5]], Q = [[1384.5, -565], [1387, -554], [1396, -546.5], [1411, -541.5], [1434, -540], [1458, -539.6]];
+  const curve = (pts, t) => { const n = pts.length - 1, u = Math.min(n - 1e-6, t * n), i = Math.floor(u), f = u - i, g = q => pts[Math.max(0, Math.min(n, q))], c = d => { const a = g(i - 1)[d], b = g(i)[d], e = g(i + 1)[d], h = g(i + 2)[d]; return 0.5 * (2 * b + (e - a) * f + (2 * a - 5 * b + 4 * e - h) * f * f + (3 * b - a - 3 * e + h) * f * f * f); }; return [c(0), c(1)]; };
+  const mid = (r, t) => { const a = curve(P, t), b = curve(Q, t); return [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r]; };
+  const ROWS = 10, N = 26, seats = [], quad = (a, b, c, d, col) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d, ...a, ...c, ...b, ...a, ...d, ...c], 3)); g.computeVertexNormals(); add(g, col); };
+  const level = r => g0(1412, -556) + 0.12 + (r + 1) * 0.33;
+  for (let r = 0; r < ROWS; r++) { const y = level(r);
+    for (let i = 0; i < N; i++) { const t0 = i / N * 0.94, t1 = (i + 1) / N * 0.94, a = mid(r / ROWS, t0), b = mid(r / ROWS, t1), c = mid((r + 1) / ROWS, t1), d = mid((r + 1) / ROWS, t0), L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      quad([a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [d[0], y, d[1]], r % 2 ? '#7f9f50' : '#86a856');
+      box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L + 0.12, 0.5, y - 1.4, y + 0.06, '#eeeae1', Math.atan2(b[1] - a[1], b[0] - a[0]));
+      if (i % 2 === 0) { const e = mid(r / ROWS, (i + 2) / N * 0.94), f = mid((r + 1) / ROWS, (i + 2) / N * 0.94); seats.push({ ring: [a, e, f, d], y: y0 + y }); } } }
+  // the back wall and a planted bank of low shrubs behind the top step
+  for (let i = 0; i < N; i++) { const a = mid(1, i / N * 0.94), b = mid(1, (i + 1) / N * 0.94), L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, y = level(ROWS - 1);
+    box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L + 0.12, 0.5, Math.min(y, g0(...a)) - 1.2, y + 0.4, '#e4dfd4', Math.atan2(b[1] - a[1], b[0] - a[0]));
+    for (const o of [1.4, 2.8, 4.2]) { const x = a[0] + nx * o, z = a[1] + nz * o, g = g0(x, z); add(new THREE.IcosahedronGeometry(0.75, 0).scale(1.2, 0.75, 1.2).translate(x, Math.max(g, y - o * 0.6) + 0.2, z), o === 2.8 ? '#a8946a' : C.shrub); } }
   grp.add(k.mesh(material, y0));
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 0.5).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: stageTexture(), transparent: true, toneMapped: false, depthWrite: false }));
   sign.position.set(1443.45, y0 + 7.9, -561.5); grp.add(sign);
   // walk onto the stage (no footprint collision: it is open on every side)
-  grp.userData = { walls: [], floors: [{ ring: [[1447.5, -570], [1461, -570], [1461, -553], [1447.5, -553]], y: y0 + 0.6 }, { ring: [[1446.3, -569], [1447.5, -569], [1447.5, -554], [1446.3, -554]], y: y0 + 0.3 }] };
+  grp.userData = { walls: [], floors: [{ ring: [[1447.5, -570], [1461, -570], [1461, -553], [1447.5, -553]], y: y0 + 0.6 }, { ring: [[1446.3, -569], [1447.5, -569], [1447.5, -554], [1446.3, -554]], y: y0 + 0.3 }, ...seats] };
   return grp;
 }

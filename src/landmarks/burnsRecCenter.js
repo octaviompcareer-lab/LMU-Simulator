@@ -50,11 +50,20 @@ export default function burnsRecCenter({ building, material, heightAt }) {
     v2.translate(1647, 0, -318.5); add(v2, C.maroon);
     for (let z = -324; z <= -313; z += 3.6) box(1640.6, z, 0.4, 0.4, 0, 6.6, C.column);
     box(1640.6, -318.5, 0.5, 12, 6.3, 6.7, C.column); }
-  // the gym hall behind, a big grey box with a grid of windows
-  const hx = 1700, hz = -340, hw = 44, hd = 34;
-  box(hx, hz, hw, hd, H, 17, C.wall2); box(hx, hz, hw + 0.5, hd + 0.5, 17, 17.6, C.trim);
-  for (const s of [-1, 1]) for (let x = hx - hw / 2 + 3; x < hx + hw / 2 - 2; x += 4.2) box(x, hz + s * (hd / 2 + 0.05), 3.2, 0.12, 11.6, 16, C.glass);
-  for (let z = hz - hd / 2 + 3; z < hz + hd / 2 - 2; z += 4.2) box(hx + hw / 2 + 0.05, z, 0.12, 3.2, 11.6, 16, C.glass);
+  // the gym halls behind (satellite): a grey hall with two raised cream strips, a maroon vault over its east end, and a
+  // second long vault, maroon with a cream middle, on blue columns over the walk to Gersten Pavilion
+  const hall = [1664, -360, 1703, -328];
+  box((hall[0] + hall[2]) / 2, (hall[1] + hall[3]) / 2, hall[2] - hall[0], hall[3] - hall[1], H, 14.6, C.wall2); box((hall[0] + hall[2]) / 2, (hall[1] + hall[3]) / 2, hall[2] - hall[0] + 0.5, hall[3] - hall[1] + 0.5, 14.6, 15.1, C.trim);
+  for (const z of [hall[1] - 0.05, hall[3] + 0.05]) for (let x = hall[0] + 3; x < hall[2] - 2; x += 4.2) box(x, z, 3.2, 0.12, 11.4, 14, C.glass);
+  // a shallow vault: along 'x' or 'z' from s0 to s1, centred c across, w wide, springing at y, rise r
+  const vault = (ax, s0, s1, c, w, y, r, col) => { const R = (w * w / 4 + r * r) / (2 * r), half = Math.asin(w / 2 / R), n = 14;
+    for (let i = 0; i < n; i++) { const t0 = -half + 2 * half * i / n, t1 = t0 + 2 * half / n, t = (t0 + t1) / 2, u = c + R * Math.sin(t), v = y - R + r + R * Math.cos(t), g = new THREE.BoxGeometry(2 * R * Math.sin(half / n) + 0.05, 0.35, s1 - s0);
+      add(ax === 'z' ? g.rotateZ(-t).translate(u, v, (s0 + s1) / 2) : g.rotateZ(-t).rotateY(-Math.PI / 2).translate((s0 + s1) / 2, v, u), col); } };
+  vault('z', -360, -328, 1671, 7.4, 15.1, 1.2, '#efe6bf'); vault('z', -360, -328, 1689, 7.4, 15.1, 1.2, '#efe6bf');
+  box(1715, -344, 23, 32, H, 13.4, C.wall2); vault('z', -361, -327, 1715, 25, 13.4, 3.2, C.maroon);
+  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const u = -11 + i * 2.75, h = 3.2 * (1 - (u / 12.5) ** 2); box(1715 + u, -344 + s * 16, 2.76, 0.4, 13.3, 13.4 + h, C.trim); }
+  for (const [x0, x1, col] of [[1652, 1679.5, C.maroon], [1679.5, 1700.5, '#efe6bf'], [1700.5, 1730, C.maroon]]) vault('x', x0, x1, -308.8, 19.5, 9.6, 2.8, col);
+  for (let x = 1654; x <= 1728; x += 9.2) for (const z of [-317.4, -300]) { const g = g0(x, z); box(x, z, 0.45, 0.45, g - 0.3, 9.8, C.column); if (x < 1720) box(x + 4.6, z, 9.2, 0.3, 9.2, 9.7, C.column); }
 
   // --- the sand volleyball courts between the west front and Loyola Blvd: four courts in a row, nets parallel to the
   // building, palms behind them, tall black posts and a hedge along the road

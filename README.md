@@ -15,7 +15,8 @@ python3 tools/serve.py 5390
 # open http://127.0.0.1:5390/          (add ?play to skip the title screen)
 ```
 
-Click to look around, WASD or arrows to walk, Shift to run, Space to jump.
+Click to look around, WASD or arrows to walk, Shift to run, Space to jump. On a phone, put your left thumb
+on the left half of the screen to walk (push it all the way to run) and drag on the right half to look.
 
 ## What is in it
 
@@ -23,6 +24,11 @@ Click to look around, WASD or arrows to walk, Shift to run, Space to jump.
 - **Controls**: WASD moves, the arrow keys look around (like the mouse). Off-campus areas are closed for now; a glowing band marks the edge.
 - **Leavey side**: Leavey 4–6, O'Malley, McCarthy and Rains Halls with clay-tile roof bands, planted courtyards, terracotta walks and the central lawn.
 - **Drollinger Field**: the turf pitch on top of a walkable three-level parking structure (P1 blue, P2 green, P3 orange), with an entrance on Leavey Rd and switchback ramps along the east wall.
+- **Grounds** matched to the satellite photo: mown lawns, planting beds, curbs, sidewalks and lane lines (`src/ground.js`),
+  five kinds of trees laid out by building, walk and road (`src/campusTrees.js`, single trees in `src/planting.js`), and
+  plazas, hedges, small courts and the bluff path behind the chapel (`src/grounds.js`).
+- The film school, Burns Fine Arts Center, McKay, Pereira, the Bird Nest, Whelan, Desmond, Rosecrans, Arrupe's roof and
+  Gersten Pavilion (`src/landmarks/campusHalls.js`); wall colours and heights per building live in `STYLES`.
 - Real map data for the area from OpenStreetMap (about 7,300 buildings, 4,500 paths and roads, 2,900 trees) and
   USGS 3DEP bare-earth elevation, so the 40 m bluff, the Ballona wetlands, the marina and the beach are where they are.
 - Hand-built landmarks: Sacred Heart Chapel and its clock tower, the William H. Hannon Library, Burns Recreation
@@ -43,7 +49,7 @@ Click to look around, WASD or arrows to walk, Shift to run, Space to jump.
 - Sacred Heart Chapel, open to walk into: the doors stand open at the top of the steps, and inside are pews either
   side of a checkered aisle, white arcades, stained-glass lancets, hanging lanterns, a ribbed vault, the IHS sunburst
   floor and the carved wooden arch with the crucifix. A landmark becomes enterable by returning `userData.walls`,
-  `floors` and `ceiling` (`src/landmarks/sacredHeartChapel.js`). Parking lots east and north of the chapel are
+  `floors` and `ceiling` (`src/landmarks/sacredHeartChapel.js`). Parking Lot W, east of the chapel, is
   added in `src/parking.js` (`EXTRA_LOTS`), since OSM doesn't map them.
 - The chapel lawn west of the chapel: a curved row of stalls along Lot I, two big shade trees, umbrella tables in
   red, orange and white, and red benches by the walks (`src/chapelLawn.js`).

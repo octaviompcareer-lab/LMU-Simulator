@@ -104,8 +104,11 @@ export default function universityHall({ building, material, heightAt }) {
   fbox(BL / 2, BW / 2, BL, BW, RT - 0.4, RT - 0.1, C.roof);
   for (let a = 10; a < BL - 10; a += 6.2) {
     if (Math.abs(a - BL / 2) < 5) continue;
-    for (const [b0, b1] of [[6, 33], [39, 66]]) fbox(a, (b0 + b1) / 2, 4.2, b1 - b0, RT, RT + 0.6, C.solar);
+    for (const [b0, b1] of [[4, 23], [57, 68]]) fbox(a, (b0 + b1) / 2, 4.2, b1 - b0, RT, RT + 0.6, C.solar);
   }
+  // down the middle, the glass roofs of the atriums: white-framed squares with solar louvres and strips of clear glass
+  for (let a = BL - 15; a > 20; a -= 33) { fbox(a, 40, 27.6, 27.6, RT - 0.1, RT + 0.9, '#efede6'); fbox(a, 40, 26.6, 26.6, RT + 0.9, RT + 1, '#a9c6d6');
+    for (let i = 0; i < 8; i++) fbox(a, 28.6 + i * 3.26, 26, 2.1, RT + 1, RT + 1.3, C.solar); for (const d of [-13.6, 0, 13.6]) fbox(a + d, 40, 0.3, 27, RT + 1, RT + 1.5, '#f6f4ee'); }
   for (const [a, b] of [[BL / 2, 18], [BL / 2, 50], [30, 36], [230, 36]]) fbox(a, b, 3.5, 5, RT - 0.1, RT + 2.1, '#d0ccc4');
 
   // the lobby: stone floor, ceiling with light panels, walls, lifts, reception desk, columns, benches, wordmark
@@ -163,6 +166,17 @@ export function universityHallGrounds({ material, heightAt }) {
   floors.push({ ring: PLAZA.slice(), y: G });
   const skirt = (a0, b0, a1, b1) => { const lo = span(heightAt, at(a0, b0), at(a1, b1)); if (lo < G) fbox((a0 + a1) / 2, (b0 + b1) / 2, Math.max(0.3, Math.abs(a1 - a0)), Math.max(0.3, Math.abs(b1 - b0)), lo - 1, G, C.concrete); };
   skirt(12, -36.15, 60, -36.15); skirt(60.15, -36, 60.15, 0);
+  // the south end: two courts with pools on a paved deck, then lawns stepping down inside angled concrete walls
+  { const Y = heightAt(...at(BL + 3, 36)) + 0.35, low = Math.min(heightAt(...at(BL + 30, -3)), heightAt(...at(BL + 30, 46)), heightAt(...at(BL + 2, -3))) - 1.5;
+    fbox(BL + 15.5, 21, 30, 49, low, Y, C.concrete); fbox(BL + 15.5, 21, 29.4, 48.4, Y, Y + 0.02, '#d8d1c2'); solid(rect(BL + 0.5, BL + 30.5, -3.5, 45.5), low, Y); floors.push({ ring: rect(BL + 0.5, BL + 30.5, -3.5, 45.5), y: Y });
+    for (const [a, b, la, lb] of [[18, 3.5, 21, 5], [16, 33.5, 11, 11]]) { fbox(BL + a, b, la + 1, lb + 1, Y, Y + 0.45, C.concrete); fbox(BL + a, b, la, lb, Y + 0.45, Y + 0.48, '#3f8f95'); solid(rect(BL + a - la / 2 - 0.5, BL + a + la / 2 + 0.5, b - lb / 2 - 0.5, b + lb / 2 + 0.5), Y - 0.5, Y + 0.5); }
+    for (const [da, db, t] of [[-2, -2, 0.5], [2, 1, 2.2], [0, 3, 3.8]]) { const [x, z] = at(BL + 16 + da, 33.5 + db); add(new THREE.ConeGeometry(1.5, 4, 3).scale(1, 1, 0.2).rotateY(t).translate(x, Y + 2.4, z), '#dfe9ea'); }   // the sail sculpture
+    fbox(BL + 15, 14, 12, 12, Y, Y + 0.7, '#c4beb2'); for (const [a, b, la, lb] of [[4, 22, 4, 8], [27, 14, 4, 12], [27, 32, 3, 12], [4, 38, 4, 8]]) { fbox(BL + a, b, la, lb, Y, Y + 0.5, C.concrete); for (let i = 0; i < 6; i++) { const [x, z] = at(BL + a + ((i % 2) - 0.5) * la * 0.5, b + (i / 6 - 0.42) * lb); add(new THREE.IcosahedronGeometry(0.8, 0).translate(x, Y + 0.9, z), i % 2 ? C.hedge : C.hedge2); } }
+    const run = (a0, b0, a1, b1) => { const n = Math.ceil(Math.hypot(a1 - a0, b1 - b0) / 2); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = a0 + (a1 - a0) * t, b = b0 + (b1 - b0) * t, y = heightAt(...at(a, b)), L = Math.hypot(a1 - a0, b1 - b0) / n + 0.05, s = Math.abs(a1 - a0) > 1; fbox(a, b, s ? L : 0.6, s ? 0.6 : L, y - 1.2, y + 1.3, '#d9d3c5'); } };
+    // dark trees and shrubs on the terraces and below them
+    for (const [a, b, s] of [[34, 52, 1.3], [24, 54, 1.1], [43, 60, 1.5], [30, 62, 1.2], [42, 44, 1.4], [52, 70, 1.4], [36, 71, 1.3], [66, 40, 1.2], [70, 55, 1.5], [62, 26, 1.1], [74, 68, 1.3]]) { const [x, z] = at(BL + a, b), y = heightAt(x, z);
+      add(new THREE.CylinderGeometry(0.2, 0.3, 3, 6).translate(x, y + 1.5, z), '#6b5746'); for (let i = 0; i < 4; i++) add(new THREE.IcosahedronGeometry(1.7 * s, 1).scale(1, 0.85, 1).translate(x + Math.cos(i * 1.7) * s, y + 3 + (i % 3) * 0.9 * s, z + Math.sin(i * 1.7) * s), i % 2 ? '#4d6238' : '#435732'); }
+    for (const [u, v, b0] of [[38, 58, 33], [47.5, 67, 45], [56, 76, 57]]) { run(BL + u, b0, BL + u, v); run(BL + 2, v, BL + u, v); } }
   // the hedge slope at the north side, with the stairs climbing beside it
   const top = span(heightAt, at(21, -30), at(21, 0), Math.max) + 0.4;
   fbox(22.4, -15, 0.8, 30, G - 0.5, top, C.hedge); solid(rect(22, 22.8, -30, 0), G - 1, top);

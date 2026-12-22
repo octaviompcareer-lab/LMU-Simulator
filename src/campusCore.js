@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { kit } from './landmarks/kit.js';
 
 const rect = (x0, z0, x1, z1) => [x0, z0, x1, z0, x1, z1, x0, z1];
-const POOL = { x0: 1760, x1: 1808, z0: -380, z1: -352 }, DECK = { x0: 1752, x1: 1815, z0: -383, z1: -343 };
+const POOL = { x0: 1743, x1: 1791, z0: -380, z1: -354 }, DECK = { x0: 1733, x1: 1802, z0: -384, z1: -343 };
 const TERRACE = { x0: 1590, x1: 1621.5, z0: -655.6, z1: -632.5 }; // between St. Robert's and Malone; the half-round steps are in sunkenGarden.js
 const POOLF = { x0: 1633.5, x1: 1642.5, z0: -571, z1: -541 }; // Foley's reflecting pool, along its west face (satellite)
 const LAIR = { x0: 1643.2, x1: 1669, z0: -615, z1: -598 };       // the Lair's patio in the notch of Malone's south-west corner
