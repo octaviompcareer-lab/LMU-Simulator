@@ -80,11 +80,14 @@ export function buildLionsDen(heightAt, material, grid) {
   box((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, R.x1 - R.x0 + 0.3, R.z1 - R.z0, Y + 3.3, Y + 4.9, '#e6ddcc'); box((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, R.x1 - R.x0 + 0.5, R.z1 - R.z0 + 0.4, Y + 4.9, Y + 5.1, '#d8cfbe');
   box((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, R.x1 - R.x0 - 0.4, R.z1 - R.z0 - 0.6, Y + 5.1, Y + 5.12, '#b9b3a8');
   // inside: side and back walls, the party wall between the two rooms, ceilings with pendant lamps
-  for (const [x0, x1, col] of [[R.x0, R.mid - 0.15, '#5b6f7f'], [R.mid + 0.15, R.x1, '#7a4a33']]) {
-    box((x0 + x1) / 2, R.z1 - 0.15, x1 - x0, 0.3, Y, Y + CH, col); box((x0 + x1) / 2, (R.z0 + R.z1) / 2, x1 - x0, R.z1 - R.z0, Y + CH - 0.1, Y + CH, '#3a302a');
-    box((x0 + x1) / 2, (R.z0 + R.z1) / 2, x1 - x0, R.z1 - R.z0, Y - 0.3, Y + 0.01, x0 < R.mid ? '#6e5a4a' : '#9a6b45');
-    for (let x = x0 + 1.8; x < x1 - 1; x += 3) for (const z of [-652.5, -648]) { box(x, z, 0.02, 0.02, Y + 2.6, Y + CH - 0.1, '#222'); add(new THREE.ConeGeometry(0.28, 0.3, 10, 1, true).translate(x, Y + 2.5, z), '#d9a441'); add(new THREE.SphereGeometry(0.1, 6, 4).translate(x, Y + 2.38, z), '#fff1c4'); } }
-  box(R.x0 + 0.15, (R.z0 + R.z1) / 2, 0.3, R.z1 - R.z0, Y, Y + CH, '#5b6f7f'); box(R.x1 - 0.15, (R.z0 + R.z1) / 2, 0.3, R.z1 - R.z0, Y, Y + CH, '#7a4a33');
+  for (const [x0, x1, col] of [[R.x0, R.mid - 0.15, '#5b6f7f'], [R.mid + 0.15, R.x1, '#e4d6bb']]) {   // the Den (east): cream walls, a black open ceiling, an amber floor
+    box((x0 + x1) / 2, R.z1 - 0.15, x1 - x0, 0.3, Y, Y + CH, col); box((x0 + x1) / 2, (R.z0 + R.z1) / 2, x1 - x0, R.z1 - R.z0, Y + CH - 0.1, Y + CH, x0 < R.mid ? '#3a302a' : '#1d1e20');
+    box((x0 + x1) / 2, (R.z0 + R.z1) / 2, x1 - x0, R.z1 - R.z0, Y - 0.3, Y + 0.01, x0 < R.mid ? '#6e5a4a' : '#c4843c');
+    if (x0 < R.mid) { for (let x = x0 + 1.8; x < x1 - 1; x += 3) for (const z of [-652.5, -648]) { box(x, z, 0.02, 0.02, Y + 2.6, Y + CH - 0.1, '#222'); add(new THREE.ConeGeometry(0.28, 0.3, 10, 1, true).translate(x, Y + 2.5, z), '#d9a441'); add(new THREE.SphereGeometry(0.1, 6, 4).translate(x, Y + 2.38, z), '#fff1c4'); } continue; }
+    // the Den: exposed round ducts along the room under the black deck, and black cylinder pendants
+    for (const z of [-651.2, -647.4]) { add(new THREE.CylinderGeometry(0.26, 0.26, x1 - x0 - 1.6, 14).rotateZ(Math.PI / 2).translate((x0 + x1) / 2 - 0.6, Y + CH - 0.42, z), '#4a4c4f'); }
+    for (let x = x0 + 1.6; x < x1 - 3; x += 2.2) for (const z of [-653.4, -649.3]) { box(x, z, 0.02, 0.02, Y + 2.45, Y + CH - 0.1, '#111'); add(new THREE.CylinderGeometry(0.13, 0.13, 0.36, 10).translate(x, Y + 2.3, z), '#16171a'); add(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 10).translate(x, Y + 2.11, z), '#fff1c4'); } }
+  box(R.x0 + 0.15, (R.z0 + R.z1) / 2, 0.3, R.z1 - R.z0, Y, Y + CH, '#5b6f7f'); box(R.x1 - 0.15, (R.z0 + R.z1) / 2, 0.3, R.z1 - R.z0, Y, Y + CH, '#566b7a');
   box(R.mid, (R.z0 + R.z1) / 2, 0.3, R.z1 - R.z0, Y, Y + CH, '#e6ddcc');
   wall(R.x0 - 0.3, R.z0, R.x0 + 0.3, R.z1 + 0.3); wall(R.x1 - 0.3, R.z0, R.x1 + 0.3, R.z1 + 0.3); wall(R.x0, R.z1 - 0.3, R.x1, R.z1 + 0.3); wall(R.mid - 0.15, R.z0, R.mid + 0.15, R.z1);
   const tbl = (x, z, r = 0.38, col = '#5b4030') => { add(new THREE.CylinderGeometry(r, r, 0.05, 12).translate(x, Y + 0.74, z), col); add(new THREE.CylinderGeometry(0.04, 0.14, 0.74, 6).translate(x, Y + 0.37, z), '#26292b'); wall(x - r, z - r, x + r, z + r, Y + 0.8); };
@@ -92,21 +95,48 @@ export function buildLionsDen(heightAt, material, grid) {
   const sofa = (x, z, w, a, col) => { const ca = Math.cos(a), sa = Math.sin(a), bx = -sa * 0.35, bz = ca * 0.35;
     box(x, z, w, 0.9, Y, Y + 0.45, col, a); box(x + bx, z + bz, w, 0.2, Y + 0.45, Y + 0.9, col, a); for (const s of [-1, 1]) box(x + ca * s * (w / 2 - 0.1), z + sa * s * (w / 2 - 0.1), 0.2, 0.9, Y + 0.45, Y + 0.65, col, a);
     const hw = Math.abs(ca) * w / 2 + Math.abs(sa) * 0.45, hd = Math.abs(sa) * w / 2 + Math.abs(ca) * 0.45; wall(x - hw, z - hd, x + hw, z + hd, Y + 0.7); };
-  // the Lion's Den: a long maroon counter at the back, the espresso machines and grinders, chalk menu boards over it,
-  // a pastry case, shelves of mugs and beans, high stools at a window bar, small tables and a corner of sofas
-  { const zc = -646.6, x0 = 1678, x1 = 1688.6;
-    box((x0 + x1) / 2, zc, x1 - x0, 0.8, Y, Y + 1.0, '#7a2230'); box((x0 + x1) / 2, zc, x1 - x0 + 0.1, 0.95, Y + 1.0, Y + 1.07, '#c79a63'); wall(x0, zc - 0.45, x1, zc + 0.45, Y + 1.1);
-    box((x0 + x1) / 2, R.z1 - 0.6, x1 - x0, 0.6, Y, Y + 0.95, '#3c3a37'); box((x0 + x1) / 2, R.z1 - 0.6, x1 - x0, 0.65, Y + 0.95, Y + 1.0, '#d8d2c4'); wall(x0, R.z1 - 1, x1, R.z1, Y + 1.1);
-    for (const [x, c, w] of [[1680, '#c9cdd0', 1.0], [1682.2, '#c9cdd0', 1.0], [1684.2, '#2b2f33', 0.3], [1684.8, '#2b2f33', 0.3]]) box(x, R.z1 - 0.6, w, 0.5, Y + 1.0, Y + 1.5, c);
-    box(1687, zc, 1.4, 0.7, Y + 1.07, Y + 1.6, '#e8ecee'); for (let i = 0; i < 5; i++) add(new THREE.SphereGeometry(0.08, 6, 4).translate(1686.5 + i * 0.25, Y + 1.2, zc), '#d9a25a');
-    box(1681.5, zc - 0.2, 0.3, 0.2, Y + 1.07, Y + 1.3, '#26292b');                                 // the till
-    face(sheet(1024, 320, (c, w, h) => { c.fillStyle = '#1e2326'; c.fillRect(0, 0, w, h); c.fillStyle = '#f3e3c0'; c.textAlign = 'left'; const items = [['ESPRESSO', 'LATTE', 'CAPPUCCINO', 'MOCHA'], ['COLD BREW', 'CHAI', 'MATCHA', 'TEA'], ['BAGELS', 'MUFFINS', 'COOKIES', 'SMOOTHIES']];
-      items.forEach((col, i) => { c.font = '700 34px Georgia, serif'; col.forEach((t, j) => c.fillText(t, 40 + i * 330, 70 + j * 66)); }); }), 6, 1.875, (x0 + x1) / 2, Y + 2.3, R.z1 - 0.32);
-    for (const y of [1.4, 1.85]) { box(1675.8, R.z1 - 0.3, 2.4, 0.3, Y + y, Y + y + 0.04, '#8a6446'); for (let i = 0; i < 6; i++) box(1674.9 + i * 0.36, R.z1 - 0.3, 0.16, 0.2, Y + y + 0.04, Y + y + 0.24, ['#e9e2d0', '#7a2230', '#2f3d5c'][i % 3]); }
-    box(1683, FACE + 0.5, 9.4, 0.4, Y + 1.0, Y + 1.05, '#8a6446'); for (let x = 1679; x < 1688; x += 1.1) { add(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 10).translate(x, Y + 0.7, FACE + 1.05), '#7a2230'); box(x, FACE + 1.05, 0.05, 0.05, Y, Y + 0.7, '#26292b'); }
-    wall(1678.3, FACE + 0.25, 1687.8, FACE + 0.75, Y + 1.1);
-    for (const [x, z] of [[1679.5, -650.6], [1682.6, -650.2], [1685.8, -650.6]]) { tbl(x, z); for (let j = 0; j < 3; j++) { const q = j * 2.09 + 0.5; chair(x + Math.cos(q) * 0.75, z + Math.sin(q) * 0.75, q - Math.PI / 2, '#a3263b'); } }
-    sofa(1676.6, -649.5, 2.2, Math.PI / 2, '#3f5a55'); sofa(1676.6, -653.2, 1.8, Math.PI / 2, '#8e3a32'); tbl(1677.8, -651.4, 0.45, '#6b4a35');
+  // the Lion's Den, as in LMU's photos: the counter across the far (east) end under a slate-blue wall and black menu
+  // boards, a pastry case at its window end, a high bar with stools along the glass, square wooden tables with
+  // ladder-back chairs in the middle, and blue and striped armchairs round low tables along the back wall
+  { const xc = 1686.4, z0 = -653.4, z1 = -645.6, xb = R.x1 - 0.65;
+    box(xc, (z0 + z1) / 2, 0.8, z1 - z0, Y, Y + 1.0, '#ece3d1'); box(xc, (z0 + z1) / 2, 0.95, z1 - z0 + 0.1, Y + 1.0, Y + 1.07, '#8a6446'); wall(xc - 0.45, z0, xc + 0.45, z1, Y + 1.1);
+    box(xc - 0.41, (z0 + z1) / 2, 0.02, z1 - z0, Y, Y + 0.12, '#3a3a3a');                          // kick plate
+    box(xb, (z0 + z1) / 2, 0.6, z1 - z0 + 1, Y, Y + 0.95, '#3c3a37'); box(xb, (z0 + z1) / 2, 0.65, z1 - z0 + 1, Y + 0.95, Y + 1.0, '#d8d2c4'); wall(xb - 0.35, z0 - 0.5, R.x1, z1 + 0.5, Y + 1.1);
+    for (const [z, c, w] of [[-651.8, '#c9cdd0', 1.0], [-649.8, '#c9cdd0', 1.0], [-648.2, '#2b2f33', 0.3], [-647.6, '#2b2f33', 0.3], [-646.6, '#e9e5dc', 0.5]]) box(xb, z, 0.5, w, Y + 1.0, Y + 1.5, c);
+    // the pastry case at the window end, the till and a cup stack in the middle
+    box(xc - 0.05, z0 + 0.9, 0.7, 1.5, Y + 1.07, Y + 1.6, '#e8ecee'); for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(0.08, 6, 4).translate(xc - 0.1, Y + 1.2 + (i % 2) * 0.18, z0 + 0.4 + (i >> 1) * 0.45), '#d9a25a');
+    box(xc, -649.6, 0.2, 0.3, Y + 1.07, Y + 1.3, '#26292b'); box(xc, -649.25, 0.25, 0.22, Y + 1.07, Y + 1.27, '#e8e8e8');
+    for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(0.05, 0.04, 0.3, 8).translate(xc + 0.2, Y + 1.22, -647.6 + i * 0.15), '#f4f1ea');
+    const menu = (items, z) => face(sheet(768, 512, (c, w, h) => { c.fillStyle = '#1e2326'; c.fillRect(0, 0, w, h); c.fillStyle = '#f3e3c0'; c.textAlign = 'left'; c.font = '700 40px Georgia, serif'; c.fillText(items[0], 40, 70);
+      c.font = '30px Georgia, serif'; items.slice(1).forEach((t, j) => { c.fillText(t[0], 40, 140 + j * 62); c.textAlign = 'right'; c.fillText(t[1], w - 40, 140 + j * 62); c.textAlign = 'left'; }); }), 1.65, 1.1, R.x1 - 0.32, Y + 2.25, z);
+    menu(['COFFEE', ['Drip', '2.25'], ['Latte', '4.25'], ['Cappuccino', '4.00'], ['Mocha', '4.50'], ['Cold Brew', '3.75'], ['Americano', '3.25']], -652);
+    menu(['TEA & MORE', ['Chai Latte', '4.25'], ['Matcha', '4.50'], ['Hot Tea', '2.50'], ['Smoothie', '5.25'], ['Hot Cocoa', '3.25'], ['Italian Soda', '3.50']], -649.9);
+    menu(['BAKERY', ['Bagel', '2.75'], ['Muffin', '3.00'], ['Croissant', '3.25'], ['Cookie', '2.00'], ['Scone', '3.00'], ['Banana Bread', '3.25']], -647.8);
+    for (const m of g.children.slice(-3)) m.rotation.y = -Math.PI / 2;                              // on the east wall, facing the room
+    face(words("LION'S DEN", 72, '#566b7a', '#f3e3c0'), 3.2, 0.5, R.x1 - 0.31, Y + 3.0, (z0 + z1) / 2); g.children[g.children.length - 1].rotation.y = -Math.PI / 2;
+    // the high bar along the glass, with wooden stools
+    box(1681.6, FACE + 0.45, 6.4, 0.4, Y + 1.02, Y + 1.07, '#8a6446'); box(1681.6, FACE + 0.3, 6.4, 0.06, Y, Y + 1.02, '#5b4030');
+    for (let x = 1679.1; x < 1684.6; x += 1.0) { add(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 10).translate(x, Y + 0.74, FACE + 1.0), '#8a5a36');
+      for (const [dx, dz] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) box(x + dx, FACE + 1.0 + dz, 0.04, 0.04, Y, Y + 0.74, '#6b4528');
+      box(x, FACE + 1.18, 0.36, 0.04, Y + 0.76, Y + 1.15, '#6b4528'); }
+    wall(1678.3, FACE + 0.2, 1684.9, FACE + 0.7, Y + 1.1);
+    // square wooden tables with ladder-back chairs (blue seat cushions)
+    const ladder = (x, z, a) => { const ca = Math.cos(a), sa = Math.sin(a);
+      box(x, z, 0.44, 0.44, Y + 0.44, Y + 0.49, '#8a5a36', a); box(x, z, 0.4, 0.4, Y + 0.49, Y + 0.53, '#33507a', a);
+      for (const [u, v] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) box(x + u * ca - v * sa, z + u * sa + v * ca, 0.04, 0.04, Y, Y + (v > 0 ? 0.98 : 0.44), '#6b4528', a);
+      for (const h of [0.66, 0.8, 0.94]) box(x - 0.19 * sa, z + 0.19 * ca, 0.4, 0.05, Y + h - 0.03, Y + h, '#6b4528', a); };
+    const sq = (x, z) => { box(x, z, 0.9, 0.9, Y + 0.72, Y + 0.77, '#8a5a36'); box(x, z, 0.08, 0.08, Y, Y + 0.72, '#26292b'); box(x, z, 0.5, 0.5, Y, Y + 0.03, '#26292b'); wall(x - 0.45, z - 0.45, x + 0.45, z + 0.45, Y + 0.8);
+      ladder(x, z - 0.7, 0); ladder(x, z + 0.7, Math.PI); ladder(x - 0.7, z, -Math.PI / 2); ladder(x + 0.7, z, Math.PI / 2); };
+    for (const [x, z] of [[1678.6, -651.6], [1681.6, -651.6], [1678.6, -648.6], [1681.6, -648.6]]) sq(x, z);
+    // blue and striped armchairs round low wooden tables, by the back wall and the counter
+    const arm = (x, z, a, col, stripe) => { const ca = Math.cos(a), sa = Math.sin(a);
+      box(x, z, 0.85, 0.8, Y + 0.05, Y + 0.45, col, a); box(x - 0.33 * sa, z + 0.33 * ca, 0.85, 0.16, Y + 0.45, Y + 0.95, stripe || col, a);
+      for (const s of [-1, 1]) box(x + s * 0.38 * ca, z + s * 0.38 * sa, 0.14, 0.8, Y + 0.45, Y + 0.66, col, a);
+      if (stripe) for (let i = -1; i <= 1; i++) box(x - 0.42 * sa + i * 0.24 * ca, z + 0.42 * ca + i * 0.24 * sa, 0.08, 0.02, Y + 0.47, Y + 0.93, '#e8dcc4', a);
+      wall(x - 0.45, z - 0.45, x + 0.45, z + 0.45, Y + 0.7); };
+    const low = (x, z) => { box(x, z, 0.9, 0.6, Y + 0.38, Y + 0.44, '#5b3c27'); box(x, z, 0.8, 0.5, Y + 0.05, Y + 0.1, '#5b3c27'); for (const [u, v] of [[-0.4, -0.25], [0.4, -0.25], [-0.4, 0.25], [0.4, 0.25]]) box(x + u, z + v, 0.06, 0.06, Y, Y + 0.38, '#3e2a1c'); wall(x - 0.45, z - 0.3, x + 0.45, z + 0.3, Y + 0.5); };
+    low(1679.4, -645.6); arm(1678.2, -645.4, -Math.PI / 2, '#6f8296'); arm(1680.6, -645.4, Math.PI / 2, '#8a8f8c', '#7a4a3a');
+    low(1683.3, -645.6); arm(1682.2, -645.4, -Math.PI / 2, '#7d6a5c', '#4f6a86'); arm(1684.4, -645.4, Math.PI / 2, '#6f8296');
     face(words("THE LION'S DEN", 72, '#7a2230', '#f3e3c0'), 3.4, 0.53, R.mid + 0.2, Y + 2.5, -650, true); g.children[g.children.length - 1].rotation.y = Math.PI / 2; }
   // the Living Room: the student lounge next door, with a low stage and mic at the back, sofas round a rug, a TV,
   // bookshelves and board games

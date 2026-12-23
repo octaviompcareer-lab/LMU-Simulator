@@ -79,7 +79,7 @@ function prototypes() {
 
 export function buildTrees(data, heightAt, buildings, ground) {
   const r = rng(42), pts = [];
-  const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
+  const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z) || b.keepClear?.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r)); // keepClear: a building's doorway
   const free = (x, z, d = 2.5) => !ground.blocked(x, z) && ![[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]].some(([a, b]) => inBuilding(x + a, z + b));
   for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1])) { const v = r(); pts.push([data.trees[i], data.trees[i + 1], v < 0.45 ? 2 : v < 0.55 ? 1 : 0]); }
 

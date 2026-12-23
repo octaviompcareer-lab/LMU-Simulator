@@ -38,11 +38,11 @@ export function hipRoof(add, x0, z0, x1, z1, y, rise, col, colDark, over = 0.6) 
 // Hilton's walls, after the archive photo in LMU's digital collections: pale grey-beige precast concrete in a heavy grid,
 // deep-set square windows in pairs between broad piers, thick floor spandrels, a plain parapet, and the stair towers
 // (the short notched returns in the footprint) rising above it. Wrapped round every edge, just outside the extrusion.
-function gridFacade(k, ring, H) {
+function gridFacade(k, ring, H, skip = () => false) {
   const { box } = k, floors = 4, fh = (H - 1.6) / floors, CON = '#d5cec2', CON2 = '#c8c0b3';
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i], b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
-    if (L < 0.3) continue;
+    if (L < 0.3 || skip(i)) continue;
     const ang = Math.atan2(dz, dx), nx = dz / L, nz = -dx / L, at = (t, o) => [a[0] + dx * t + nx * o, a[1] + dz * t + nz * o];
     box(...at(0.5, 0.06), L, 0.1, 0.6, H - 1.0, '#33475a', ang);                         // the recessed glass
     box(...at(0.5, 0.35), L + 0.5, 0.7, -0.6, 0.6, '#b9b0a2', ang);                       // stone base
@@ -58,33 +58,86 @@ function gridFacade(k, ring, H) {
   }
 }
 
-// Conrad Hilton Center: a lighter penthouse strip down the middle, rows of rooftop units and duct runs
-export function hiltonCenter({ building, material }) {
-  const k = kit(), { box, add } = k, ring = building.rings[0], H = building.h;
+// a sign: text on a canvas, on a plane facing +z turned rotY about y
+function signPlane(lines, w, h, bg, fg, font = 'Helvetica, Arial, sans-serif') {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.max(64, Math.round(1024 * h / w));
+  const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  lines.forEach(([t, size], i) => { g.font = `600 ${size}px ${font}`; g.fillText(t, c.width / 2, c.height * (i + 1) / (lines.length + 1)); });
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, fog: true }));
+}
+
+// Conrad Hilton Center for Business, enterable. Outside: the precast grid (gridFacade), rooftop units, the two entrance
+// bays in the middle of the north and south fronts under barrel-vaulted skylights. Inside, after the college's own
+// "Hilton foyer" photo: a tall, narrow foyer runs right through the building between the two doors, four storeys of
+// pale concrete with curved balconies on each floor, lit from the vaulted skylights, with the blue College of Business
+// Administration banner. An east-west corridor crosses it on the ground floor to classrooms, a lecture hall, a
+// computer lab and a student lounge. Only the ground floor is walkable; the floors above show from the foyer.
+export function hiltonCenter({ building, material, heightAt }) {
+  const k = kit(), { box, add, prism } = k, ring = building.rings[0], H = building.h, base = building.base;
   const [x0, z0, x1, z1] = building.box, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  let top = -1e9; for (let x = x0; x < x1; x += 1.5) for (let z = z0; z < z1; z += 1.5) if (inside([ring], x, z)) top = Math.max(top, heightAt(x, z));
+  const F = Math.max(0.6, top - base + 0.12), fh = (H - 1.6) / 4, FC = F + fh - 0.45;   // ground floor (relative), storey, room ceilings
+  const HX0 = 1424.6, HX1 = 1432.4, ex = 1428.4, CZ0 = -634.3, CZ1 = -631.3;           // the foyer, the doors, the cross corridor
+  const ZB = [-648.6, -616.0];                                                          // the door lines at the back of the bays
+  const walls = [], solid = (r, b0 = F - 1, b1 = H) => walls.push({ ring: r, base: base + b0, top: base + b1 });
+  const rect = (a0, c0, a1, c1) => [[Math.min(a0, a1), Math.min(c0, c1)], [Math.max(a0, a1), Math.min(c0, c1)], [Math.max(a0, a1), Math.max(c0, c1)], [Math.min(a0, a1), Math.max(c0, c1)]];
+  const sbox = (a0, c0, a1, c1, b1 = H, b0 = F - 1) => solid(rect(a0, c0, a1, c1), b0, b1);
+  const extras = [], glassPos = [], pane = (p, q, y0, y1) => glassPos.push(p[0], y0, p[1], q[0], y0, q[1], q[0], y1, q[1], p[0], y0, p[1], q[0], y1, q[1], p[0], y1, p[1]);
+  const sign = (lines, w, h, x, y, z, rotY, bg = '#2a3b5c', fg = '#f4ead8') => { const m = signPlane(lines, w, h, bg, fg); m.position.set(x, base + y, z); m.rotation.y = rotY; extras.push(m); };
+  const slab = (outer, holes, y0, y1, col) => {
+    const sh = new THREE.Shape(outer.map(([x, z]) => new THREE.Vector2(x, -z)));
+    for (const h of holes) sh.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, -z))));
+    add(new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }).rotateX(-Math.PI / 2).translate(0, y0, 0), col);
+  };
+  const bay = i => { const a = ring[i], b = ring[(i + 1) % ring.length], inX = p => p[0] > 1424.2 && p[0] < 1433;
+    return inX(a) && inX(b) && ((a[1] > -650.7 && a[1] < -648.4 && b[1] > -650.7 && b[1] < -648.4) || (a[1] > -616.2 && a[1] < -613.6 && b[1] > -616.2 && b[1] < -613.6)); };
+
+  // ---- the roof: units, ducts, penthouse strip, and the slab with the two skylight openings ------------------------
   box(cx + 2, cz - 1, (x1 - x0) * 0.42, (z1 - z0) * 0.5, H, H + 2.4, C.pent);
   box(cx + 2, cz - 1, (x1 - x0) * 0.42 - 1, 1.2, H + 2.4, H + 2.7, C.glass);
   for (let x = x0 + 3; x < x1 - 2; x += 4.2) for (const z of [z0 + 3.5, z1 - 3.5]) {
-    if (!inside([ring], x, z)) continue;
+    if (!inside([ring], x, z) || (x > HX0 - 2 && x < HX1 + 2)) continue;
     const j = hash(`${x}:${z}`);
     box(x, z, 2.6, 2.0, H, H + 1.2 + j * 0.6, j < 0.5 ? C.unit : C.unitDark);
     box(x, z, 0.9, 0.9, H + 1.2 + j * 0.6, H + 1.5 + j * 0.6, C.fan);
   }
-  box(cx, z0 + 6, (x1 - x0) * 0.8, 0.7, H, H + 0.7, C.duct);
-  box(cx, z1 - 6, (x1 - x0) * 0.8, 0.7, H, H + 0.7, C.duct);
-  gridFacade(k, ring, H);
-  // the two entrances are the rounded bays in the middle of the north and south fronts: glass doors in a dark frame, a
-  // flat white canopy on slim posts, and steps; a name band over the south one
-  for (const [zf, s, zb] of [[z0, -1, -648.6], [z1, 1, -616.0]]) {             // zb: the back of the recessed bay
-    const ex = 1428.4, ez = zb + s * 0.3, zo = zf + s * 3.2;
-    box(ex, ez, 7.6, 0.4, 0, 3.4, '#2b3640'); for (const dx of [-2.4, -0.8, 0.8, 2.4]) box(ex + dx, ez + s * 0.22, 1.4, 0.05, 0.1, 3.0, '#6f8797');
-    box(ex, (zb + zo) / 2, 9.4, Math.abs(zo - zb), 3.8, 4.1, C.white); for (const dx of [-4.4, 4.4]) box(ex + dx, zo - s * 0.3, 0.25, 0.25, 0, 3.8, C.white);
-    for (let i = 0; i < 3; i++) box(ex, zf + s * (0.6 + i * 0.45), 8.4, 0.45, -0.6, -0.15 - i * 0.15, '#cfc8bb');
-    // the barrel-vaulted skylight over the entrance bay, standing on the roof between the stair towers
-    const zc = (zf + zb) / 2 - s * 2.5;
+  for (const z of [z0 + 6, z1 - 6]) for (const [a0, a1] of [[x0 + 4, HX0 - 1], [HX1 + 1, x1 - 4]]) box((a0 + a1) / 2, z, a1 - a0, 0.7, H, H + 0.7, C.duct);
+  const VZ = ZB.map((zb, n) => zb + (n ? -1 : 1) * 3.4);                                // skylight centres, over the foyer ends
+  const SKY = VZ.map(z => rect(HX0 + 0.2, z - 3.4, HX1 - 0.2, z + 3.4));
+  slab(ring, SKY, H - 0.35, H, '#d9d3c7');
+  gridFacade(k, ring, H, bay);
+  // an inner face round every outside wall, with the ground floor's windows showing as bright panes between piers
+  for (let i = 0; i < ring.length; i++) {
+    if (bay(i)) continue;
+    const a = ring[i], b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
+    if (L < 0.3) continue;
+    const ang = Math.atan2(dz, dx), nx = dz / L, nz = -dx / L, at = (t, o) => [a[0] + dx * t + nx * o, a[1] + dz * t + nz * o];
+    box(...at(0.5, -0.2), L + 0.4, 0.4, F - 0.6, H - 0.3, '#e7e1d5', ang);
+    solid([at(0, 0.95), at(1, 0.95), at(1, -0.4), at(0, -0.4)]);
+    if (L >= 4.5) { const n = Math.max(1, Math.round(L / 3.4));
+      for (let j = 0; j < n; j++) for (const s of [-0.25, 0.25]) box(...at((j + 0.5 + s) / n, -0.41), L / n * 0.42, 0.02, F + 0.9, F + 2.9, '#a9bfcd', ang); }
+  }
+  // ---- the two entrances: a glass wall at the back of each bay, open doors, canopy and steps outside --------------
+  const stepFloors = [];
+  for (const [n, zb] of ZB.entries()) {
+    const s = n ? 1 : -1, zf = n ? z1 : z0, zo = zf + s * 3.2;
+    for (const [a0, a1] of [[HX0 - 0.2, ex - 2], [ex + 2, HX1 - 0.1]]) { box((a0 + a1) / 2, zb, a1 - a0, 0.3, F, F + 3.4, '#2b3640'); sbox(a0, zb - 0.2, a1, zb + 0.2); }
+    box(ex, zb, 4.3, 0.3, F + 3.0, F + 3.4, '#2b3640'); for (const d of [-2, 0, 2]) box(ex + d, zb, 0.12, 0.3, F, F + 3.0, '#2b3640');
+    for (const d of [-1.55, 1.55]) pane([ex + d * 1.55 - 0.45, zb - s * 0.25], [ex + d * 1.55 + 0.45, zb - s * 0.25], F + 0.05, F + 2.95); // doors swung back
+    pane([HX0 - 0.2, zb], [HX1 - 0.1, zb], F + 3.4, H - 1.2);                            // the tall glass over the doors, into the foyer
+    for (let x = HX0 + 1.3; x < HX1 - 1; x += 1.3) box(x, zb, 0.08, 0.12, F + 3.4, H - 1.2, '#2b3640');
+    for (let y = F + 3.4 + fh; y < H - 1.5; y += fh) box(ex, zb, HX1 - HX0, 0.14, y, y + 0.12, '#2b3640');
+    box(ex, zb, HX1 - HX0 + 0.4, 0.5, H - 1.2, H + 0.6, '#d5cec2');                       // the head of the opening
+    box(ex, (zb + zo) / 2, 9.4, Math.abs(zo - zb), 3.8 + F, 4.1 + F, C.white); for (const dx of [-4.4, 4.4]) box(ex + dx, zo - s * 0.3, 0.25, 0.25, 0, 3.8 + F, C.white);
+    box(ex, zf + s * 0.7, 8.4, 1.8, -0.6, F - 0.32, '#cfc8bb'); stepFloors.push({ ring: rect(ex - 4.2, zf - 0.2 * s, ex + 4.2, zf + 1.6 * s), y: base + F - 0.32 }); // a step up to the bay
+    box(ex, (zf + zb) / 2, HX1 - HX0 + 0.2, Math.abs(zf - zb) + 0.8, -0.6, F, '#cfc8bb'); stepFloors.push({ ring: rect(HX0 - 0.3, zf - 0.2 * s, HX1 + 0.1, zb), y: base + F }); // the landing in the bay
+    // the barrel-vaulted skylight over the foyer end, on a frame round the opening
+    const zc = VZ[n];
     add(new THREE.CylinderGeometry(3.9, 3.9, 7, 16, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(ex, H + 0.4, zc), '#9fb0ba');
     for (let i = 0; i <= 5; i++) add(new THREE.TorusGeometry(3.95, 0.09, 4, 16, Math.PI).translate(ex, H + 0.4, zc - 3.5 + i * 1.4), '#dfe3e5');
-    box(ex, zc, 8.4, 7.4, H, H + 0.45, '#d5cec2');
+    for (const d of [-1, 1]) { box(ex + d * 4.0, zc, 0.6, 7.4, H, H + 0.45, '#d5cec2'); box(ex, zc + d * 3.6, 8.6, 0.4, H, H + 0.45, '#d5cec2'); }
+    for (let i = 0; i <= 5; i++) box(ex, zc - 3.5 + i * 1.4, HX1 - HX0, 0.12, H - 0.5, H - 0.35, '#dfe3e5');   // ribs, seen from inside
   }
   // the tall LMU banner on the pier beside the south doors
   box(1434.6, z1 + 0.9, 0.08, 0.08, 4.5, 12.5, '#555'); box(1434.6, z1 + 1.05, 0.9, 0.05, 5, 11.6, '#2f4e8f');
@@ -94,7 +147,106 @@ export function hiltonCenter({ building, material }) {
     box((xa + xb) / 2, z1 + 1.9, xb - xa, 2.4, -0.3, 0.35, '#cfc8bb'); box((xa + xb) / 2, z1 + 1.9, xb - xa - 0.3, 2.1, 0.35, 0.4, '#4d3c2e');
     for (let x = xa + 0.8; x < xb - 0.5; x += 1.3) { const j = hash(`h${x}`); add(new THREE.IcosahedronGeometry(0.55 + j * 0.25, 0).scale(1, 0.8, 1).translate(x, 0.75 + j * 0.2, z1 + 1.9 + (j - 0.5) * 0.6), j < 0.5 ? C.shrub : '#6c8248'); }
   }
-  return k.mesh(material, building.base);
+
+  // ---- inside: floors, the foyer -------------------------------------------------------------------------------
+  slab(ring, [], F - 0.3, F, '#cbc3b4');                                                // polished concrete
+  for (let z = ZB[0] + 1; z < ZB[1] - 1; z += 2.4) box(ex, z, HX1 - HX0 - 0.6, 0.06, F, F + 0.005, '#bdb4a3'); // joints
+  const CON = '#ddd5c7', CON2 = '#cfc6b6';
+  // the foyer's side walls: open to the corridor and the rooms on the ground floor, solid above with windows and
+  // doors onto the balconies; vertical fins of concrete as in the photo
+  for (const [xw, side] of [[HX0, -1], [HX1, 1]]) {
+    box(xw + side * 0.15, (ZB[0] + ZB[1]) / 2, 0.3, ZB[1] - ZB[0], F + fh - 0.3, H - 0.35, CON);
+    for (let z = ZB[0] + 0.6; z < ZB[1]; z += 1.5) box(xw - side * 0.08, z, 0.16, 0.35, F + fh, H - 0.35, CON2);
+    for (let f = 1; f < 4; f++) { const y = F + f * fh;
+      // the balcony: a slab out into the foyer with a curved front in the middle and a glass rail
+      box(xw - side * 0.6, (ZB[0] + ZB[1]) / 2, 1.2, ZB[1] - ZB[0] - 1, y - 0.3, y, CON);
+      add(new THREE.CylinderGeometry(2.2, 2.2, 0.3, 20, 1, false, side > 0 ? Math.PI : 0, Math.PI).translate(xw - side * 0.6, y - 0.15, -632.3), CON);
+      box(xw - side * 1.2, (ZB[0] + ZB[1]) / 2, 0.06, ZB[1] - ZB[0] - 1, y, y + 1.05, '#cfd6da');
+      for (let z = ZB[0] + 1.5; z < ZB[1] - 1; z += 3.2) { box(xw + side * 0.02, z, 0.05, 1.0, y + 0.1, y + 2.3, '#8a6446'); box(xw + side * 0.02, z + 1.6, 0.04, 1.2, y + 0.9, y + 2.4, '#a9bfcd'); }
+    }
+  }
+  // ground-floor walls of the foyer, with the corridor crossing and a door into each classroom
+  for (const [xw] of [[HX0], [HX1]]) {
+    for (const [za, zz] of [[ZB[0], -645.2], [-643.4, CZ0], [CZ1, -620.6], [-618.8, ZB[1]]]) { box(xw, (za + zz) / 2, 0.3, zz - za, F, F + fh, CON); sbox(xw - 0.15, za, xw + 0.15, zz, F + fh); }
+    for (const zd of [-644.3, -619.7]) { box(xw, zd, 0.3, 1.8, F + 2.3, F + fh, CON); box(xw, zd, 0.08, 1.7, F, F + 2.3, '#6b4a33'); } // the doors stand open
+    box(xw, (CZ0 + CZ1) / 2, 0.3, CZ1 - CZ0, F + 2.9, F + fh, CON);
+  }
+  // the College banner hanging down the foyer by the south doors, a directory, benches, planters, a display case
+  box(HX1 - 0.5, -622, 0.05, 0.05, F + 3, H - 0.4, '#555');
+  sign([['COLLEGE OF BUSINESS ADMINISTRATION', 64]], 7.5, 0.9, HX1 - 0.52, F + 7, -622, -Math.PI / 2, '#2f4e8f', '#f1ece0'); extras[extras.length - 1].rotation.z = -Math.PI / 2; // reads top to bottom
+  sign([['COLLEGE OF BUSINESS ADMINISTRATION', 58], ['Conrad N. Hilton Center for Business', 44]], 3.6, 0.9, ex, F + 2.6, ZB[0] + 3.3, Math.PI, '#2a3b5c');
+  { const z = ZB[0] + 3.3; box(ex, z, 3.8, 0.12, F + 2.0, F + 3.1, '#2a3b5c'); }
+  sign([['DIRECTORY', 70], ['Classrooms 100–106  ·  Lecture Hall', 34], ['Computer Lab  ·  Student Lounge', 34], ['Dean’s Office  ·  Level 3', 34]], 1.3, 1.6, HX0 + 0.32, F + 1.6, -626.5, Math.PI / 2);
+  box(HX0 + 0.25, -626.5, 0.12, 1.4, F + 0.75, F + 2.45, '#2a3b5c');
+  const bench = (x, z) => { box(x, z, 0.5, 2.2, F + 0.42, F + 0.48, '#8a6446'); for (const d of [-0.8, 0.8]) box(x, z + d, 0.4, 0.1, F, F + 0.42, '#2b2f33'); sbox(x - 0.3, z - 1.1, x + 0.3, z + 1.1, F + 0.5); };
+  const planter = (x, z) => { box(x, z, 1, 1, F, F + 0.7, '#9a948a'); add(new THREE.IcosahedronGeometry(0.75, 1).scale(1, 1.3, 1).translate(x, F + 1.6, z), '#55713c'); add(new THREE.CylinderGeometry(0.06, 0.08, 0.7, 6).translate(x, F + 0.95, z), '#6b5039'); sbox(x - 0.5, z - 0.5, x + 0.5, z + 0.5, F + 2); };
+  for (const z of [-640, -624]) { bench(HX0 + 1.2, z); bench(HX1 - 1.2, z); }
+  for (const z of [-646.8, -617.6]) { planter(HX0 + 0.9, z); planter(HX1 - 0.9, z); }
+  box(HX0 + 0.6, -637, 0.8, 2.4, F, F + 0.9, '#6b4a33'); box(HX0 + 0.6, -637, 0.8, 2.4, F + 0.9, F + 1.8, '#a9bfcd'); sbox(HX0 + 0.15, -638.2, HX0 + 1, -635.8, F + 1.9);
+  for (let i = 0; i < 4; i++) box(HX0 + 0.6, -637.9 + i * 0.6, 0.3, 0.3, F + 0.95, F + 1.25, ['#9e1b32', '#c9a25a', '#2f4e8f', '#e8e2d4'][i]); // trophies and awards
+
+  // ---- the cross corridor and the rooms off it ---------------------------------------------------------------------
+  const room = (a0, c0, a1, c1) => box((a0 + a1) / 2, (c0 + c1) / 2, a1 - a0, c1 - c0, FC, FC + 0.12, '#efebe3');  // a room's ceiling
+  room(1409, -651.2, HX0, CZ0); room(1409, CZ1, HX0, -612.6); room(HX1, -651.6, 1458.6, CZ0); room(HX1, CZ1, 1458.7, -612.8);
+  room(1409, CZ0, HX0, CZ1); room(HX1, CZ0, 1458.6, CZ1);
+  for (const [a0, a1] of [[1409, HX0], [HX1, 1458.6]]) for (let x = a0 + 2; x < a1 - 1; x += 3) for (const z of [-641, -625]) box(x, z, 1.2, 0.6, FC - 0.04, FC, '#fbf7ea'); // light panels
+  for (let x = 1411; x < 1457; x += 3) if (x < HX0 - 0.5 || x > HX1 + 0.5) box(x, (CZ0 + CZ1) / 2, 0.6, 1.2, FC - 0.04, FC, '#fbf7ea');
+  // corridor walls with a door to each room (the doors stand open); the corridor runs from the west to the east wall
+  for (const [a0, a1, dd] of [[1409.6, HX0, [1418.5]], [HX1, 1458.2, [1437, 1452]]]) for (const zw of [CZ0, CZ1]) {
+    const cuts = [a0, ...dd.flatMap(d => [d - 0.85, d + 0.85]), a1];
+    for (let i = 0; i < cuts.length; i += 2) { box((cuts[i] + cuts[i + 1]) / 2, zw, cuts[i + 1] - cuts[i], 0.2, F, FC, CON); sbox(cuts[i], zw - 0.1, cuts[i + 1], zw + 0.1, FC + 0.2); }
+    for (const d of dd) { box(d, zw, 1.7, 0.2, F + 2.25, FC, CON); box(d + 0.8, zw + (zw === CZ0 ? -0.45 : 0.45), 0.06, 0.9, F, F + 2.2, '#6b4a33'); }
+  }
+  // corridor: a long noticeboard and a row of framed photographs of the college's alumni
+  box(1440.5, CZ1 - 0.12, 4, 0.04, F + 1.0, F + 2.1, '#a07a50'); for (let i = 0; i < 9; i++) box(1438.8 + i * 0.42, CZ1 - 0.15, 0.3, 0.02, F + 1.2 + (i % 3) * 0.3, F + 1.45 + (i % 3) * 0.3, ['#f2efe6', '#f5e4a8', '#d8e6f0'][i % 3]);
+  for (let x = 1411; x < 1423; x += 1.6) if (Math.abs(x - 1418.5) > 1.2) { box(x, CZ0 + 0.12, 0.9, 0.04, F + 1.3, F + 2.0, '#2b2f33'); box(x, CZ0 + 0.14, 0.75, 0.02, F + 1.37, F + 1.93, '#c9b79a'); }
+  // the room names by their doors
+  const label = (t, x, z, rot) => sign([[t, 120]], 0.6, 0.22, x, F + 2.05, z, rot);
+  label('HIL 100', 1417.2, CZ0 + 0.11, 0); label('HIL 106', 1417.2, CZ1 - 0.11, Math.PI);
+  label('LECTURE HALL', 1438.9, CZ0 + 0.11, 0); label('COMPUTER LAB', 1453.9, CZ0 + 0.11, 0);
+  label('STUDENT LOUNGE', 1438.9, CZ1 - 0.11, Math.PI); label('HIL 120', 1453.9, CZ1 - 0.11, Math.PI);
+  // the east rooms' dividing walls: the lecture hall and the computer lab north of the corridor, the lounge and a
+  // seminar room south of it
+  for (const [zA, zZ] of [[-651.2, CZ0], [CZ1, -613]]) { box(1446, (zA + zZ) / 2, 0.2, zZ - zA, F, FC, CON); sbox(1445.9, zA, 1446.1, zZ, FC + 0.2); }
+
+  // furniture helpers (relative heights; solids reach up to just over the furniture)
+  const chair = (x, z, a, col = '#2f3d5c') => { const ca = Math.cos(a), sa = Math.sin(a);
+    box(x, z, 0.46, 0.46, F + 0.44, F + 0.5, col, a); box(x - sa * 0.21, z + ca * 0.21, 0.46, 0.06, F + 0.5, F + 0.95, col, a); box(x, z, 0.06, 0.06, F, F + 0.44, '#2b2f33'); };
+  const desk = (x, z, w, d, a = 0, col = '#e9e4d8') => { box(x, z, w, d, F + 0.72, F + 0.76, col, a); for (const s of [-1, 1]) box(x + Math.cos(a) * s * (w / 2 - 0.1), z + Math.sin(a) * s * (w / 2 - 0.1), 0.06, d - 0.1, F, F + 0.72, '#2b2f33', a);
+    const hw = Math.abs(Math.cos(a)) * w / 2 + Math.abs(Math.sin(a)) * d / 2, hd = Math.abs(Math.sin(a)) * w / 2 + Math.abs(Math.cos(a)) * d / 2; sbox(x - hw, z - hd, x + hw, z + hd, F + 0.8); };
+  const board = (x, z, w, rot) => { const m = 0.02; box(x, z, rot ? 0.05 : w, rot ? w : 0.05, F + 0.9, F + 2.2, '#f4f4f2'); box(x, z, rot ? 0.08 : w + 0.1, rot ? w + 0.1 : 0.08, F + 0.85, F + 0.9, '#9aa0a6'); return m; };
+  const screen = (x, z, w, rot) => box(x, z, rot ? 0.04 : w, rot ? w : 0.04, F + 1.3, F + 1.3 + w * 0.56, '#dfe6ec');
+  // HIL 100 (north-west): seminar tables in rows facing a whiteboard and screen on the west wall
+  board(1410.8, -641.5, 4.5, 1); screen(1410.9, -641.5, 2.8, 1);
+  for (let r = 0; r < 4; r++) for (const z of [-645.8, -641.5, -637.2]) { const x = 1414 + r * 2.4; desk(x, z, 0.7, 2.6, 0); for (const dz of [-0.75, 0.05, 0.85]) chair(x + 0.65, z + dz, -Math.PI / 2); }
+  desk(1411.9, -646.5, 1.6, 0.7, 0, '#8a6446'); chair(1411.9, -647.2, Math.PI);
+  // HIL 106 (south-west): a case-study room, desks in a U round the front
+  board(1410.8, -623, 5, 1); screen(1410.9, -623, 3, 1);
+  for (let z = -628.6; z <= -617.6; z += 1.6) { desk(1421.8, z, 0.6, 1.5, 0); chair(1422.5, z, -Math.PI / 2); }
+  for (let x = 1413.6; x <= 1419.6; x += 1.6) for (const [z, a] of [[-628.9, Math.PI], [-617.1, 0]]) { desk(x, z, 1.5, 0.6, 0); chair(x, z + (a ? -0.7 : 0.7), a); }
+  // the lecture hall (north-east, west of the lab): rows of long desks facing a lectern and big screen on the east wall
+  board(1445.7, -642.8, 5.5, 1); screen(1445.6, -642.8, 4.2, 1); box(1444.2, -647, 0.7, 0.6, F, F + 1.15, '#6b4a33'); sbox(1443.8, -647.3, 1444.6, -646.7, F + 1.2);
+  for (let r = 0; r < 5; r++) for (const z of [-648, -642.8, -637.6]) { const x = 1434.4 + r * 1.85; desk(x, z, 0.55, 3.8, 0, '#d9cdb5'); for (let dz = -1.4; dz <= 1.41; dz += 0.7) chair(x - 0.6, z + dz, Math.PI / 2, '#7a1f2b'); }
+  // the computer lab (north-east corner): benches of screens
+  for (const z of [-648.2, -644.2, -640.2, -636.4]) for (const x of [1450.6, 1455]) { desk(x, z, 3.6, 0.8, 0, '#f2efe8'); for (const dx of [-1.2, 0, 1.2]) { box(x + dx, z - 0.15, 0.55, 0.04, F + 0.8, F + 1.15, '#1d1f22'); box(x + dx, z - 0.12, 0.08, 0.06, F + 0.76, F + 0.82, '#444'); chair(x + dx, z + 0.65, 0, '#3d3f44'); } }
+  { const m = signPlane([['STOCK TICKER  ·  DJIA ▲ 0.8%  ·  S&P 500 ▲ 0.6%  ·  NASDAQ ▲ 1.1%', 44]], 8, 0.4, '#101418', '#5fe08a'); m.position.set(1452.3, base + F + 2.55, CZ0 - 0.13); m.rotation.y = Math.PI; extras.push(m); }
+  // the student lounge (south-east, west part): sofas, armchairs, high tables along the window, a coffee bar
+  const sofa = (x, z, w, a, col) => { const ca = Math.cos(a), sa = Math.sin(a); box(x, z, w, 0.9, F, F + 0.45, col, a); box(x - sa * 0.35, z + ca * 0.35, w, 0.2, F + 0.45, F + 0.9, col, a);
+    const hw = Math.abs(ca) * w / 2 + Math.abs(sa) * 0.45, hd = Math.abs(sa) * w / 2 + Math.abs(ca) * 0.45; sbox(x - hw, z - hd, x + hw, z + hd, F + 0.7); };
+  const ctable = (x, z) => { box(x, z, 1.1, 0.6, F + 0.38, F + 0.44, '#6b4a33'); box(x, z, 0.9, 0.4, F, F + 0.38, '#4a3426'); sbox(x - 0.55, z - 0.3, x + 0.55, z + 0.3, F + 0.5); };
+  for (const [x, z] of [[1437, -627], [1441.5, -627], [1437, -621], [1441.5, -621]]) { ctable(x, z); sofa(x, z - 1.1, 2, 0, '#2f4e8f'); sofa(x, z + 1.1, 2, Math.PI, '#8e2d3c'); }
+  for (let x = 1434.5; x < 1445; x += 2.2) { desk(x, -614.8, 1.2, 0.7, 0, '#8a6446'); for (const dx of [-0.35, 0.35]) { box(x + dx, -614.1, 0.4, 0.4, F + 0.75, F + 0.8, '#2b2f33'); box(x + dx, -614.1, 0.05, 0.05, F, F + 0.75, '#2b2f33'); } }
+  box(1444.6, -629.6, 0.7, 3.2, F, F + 1.05, '#7a1f2b'); box(1444.6, -629.6, 0.85, 3.3, F + 1.05, F + 1.1, '#e9e4d8'); sbox(1444.2, -631.2, 1445, -628, F + 1.2);
+  box(1445.75, -629.6, 0.06, 2.4, F + 1.6, F + 2.6, '#1e2326'); sign([['COFFEE CART', 60], ['Espresso · Tea · Snacks', 34]], 2.2, 0.7, 1445.7, F + 2.1, -629.6, -Math.PI / 2, '#1e2326', '#f3e3c0');
+  // HIL 120 (south-east corner): a seminar room round one long table
+  board(1458, -622, 4, 1); desk(1452.2, -622, 7, 1.6, 0, '#8a6446'); for (let dx = -3; dx <= 3.01; dx += 1) for (const s of [-1, 1]) chair(1452.2 + dx, -622 + s * 1.15, s > 0 ? 0 : Math.PI, '#3d3f44');
+
+  const g = new THREE.Group();
+  g.add(k.mesh(material, base));
+  const glassGeo = new THREE.BufferGeometry(); glassGeo.setAttribute('position', new THREE.Float32BufferAttribute(glassPos, 3)); glassGeo.translate(0, base, 0); glassGeo.computeVertexNormals();
+  g.add(new THREE.Mesh(glassGeo, new THREE.MeshBasicMaterial({ color: C.glass, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: true })), ...extras);
+  g.userData = { walls, floors: [{ ring, y: base + F }, ...stepFloors], ceiling: base + H - 0.5, keepClear: ZB.map((z, n) => [ex, z + (n ? 6 : -6), 5]) };
+  return g;
 }
 
 // Hilton's east wing: the big round cooling fans that show from the air

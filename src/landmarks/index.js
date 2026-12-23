@@ -30,6 +30,7 @@ export const LANDMARKS = {
   w1377073412: palmHall, // Palm South
   w420829695: doheny,
   w364867684: universityHall,          // University Hall (enterable lobby)
+  w420831008: hiltonCenter,            // Conrad Hilton Center for Business (enterable foyer and ground floor)
   x_leavey_bridge: leaveyBridge,       // the footbridge over LMU Drive (added to the data by main.js)
   x_uh_grounds: universityHallGrounds, // its plaza and garage ramp (added to the data by main.js)
   x_drollinger: drollinger, // Drollinger Field and the parking levels under it (added to the data by main.js)
@@ -90,7 +91,6 @@ export const DECOR = {
   w420831421: ctx => new THREE.Group().add(xavierHall(ctx), arrupeRoof(ctx)),    // Xavier Hall and Arrupe House, west of the chapel
   w420670736: residenceHall, // Casa Rodriguez
   w420830318: residenceHall, // Ignatian Commons
-  w420831008: hiltonCenter,  // Conrad Hilton Center for Business
   w1077824463: hiltonEast,   // Hilton's east wing
   w420829717: stRoberts,     // St. Robert's Hall
   w420829720: vonDerAhe,     // Charles Von der Ahe Building

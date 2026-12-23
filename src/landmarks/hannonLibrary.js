@@ -2,7 +2,8 @@
 // floor-to-ceiling glass behind cream sun fins, cream floor bands, a deep overhanging roof plate and a central
 // skylight. Built straight from its OSM footprint (w420670217) so the curve and the wing are where the map has them.
 //
-// It can be walked into through the glass doors in the vestibule on the south side, facing the campus. Inside, three floors wrap a round, open
+// It can be walked into through the glass doors at the foot of the drum on its east side, where the palm walk ends
+// (as in LMU's aerial photos, under a canopy at the top of the terraced lawn). Inside, three floors wrap a round, open
 // rotunda under the skylight:
 //   Level 1  the lobby: security gates, the curved service desk, the Grundhofer Resource Court (new books and armchairs
 //            round a rug under the rotunda), computer tables to the west and the café in the north-east wing
@@ -55,20 +56,29 @@ export default function hannonLibrary({ building, material, heightAt }) {
   for (const y of [F2, F3]) slab(offset(ring, 0.15), [offset(ring, -0.6)], y - 0.5, y + 0.05, C.cream); // floor bands
   // the curtain wall: glass from floor to roof on every edge, with a door gap in the south vestibule
   const O = offset(ring, -0.45), I = offset(ring, -1.05), lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  const DOOR = [1366.1, 1.9];
+  // the doors: on the drum edge facing east-south-east down the palm walk, DT along it, DW either side of the centre
+  const mid = i => { const p = ring[i], q = ring[(i + 1) % ring.length]; return Math.hypot((p[0] + q[0]) / 2 - 1386.8, (p[1] + q[1]) / 2 + 595.1); };
+  let DE = 0; ring.forEach((p, i) => { if (mid(i) < mid(DE)) DE = i; });
+  const DA = GL[DE], DB = GL[(DE + 1) % ring.length], DL = Math.hypot(DB[0] - DA[0], DB[1] - DA[1]), DW = 1.9;
+  const U = [(DB[0] - DA[0]) / DL, (DB[1] - DA[1]) / DL], DANG = Math.atan2(U[1], U[0]);                     // along the edge
+  const DT = DA[1] > DB[1] ? 0.42 : 0.58;                                                                    // a little north of its middle, towards the palm walk
+  const N0 = [-U[1], U[0]], m = lerp(DA, DB, 0.5), N = pip(ring, m[0] + N0[0] * 3, m[1] + N0[1] * 3) ? [-N0[0], -N0[1]] : N0; // out of it
+  const DOOR = lerp(DA, DB, DT), at = (s, n) => [DOOR[0] + U[0] * s + N[0] * n, DOOR[1] + U[1] * s + N[1] * n];
+  const rbox = (s0, s1, n0, n1) => [at(s0, n0), at(s1, n0), at(s1, n1), at(s0, n1)];   // a rectangle square to the doors
   for (let i = 0; i < ring.length; i++) {
     const j = (i + 1) % ring.length, a = GL[i], b = GL[j];
-    const door = ring[i][1] > -577.5 && ring[j][1] > -577.5 && Math.abs(ring[i][0] - ring[j][0]) > 4;
-    if (door) { // split this edge round the doors
-      const L = ring[j][0] - ring[i][0], t0 = (DOOR[0] - DOOR[1] - ring[i][0]) / L, t1 = (DOOR[0] + DOOR[1] - ring[i][0]) / L, [ta, tb] = [Math.min(t0, t1), Math.max(t0, t1)];
+    if (i === DE) { // split this edge round the doors
+      const ta = DT - DW / DL, tb = DT + DW / DL;
       for (const [s0, s1] of [[0, ta], [tb, 1]]) { pane(lerp(a, b, s0), lerp(a, b, s1), F1, RF); solid([lerp(O[i], O[j], s0), lerp(O[i], O[j], s1), lerp(I[i], I[j], s1), lerp(I[i], I[j], s0)], F1 - 2, RF + 1); }
       pane(lerp(a, b, ta), lerp(a, b, tb), F1 + 2.9, RF);                               // glass over the doors
-      const za = (a[1] + b[1]) / 2;
-      box(DOOR[0], za, DOOR[1] * 2 + 0.3, 0.25, F1 + 2.75, F1 + 2.95, C.steel);          // door head
-      for (const dx of [-DOOR[1], 0, DOOR[1]]) box(DOOR[0] + dx, za, 0.14, 0.25, F1, F1 + 2.9, C.steel);
-      for (const dx of [-DOOR[1] - 0.9, DOOR[1] + 0.9]) { pane([DOOR[0] + dx - 0.8, za + 0.05], [DOOR[0] + dx + 0.8, za + 0.05], F1, F1 + 2.75); } // doors slid open
-      box(DOOR[0], za - 2.2, 7, 4.6, F1 + 3.6, F1 + 3.9, C.cream);                        // canopy
-      box(DOOR[0], za - 0.4, 6.4, 1.2, base - 1, F1, C.stone);                            // the step out to the walk
+      box(...DOOR, DW * 2 + 0.3, 0.25, F1 + 2.75, F1 + 2.95, C.steel, DANG);            // door head
+      for (const d of [-DW, 0, DW]) box(...at(d, 0), 0.14, 0.25, F1, F1 + 2.9, C.steel, DANG);
+      for (const d of [-DW - 0.9, DW + 0.9]) pane(at(d - 0.8, -0.05), at(d + 0.8, -0.05), F1, F1 + 2.75); // doors slid open
+      box(...at(0, 2.6), 8, 5.4, F1 + 3.6, F1 + 3.9, C.cream, DANG);                    // canopy, on two slim posts
+      for (const d of [-3.6, 3.6]) box(...at(d, 4.9), 0.18, 0.18, F1 - 1, F1 + 3.6, C.steel, DANG);
+      // two broad steps down to the walk (the ground falls away to the east)
+      box(...at(0, 0.7), 7, 1.4, base - 1, F1, C.stone, DANG); floors.push({ ring: rbox(-3.5, 3.5, 0, 1.4), y: F1 });
+      box(...at(0, 2.1), 7.6, 1.4, base - 1, F1 - 0.42, C.stone, DANG); floors.push({ ring: rbox(-3.8, 3.8, 1.4, 2.8), y: F1 - 0.42 });
       continue;
     }
     pane(a, b, F1, RF);
@@ -81,7 +91,7 @@ export default function hannonLibrary({ building, material, heightAt }) {
     const n = Math.max(1, Math.round(Ln / 2.6)), ang = Math.atan2(dz, dx), ox = dz / Ln, oz = -dx / Ln;
     for (let j = 0; j < n; j++) {
       const t = (j + 0.5) / n, x = a[0] + dx * t - ox * 0.25, z = a[1] + dz * t - oz * 0.25;
-      if (a[1] > -577.5 && b[1] > -577.5 && Math.abs(x - DOOR[0]) < DOOR[1] + 0.4) continue; // keep the doors clear
+      if (i === DE && Math.abs(t - DT) * Ln < DW + 0.5) continue;                       // keep the doors clear
       box(x, z, 0.35, 0.7, F1, RF, C.fin, ang);
     }
   }
@@ -178,14 +188,14 @@ export default function hannonLibrary({ building, material, heightAt }) {
     slab(offset(ring, -1.2), [ROT], y, y + 0.01, '#cfc4b0');                             // a border band of darker stone
     slab(GL.map(p => p), [offset(ring, -1.2)], y, y + 0.012, C.floor);
     // entry mats and the security gates
-    box(DOOR[0], -580.5, 4.2, 3, y, y + 0.015, '#3a3a3c');
-    for (const dx of [-2.4, -0.8, 0.8, 2.4]) { box(DOOR[0] + dx, -583.5, 0.22, 0.9, y, y + 1.5, '#c8ccd0'); sbox(DOOR[0] + dx - 0.12, -584, DOOR[0] + dx + 0.12, -583, y - 1, y + 1.5); }
-    // the curved service desk, north-west of the rotunda, facing the doors
-    for (let i = 0; i < 9; i++) { const t = -Math.PI * 0.86 + i * 0.075, [x, z] = pt(13.5, t), a = t + Math.PI / 2;
+    box(...at(0, -2.2), 4.2, 3, y, y + 0.015, '#3a3a3c', DANG);
+    for (const d of [-2.4, -0.8, 0.8, 2.4]) { box(...at(d, -4.8), 0.22, 0.9, y, y + 1.5, '#c8ccd0', DANG); solid(rbox(d - 0.12, d + 0.12, -5.25, -4.35), y - 1, y + 1.5); }
+    // the curved service desk, south of the rotunda, facing the way in from the doors
+    for (let i = 0; i < 9; i++) { const t = 0.95 + i * 0.075, [x, z] = pt(13.5, t), a = t + Math.PI / 2;
       box(x, z, 1.25, 0.8, y, y + 1.05, '#7b5a3e', a); box(x, z, 1.3, 0.95, y + 1.05, y + 1.12, C.white, a);
       if (i % 3 === 1) { const [mx, mz] = pt(13.9, t); box(mx, mz, 0.5, 0.05, y + 1.12, y + 1.5, C.dark, a); chair(...pt(14.6, t), y, a + Math.PI); }
       sbox(x - 0.6, z - 0.6, x + 0.6, z + 0.6, y - 1, y + 1.2); }
-    { const [x, z] = pt(12.6, -Math.PI * 0.56); sign([['SERVICE DESK', 120], ['Check Out · Information · Reserves', 50]], 3.2, 0.8, x, y + 3.0, z, Math.atan2(CX - x, CZ - z) + Math.PI); }
+    { const [x, z] = pt(12.4, 1.25); sign([['SERVICE DESK', 120], ['Check Out · Information · Reserves', 50]], 3.2, 0.8, x, y + 3.0, z, Math.atan2(CX - x, CZ - z) + Math.PI); }
     // the Grundhofer Resource Court under the rotunda: a round rug, four curved low shelves of new books, armchairs
     add(new THREE.CylinderGeometry(7.2, 7.2, 0.02, 40).translate(CX, y + 0.01, CZ), C.rug);
     add(new THREE.CylinderGeometry(6.6, 6.6, 0.025, 40).translate(CX, y + 0.012, CZ), '#a65a5f');
@@ -210,8 +220,8 @@ export default function hannonLibrary({ building, material, heightAt }) {
         add(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 16).translate(x, y + 0.74, z), '#f2eee6'); add(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 6).translate(x, y + 0.36, z), C.dark);
         sbox(x - 0.5, z - 0.5, x + 0.5, z + 0.5, y - 1, y + 0.8); for (const d of [-0.75, 0.75]) chair(x + d, z, y, d > 0 ? Math.PI / 2 : -Math.PI / 2, '#7a1f2b'); } }
     // lounge seating along the east glass of the drum, facing out to the view
-    for (let i = 0; i < 5; i++) { const t = -0.55 + i * 0.22, [x, z] = pt(24.5, t); armchair(x, z, y, t, i % 2 ? C.seat : C.seat3); }
-    sign([['WILLIAM H. HANNON LIBRARY', 80]], 6.2, 0.75, DOOR[0], y + 4.25, -574.6, 0, '#f4ead8', '#2a3b5c'); extras[extras.length - 1].material.side = THREE.FrontSide; // on the canopy
+    for (let i = 0; i < 4; i++) { const t = -0.75 + i * 0.22, [x, z] = pt(24.5, t); armchair(x, z, y, t, i % 2 ? C.seat : C.seat3); }
+    sign([['WILLIAM H. HANNON LIBRARY', 80]], 6.2, 0.75, ...(([x, z]) => [x, y + 4.25, z])(at(0, 5.32)), Math.atan2(N[0], N[1]), '#f4ead8', '#2a3b5c'); extras[extras.length - 1].material.side = THREE.FrontSide; // on the canopy
     sign([['LEVEL 1', 90], ['Service Desk · Resource Court · Café', 40]], 2.4, 0.9, SA.x0 - 1.2, y + 1.6, SA.z1 + 1.6, -Math.PI / 2);
   }
   // ---- level 2 ---------------------------------------------------------------------------------------------------------
@@ -265,6 +275,6 @@ export default function hannonLibrary({ building, material, heightAt }) {
   g.add(k.mesh(material, 0));
   const glassGeo = new THREE.BufferGeometry(); glassGeo.setAttribute('position', new THREE.Float32BufferAttribute(glassPos, 3)); glassGeo.computeVertexNormals();
   g.add(new THREE.Mesh(glassGeo, new THREE.MeshBasicMaterial({ color: C.glass, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, fog: true })), ...extras);
-  g.userData = { walls, floors, ceiling: RF - 0.3, slabs: [{ y0: F2 - 0.45, y1: F2 }, { y0: F3 - 0.45, y1: F3 }], topY: RF + 0.9 };
+  g.userData = { walls, floors, ceiling: RF - 0.3, slabs: [{ y0: F2 - 0.45, y1: F2 }, { y0: F3 - 0.45, y1: F3 }], topY: RF + 0.9, keepClear: [[...at(0, 5), 5.5]] };
   return g;
 }
