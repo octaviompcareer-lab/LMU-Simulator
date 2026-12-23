@@ -47,7 +47,11 @@ export default function hannonLibrary({ building, material, heightAt }) {
     for (const h of holes) sh.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, -z))));
     add(new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }).rotateX(-Math.PI / 2).translate(0, y0, 0), col);
   };
-  const glassPos = [];
+  const glassPos = [], wallPos = [];
+  // the curtain wall's panes are wound so their front faces outward: tinted and mirror-dark from outside, clear from inside
+  const wpane = (p, q, y0, y1) => { const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, nx = -(q[1] - p[1]), nz = q[0] - p[0], l = Math.hypot(nx, nz) || 1;
+    if (pip(ring, mx + nx / l * 1.5, mz + nz / l * 1.5)) [p, q] = [q, p];
+    wallPos.push(p[0], y0, p[1], q[0], y0, q[1], q[0], y1, q[1], p[0], y0, p[1], q[0], y1, q[1], p[0], y1, p[1]); };
   const pane = (p, q, y0, y1) => glassPos.push(p[0], y0, p[1], q[0], y0, q[1], q[0], y1, q[1], p[0], y0, p[1], q[0], y1, q[1], p[0], y1, p[1]);
 
   // ---- the shell -------------------------------------------------------------------------------------------------
@@ -69,8 +73,8 @@ export default function hannonLibrary({ building, material, heightAt }) {
     const j = (i + 1) % ring.length, a = GL[i], b = GL[j];
     if (i === DE) { // split this edge round the doors
       const ta = DT - DW / DL, tb = DT + DW / DL;
-      for (const [s0, s1] of [[0, ta], [tb, 1]]) { pane(lerp(a, b, s0), lerp(a, b, s1), F1, RF); solid([lerp(O[i], O[j], s0), lerp(O[i], O[j], s1), lerp(I[i], I[j], s1), lerp(I[i], I[j], s0)], F1 - 2, RF + 1); }
-      pane(lerp(a, b, ta), lerp(a, b, tb), F1 + 2.9, RF);                               // glass over the doors
+      for (const [s0, s1] of [[0, ta], [tb, 1]]) { wpane(lerp(a, b, s0), lerp(a, b, s1), F1, RF); solid([lerp(O[i], O[j], s0), lerp(O[i], O[j], s1), lerp(I[i], I[j], s1), lerp(I[i], I[j], s0)], F1 - 2, RF + 1); }
+      wpane(lerp(a, b, ta), lerp(a, b, tb), F1 + 2.9, RF);                               // glass over the doors
       box(...DOOR, DW * 2 + 0.3, 0.25, F1 + 2.75, F1 + 2.95, C.steel, DANG);            // door head
       for (const d of [-DW, 0, DW]) box(...at(d, 0), 0.14, 0.25, F1, F1 + 2.9, C.steel, DANG);
       for (const d of [-DW - 0.9, DW + 0.9]) pane(at(d - 0.8, -0.05), at(d + 0.8, -0.05), F1, F1 + 2.75); // doors slid open
@@ -81,7 +85,7 @@ export default function hannonLibrary({ building, material, heightAt }) {
       box(...at(0, 2.1), 7.6, 1.4, base - 1, F1 - 0.42, C.stone, DANG); floors.push({ ring: rbox(-3.8, 3.8, 1.4, 2.8), y: F1 - 0.42 });
       continue;
     }
-    pane(a, b, F1, RF);
+    wpane(a, b, F1, RF);
     solid([O[i], O[j], I[j], I[i]], F1 - 2, RF + 1);
   }
   // vertical fins every ~2.6 m along every edge, standing out from the glass
@@ -210,20 +214,37 @@ export default function hannonLibrary({ building, material, heightAt }) {
     for (let z = CZ - 12; z <= CZ + 12; z += 4) for (const x of [CX - 21, CX - 15.5]) {
       if (!inDrum(x - 2, z, 0, 25.5) || !inDrum(x + 2, z, 0, 25.5)) continue;
       table(x, z, y, 3.6, 1.2, 0, C.white); for (const dx of [-1.1, 0, 1.1]) for (const s of [-1, 1]) { box(x + dx, z + s * 0.2, 0.55, 0.04, y + 0.8, y + 1.15, '#1d1f22'); box(x + dx, z + s * 0.25, 0.08, 0.06, y + 0.76, y + 0.82, '#444'); } }
-    // the café in the north-east wing: counter, back bar, menu board, tables
+    // Starbucks, in the north-east wing to the right as you come in: counter, back bar, menu board, tables
     { const zc = -639.6;
       box(1385, zc, 12, 0.9, y, y + 1.05, '#6e4d33'); box(1385, zc, 12.2, 1.1, y + 1.05, y + 1.12, '#efe9dd'); sbox(1379, zc - 0.6, 1391, zc + 0.6, y - 1, y + 1.2);
       box(1385, -641.3, 12, 0.5, y, y + 0.95, '#3c3a37'); for (const x of [1381, 1383.5, 1387, 1389.5]) box(x, -641.3, 0.6, 0.45, y + 0.95, y + 1.5, x === 1383.5 ? '#9aa0a6' : '#2f2f31');
       box(1385, -639.6, 1.2, 0.6, y + 1.12, y + 1.6, '#e8e4da');                          // pastry case
-      sign([['CAFÉ', 110], ['Coffee · Tea · Snacks', 46]], 4.5, 1.2, 1385, y + 2.9, -641.6, 0, '#1f2a24', '#efe6cf');
+      sign([['STARBUCKS', 110], ['Coffee · Tea · Bakery', 46]], 4.5, 1.2, 1385, y + 2.9, -641.6, 0, '#00704a', '#ffffff');
+      box(1385, -641.95, 12, 0.1, y, y + 3.6, '#1e3932');                                // a dark green wall behind the bar
+      for (const x of [1380.5, 1389.5]) sign([[x < 1385 ? 'Espresso · Brewed · Cold Brew' : 'Frappuccino · Refreshers · Tea', 40]], 3.2, 0.9, x, y + 2.7, -641.85, 0, '#1b1b1b', '#efe6cf');
+      for (const x of [1382.5, 1387.5]) { add(new THREE.CylinderGeometry(0.22, 0.22, 0.4, 12).translate(x, y + 3.1, zc), '#00704a'); box(x, zc, 0.02, 0.02, y + 3.3, RF - 0.1, C.dark); }
+      sign([['STARBUCKS', 90]], 3.0, 0.6, 1379.6, y + 2.6, -636, Math.PI / 2, '#00704a', '#ffffff'); // over the way in from the lobby
       for (const [x, z] of [[1378, -634.5], [1382.5, -634.5], [1387, -634.5], [1391.5, -634.5], [1380, -631], [1385, -631], [1390, -631]]) {
         add(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 16).translate(x, y + 0.74, z), '#f2eee6'); add(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 6).translate(x, y + 0.36, z), C.dark);
-        sbox(x - 0.5, z - 0.5, x + 0.5, z + 0.5, y - 1, y + 0.8); for (const d of [-0.75, 0.75]) chair(x + d, z, y, d > 0 ? Math.PI / 2 : -Math.PI / 2, '#7a1f2b'); } }
+        sbox(x - 0.5, z - 0.5, x + 0.5, z + 0.5, y - 1, y + 0.8); for (const d of [-0.75, 0.75]) chair(x + d, z, y, d > 0 ? -Math.PI / 2 : Math.PI / 2, '#7a1f2b'); } }
     // lounge seating along the east glass of the drum, facing out to the view
     for (let i = 0; i < 4; i++) { const t = -0.75 + i * 0.22, [x, z] = pt(24.5, t); armchair(x, z, y, t, i % 2 ? C.seat : C.seat3); }
     sign([['WILLIAM H. HANNON LIBRARY', 80]], 6.2, 0.75, ...(([x, z]) => [x, y + 4.25, z])(at(0, 5.32)), Math.atan2(N[0], N[1]), '#f4ead8', '#2a3b5c'); extras[extras.length - 1].material.side = THREE.FrontSide; // on the canopy
-    sign([['LEVEL 1', 90], ['Service Desk · Resource Court · Café', 40]], 2.4, 0.9, SA.x0 - 1.2, y + 1.6, SA.z1 + 1.6, -Math.PI / 2);
+    sign([['LEVEL 1', 90], ['Service Desk · Resource Court · Starbucks', 38]], 2.4, 0.9, SA.x0 - 1.2, y + 1.6, SA.z1 + 1.6, -Math.PI / 2);
   }
+  // ---- Starbucks patio on the library's east side: paving, green umbrellas, a sign on the wing's wall ----------------------
+  { const px0 = 1395.9, px1 = 1402.6, pz0 = -641.5, pz1 = -628.5;
+    let ph = -1e9; for (let x = px0; x <= px1; x += 1) for (let z = pz0; z <= pz1; z += 1) ph = Math.max(ph, heightAt(x, z));
+    const py = ph + 0.08;
+    box((px0 + px1) / 2, (pz0 + pz1) / 2, px1 - px0, pz1 - pz0, ph - 1.2, py, '#cdbfa6'); floors.push({ ring: rect(px0, pz0, px1, pz1), y: py });
+    box(px1 + 0.1, (pz0 + pz1) / 2, 0.3, pz1 - pz0, py, py + 0.5, C.stone); box((px0 + px1) / 2, pz0 - 0.1, px1 - px0, 0.3, py, py + 0.5, C.stone); // low walls
+    sbox(px1 - 0.05, pz0 - 0.25, px1 + 0.25, pz1, py - 1, py + 0.5); sbox(px0, pz0 - 0.25, px1 + 0.25, pz0 + 0.05, py - 1, py + 0.5);
+    for (const [x, z] of [[1398.1, -638.6], [1400.9, -638.6], [1398.1, -634.6], [1400.9, -634.6], [1398.1, -630.8], [1400.9, -630.8]]) {
+      add(new THREE.CylinderGeometry(0.4, 0.4, 0.04, 16).translate(x, py + 0.74, z), '#2a2a2a'); add(new THREE.CylinderGeometry(0.04, 0.04, 2.3, 6).translate(x, py + 1.15, z), '#d8d8d8');
+      add(new THREE.ConeGeometry(1.2, 0.5, 8).translate(x, py + 2.45, z), '#00704a'); sbox(x - 0.45, z - 0.45, x + 0.45, z + 0.45, py - 1, py + 0.8);
+      for (const d of [-0.7, 0.7]) chair(x + d, z, py, d > 0 ? -Math.PI / 2 : Math.PI / 2, '#3a3a3a'); }
+    sign([['STARBUCKS', 110]], 3.6, 0.8, 1395.9, F1 + 3.4, -635, Math.PI / 2, '#00704a', '#ffffff'); extras[extras.length - 1].material.side = THREE.FrontSide;
+    add(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 24).rotateZ(Math.PI / 2).translate(1395.95, F1 + 3.4, -637.4), '#00704a'); }
   // ---- level 2 ---------------------------------------------------------------------------------------------------------
   { const y = F2;
     // the Rose Hills Reading Room: a stone fireplace on the north-west, armchairs and sofas round it, the Popular Reading shelves
@@ -275,6 +296,9 @@ export default function hannonLibrary({ building, material, heightAt }) {
   g.add(k.mesh(material, 0));
   const glassGeo = new THREE.BufferGeometry(); glassGeo.setAttribute('position', new THREE.Float32BufferAttribute(glassPos, 3)); glassGeo.computeVertexNormals();
   g.add(new THREE.Mesh(glassGeo, new THREE.MeshBasicMaterial({ color: C.glass, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, fog: true })), ...extras);
-  g.userData = { walls, floors, ceiling: RF - 0.3, slabs: [{ y0: F2 - 0.45, y1: F2 }, { y0: F3 - 0.45, y1: F3 }], topY: RF + 0.9, keepClear: [[...at(0, 5), 5.5]] };
+  const wallGeo = new THREE.BufferGeometry(); wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
+  g.add(new THREE.Mesh(wallGeo, new THREE.MeshBasicMaterial({ color: '#2c3e4f', transparent: true, opacity: 0.9, depthWrite: false, side: THREE.FrontSide, fog: true })),  // outside: tinted
+        new THREE.Mesh(wallGeo, new THREE.MeshBasicMaterial({ color: '#8fa7b8', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.BackSide, fog: true })));  // inside: clear
+  g.userData = { walls, floors, ceiling: RF - 0.3, slabs: [{ y0: F2 - 0.45, y1: F2 }, { y0: F3 - 0.45, y1: F3 }], topY: RF + 0.9, keepClear: [[...at(0, 5), 5.5], [1399.5, -635, 7.5]] };
   return g;
 }
