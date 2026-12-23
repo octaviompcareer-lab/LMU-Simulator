@@ -35,24 +35,26 @@ export function hipRoof(add, x0, z0, x1, z1, y, rise, col, colDark, over = 0.6) 
   add(new THREE.BoxGeometry(x1 - x0, 0.35, z1 - z0).translate((x0 + x1) / 2, y - 0.17, (z0 + z1) / 2), colDark);
 }
 
-// Hilton's walls: a white concrete grid (slim piers every 1.6 m, deep floor spandrels, a heavy cornice) standing proud of
-// dark recessed glass, on a low stone base. Wrapped round every edge of the footprint, just outside the extrusion.
+// Hilton's walls, after the archive photo in LMU's digital collections: pale grey-beige precast concrete in a heavy grid,
+// deep-set square windows in pairs between broad piers, thick floor spandrels, a plain parapet, and the stair towers
+// (the short notched returns in the footprint) rising above it. Wrapped round every edge, just outside the extrusion.
 function gridFacade(k, ring, H) {
-  const { box } = k, floors = 4, fh = (H - 1.6) / floors;
+  const { box } = k, floors = 4, fh = (H - 1.6) / floors, CON = '#d5cec2', CON2 = '#c8c0b3';
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i], b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
     if (L < 0.3) continue;
     const ang = Math.atan2(dz, dx), nx = dz / L, nz = -dx / L, at = (t, o) => [a[0] + dx * t + nx * o, a[1] + dz * t + nz * o];
     box(...at(0.5, 0.06), L, 0.1, 0.6, H - 1.0, '#33475a', ang);                         // the recessed glass
     box(...at(0.5, 0.35), L + 0.5, 0.7, -0.6, 0.6, '#b9b0a2', ang);                       // stone base
-    box(...at(0.5, 0.45), L + 0.9, 0.9, H - 1.0, H + 0.35, C.white, ang);                 // cornice
-    box(...at(0.5, 0.52), L + 1.0, 1.0, H + 0.35, H + 0.5, '#dcd6cb', ang);
-    for (let f = 1; f < floors; f++) box(...at(0.5, 0.3), L + 0.5, 0.6, 0.6 + f * fh - 0.45, 0.6 + f * fh + 0.35, C.white, ang); // spandrels
-    box(...at(0.5, 0.3), L + 0.5, 0.6, 0.6, 1.1, C.white, ang);
-    if (L < 2.2) { box(...at(0.5, 0.3), L + 0.5, 0.6, 0.6, H - 1.0, C.white, ang); continue; } // short returns: solid white
-    const n = Math.max(1, Math.round(L / 1.6));
-    for (let j = 0; j <= n; j++) box(...at(j / n, 0.3), j % n ? 0.32 : 0.7, 0.6, 0.6, H - 1.0, C.white, ang); // piers
-    for (let j = 0; j < n; j++) for (let f = 0; f < floors; f++) box(...at((j + 0.5) / n, 0.15), L / n - 0.3, 0.06, 0.6 + f * fh + 1.0, 0.6 + f * fh + 1.06, '#8e9aa3', ang); // sills
+    if (L < 4.5) { box(...at(0.5, 0.35), L + 0.7, 0.7, 0.6, H + 1.6, CON, ang); box(...at(0.5, 0.4), L + 0.8, 0.8, H + 1.6, H + 1.8, CON2, ang); continue; } // stair towers
+    box(...at(0.5, 0.4), L + 0.8, 0.8, H - 1.2, H + 0.6, CON, ang);                       // parapet
+    box(...at(0.5, 0.45), L + 0.9, 0.9, H + 0.6, H + 0.75, CON2, ang);
+    for (let f = 1; f < floors; f++) box(...at(0.5, 0.3), L + 0.5, 0.6, 0.6 + f * fh - 0.7, 0.6 + f * fh + 0.5, CON, ang); // spandrels
+    box(...at(0.5, 0.3), L + 0.5, 0.6, 0.6, 1.3, CON, ang);
+    const n = Math.max(1, Math.round(L / 3.4));                                           // bays of two windows
+    for (let j = 0; j <= n; j++) box(...at(j / n, 0.45), j % n ? 0.75 : 1.1, 0.9, 0.6, H - 1.2, j % n ? CON : CON2, ang); // broad piers
+    for (let j = 0; j < n; j++) { box(...at((j + 0.5) / n, 0.25), 0.3, 0.5, 0.6, H - 1.2, CON, ang); // the mullion between the pair
+      for (let f = 0; f < floors; f++) box(...at((j + 0.5) / n, 0.2), L / n - 0.6, 0.3, 0.6 + f * fh + 0.5, 0.6 + f * fh + 0.62, CON2, ang); } // sills
   }
 }
 
@@ -78,7 +80,15 @@ export function hiltonCenter({ building, material }) {
     box(ex, ez, 7.6, 0.4, 0, 3.4, '#2b3640'); for (const dx of [-2.4, -0.8, 0.8, 2.4]) box(ex + dx, ez + s * 0.22, 1.4, 0.05, 0.1, 3.0, '#6f8797');
     box(ex, (zb + zo) / 2, 9.4, Math.abs(zo - zb), 3.8, 4.1, C.white); for (const dx of [-4.4, 4.4]) box(ex + dx, zo - s * 0.3, 0.25, 0.25, 0, 3.8, C.white);
     for (let i = 0; i < 3; i++) box(ex, zf + s * (0.6 + i * 0.45), 8.4, 0.45, -0.6, -0.15 - i * 0.15, '#cfc8bb');
+    // the barrel-vaulted skylight over the entrance bay, standing on the roof between the stair towers
+    const zc = (zf + zb) / 2 - s * 2.5;
+    add(new THREE.CylinderGeometry(3.9, 3.9, 7, 16, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(ex, H + 0.4, zc), '#9fb0ba');
+    for (let i = 0; i <= 5; i++) add(new THREE.TorusGeometry(3.95, 0.09, 4, 16, Math.PI).translate(ex, H + 0.4, zc - 3.5 + i * 1.4), '#dfe3e5');
+    box(ex, zc, 8.4, 7.4, H, H + 0.45, '#d5cec2');
   }
+  // the tall LMU banner on the pier beside the south doors
+  box(1434.6, z1 + 0.9, 0.08, 0.08, 4.5, 12.5, '#555'); box(1434.6, z1 + 1.05, 0.9, 0.05, 5, 11.6, '#2f4e8f');
+  for (const y of [6.2, 8.2, 10.2]) box(1434.6, z1 + 1.08, 0.92, 0.05, y, y + 0.9, '#9e1b32');
   // planted beds with clipped shrubs along the south front, either side of the doors
   for (const [xa, xb] of [[1410, 1423.5], [1433.5, 1458.5]]) {
     box((xa + xb) / 2, z1 + 1.9, xb - xa, 2.4, -0.3, 0.35, '#cfc8bb'); box((xa + xb) / 2, z1 + 1.9, xb - xa - 0.3, 2.1, 0.35, 0.4, '#4d3c2e');

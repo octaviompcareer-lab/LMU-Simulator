@@ -43,6 +43,7 @@ export function sinkGarden(field) {
   const orig = field.heightAt, rings = [RING];
   const lawnAt = (x, z) => {
     const h = orig(x, z);
+    if (x > 1659.4 && x < 1690.3 && z > -656 && z < -643.4) return Math.min(h, orig(1675, -660) - DEPTH); // inside the Lion's Den and the Living Room (lionsDen.js), level with the terrace
     if (x < 1490 || x > 1725 || z < -745 || z > -650 || !inside(rings, x, z)) return h;
     if (x > 1655 && x < 1695.2 && z > -665 && z < -654.6) return Math.min(h, orig(1675, -660) - DEPTH); // the Lion's Den terrace (lionsDen.js), dug level into the bank
     return h - DEPTH * Math.min(1, edgeDist(x, z) / BANK);

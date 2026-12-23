@@ -11,6 +11,28 @@ export const DEN_AREAS = [
   { k: 'paving', rings: [[1694.6, -659.5, 1722, -662, 1724, -652, 1716.6, -651.6, 1689.8, -651.6, 1689.8, -655.5, 1694.6, -655.5]], c: '#cfc4b0' },
 ];
 
+// the two rooms behind the shopfronts: Malone's footprint is notched back to z = -644 there (notchMalone, before the
+// buildings are made), the ground inside is dug level with the terrace (sunkenGarden.js) and cut out of the terrain
+// mesh (DEN_HOLE); buildLionsDen draws the rooms and a one-storey roof over them, and registers them as walkable.
+const ROOM = { x0: 1660.1, x1: 1689.6, z0: -655.5, z1: -644, mid: 1674.1 };
+// it is spliced into the Sunken Garden's hole as a notch (two separate holes that touch would leave a sliver, and
+// overlapping ones cancel out): withDenHole(SG_HOLE) gives the garden's ring with the rooms added on its south side.
+export function withDenHole(sg) {
+  const x0 = ROOM.x0 - 0.3, x1 = ROOM.x1 + 0.3, z1 = ROOM.z1 + 0.3;
+  for (let i = 0; i < sg.length; i++) {
+    const a = sg[i], b = sg[(i + 1) % sg.length];
+    if (!(a[0] > x1 && b[0] < x0) || a[1] < -660) continue;                        // the north edge, running east to west
+    const zAt = x => a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+    return [...sg.slice(0, i + 1), [x1, zAt(x1)], [x1, z1], [x0, z1], [x0, zAt(x0)], ...sg.slice(i + 1)];
+  }
+  return sg;
+}
+export function notchMalone(data) {
+  const b = data.buildings.find(b => b.id === 'w420829714'); if (!b) return;
+  const r = b.rings[0];
+  for (let i = 0; i < r.length; i += 2) if (Math.abs(r[i + 1] - ROOM.z0) < 0.05 && (Math.abs(r[i] - ROOM.x0) < 0.05 || Math.abs(r[i] - ROOM.x1) < 0.05)) r[i + 1] = ROOM.z1;
+}
+
 function sheet(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.MeshBasicMaterial({ map: t, toneMapped: false, fog: true }); }
 const words = (text, size, bg, fg, font = 'Georgia, serif', sub) => sheet(1024, 160, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `700 ${size}px ${font}`; g.fillText(text, w / 2, sub ? h * 0.4 : h * 0.53); if (sub) { g.font = `500 34px Helvetica, Arial, sans-serif`; g.fillText(sub, w / 2, h * 0.8); } });
@@ -41,12 +63,61 @@ export function buildLionsDen(heightAt, material, grid) {
   put(rect(T.x0, T.z0, T.x1, T.z1), { solids: [], floors: [{ x0: T.x0, x1: T.x1, z0: T.z0, z1: T.z1, y: Y }] });
   for (const [x0, x1] of [[1658.6, 1672.5], [1676, 1694.6]]) { box((x0 + x1) / 2, T.z0, x1 - x0, 0.4, Y - 0.8, Y + 0.62, '#f2efe8'); box((x0 + x1) / 2, T.z0, x1 - x0 + 0.1, 0.5, Y + 0.62, Y + 0.7, '#e2ddd1'); block(x0, T.z0 - 0.2, x1, T.z0 + 0.2, Y + 0.7); }
 
-  // --- the two shopfronts in Malone's ground floor
-  const front = (x0, x1, mat, door) => { const cx = (x0 + x1) / 2, w = x1 - x0, H = 2.9;
-    box(cx, FACE, w + 0.5, 0.16, Y, Y + H + 0.35, '#2b2f33'); face(mat, w, H - 0.3, cx, Y + 0.3 + (H - 0.3) / 2, FACE - 0.1); box(cx, FACE - 0.1, w, 0.12, Y, Y + 0.3, '#6b4a35');
-    for (let i = 0; i <= Math.round(w / 1.9); i++) box(x0 + i * w / Math.round(w / 1.9), FACE - 0.13, 0.08, 0.08, Y, Y + H, '#2b2f33'); box(cx, FACE - 0.13, w, 0.08, Y + 2.25, Y + 2.33, '#2b2f33');
-    box(door, FACE - 0.2, 1.9, 0.06, Y, Y + 2.25, '#22262a'); box(door - 0.47, FACE - 0.24, 0.72, 0.02, Y + 0.25, Y + 2.1, '#d9b07a'); box(door + 0.47, FACE - 0.24, 0.72, 0.02, Y + 0.25, Y + 2.1, '#d9b07a'); for (const s of [-0.09, 0.09]) box(door + s, FACE - 0.28, 0.03, 0.03, Y + 0.9, Y + 1.5, '#c9cdd0'); };
-  front(1674.5, 1688.6, room(true), 1677.4); front(1661, 1672.4, room(false), 1670.4);
+  // --- the two shopfronts: glass between slim dark mullions, a glass door each, and the rooms behind
+  const glassPos = [], pane = (x0, x1, z, y0, y1) => glassPos.push(x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z);
+  const R = ROOM, CH = 3.3, walls = [], wall = (x0, z0, x1, z1, top = Y + 6) => walls.push({ rings: [rect(x0, z0, x1, z1)], base: Y - 1, top, own: true });
+  const front = (x0, x1, door) => { const w = x1 - x0, n = Math.round(w / 1.9), H = 2.9;
+    box((x0 + x1) / 2, FACE, w + 0.3, 0.16, Y + H, Y + H + 0.4, '#2b2f33'); box((x0 + x1) / 2, FACE, w, 0.16, Y, Y + 0.25, '#2b2f33');
+    for (let i = 0; i <= n; i++) { const x = x0 + i * w / n; if (Math.abs(x - door) > 1.05) box(x, FACE, 0.09, 0.14, Y, Y + H, '#2b2f33'); }
+    box((x0 + door - 0.95) / 2, FACE, door - 0.95 - x0, 0.1, Y + 2.25, Y + 2.33, '#2b2f33'); box((door + 0.95 + x1) / 2, FACE, x1 - door - 0.95, 0.1, Y + 2.25, Y + 2.33, '#2b2f33');
+    pane(x0, door - 0.95, FACE, Y + 0.25, Y + H); pane(door + 0.95, x1, FACE, Y + 0.25, Y + H); pane(door - 0.95, door + 0.95, FACE, Y + 2.33, Y + H);
+    for (const s of [-1, 1]) { box(door + s * 0.95, FACE, 0.1, 0.16, Y, Y + 2.33, '#2b2f33'); box(door + s * 0.95, FACE, 0.1, 0.16, Y, Y + 2.33, '#2b2f33'); }
+    pane(door - 1.9, door - 0.95, FACE - 0.12, Y + 0.05, Y + 2.25);                   // the door, slid open
+    wall(x0 - 0.1, FACE - 0.1, door - 0.95, FACE + 0.1); wall(door + 0.95, FACE - 0.1, x1 + 0.1, FACE + 0.1); };
+  front(1674.5, 1688.6, 1677.4); front(1661, 1672.4, 1670.4);
+  for (const [x0, x1] of [[R.x0, 1661], [1672.4, 1674.5], [1688.6, R.x1]]) { box((x0 + x1) / 2, FACE + 0.05, x1 - x0 + 0.1, 0.35, Y, Y + 3.4, '#e6ddcc'); wall(x0, FACE - 0.1, x1, FACE + 0.2); }
+  // the roof over both rooms, a pale one-storey front with a parapet, Malone set back behind it
+  box((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, R.x1 - R.x0 + 0.3, R.z1 - R.z0, Y + 3.3, Y + 4.9, '#e6ddcc'); box((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, R.x1 - R.x0 + 0.5, R.z1 - R.z0 + 0.4, Y + 4.9, Y + 5.1, '#d8cfbe');
+  box((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, R.x1 - R.x0 - 0.4, R.z1 - R.z0 - 0.6, Y + 5.1, Y + 5.12, '#b9b3a8');
+  // inside: side and back walls, the party wall between the two rooms, ceilings with pendant lamps
+  for (const [x0, x1, col] of [[R.x0, R.mid - 0.15, '#5b6f7f'], [R.mid + 0.15, R.x1, '#7a4a33']]) {
+    box((x0 + x1) / 2, R.z1 - 0.15, x1 - x0, 0.3, Y, Y + CH, col); box((x0 + x1) / 2, (R.z0 + R.z1) / 2, x1 - x0, R.z1 - R.z0, Y + CH - 0.1, Y + CH, '#3a302a');
+    box((x0 + x1) / 2, (R.z0 + R.z1) / 2, x1 - x0, R.z1 - R.z0, Y - 0.3, Y + 0.01, x0 < R.mid ? '#6e5a4a' : '#9a6b45');
+    for (let x = x0 + 1.8; x < x1 - 1; x += 3) for (const z of [-652.5, -648]) { box(x, z, 0.02, 0.02, Y + 2.6, Y + CH - 0.1, '#222'); add(new THREE.ConeGeometry(0.28, 0.3, 10, 1, true).translate(x, Y + 2.5, z), '#d9a441'); add(new THREE.SphereGeometry(0.1, 6, 4).translate(x, Y + 2.38, z), '#fff1c4'); } }
+  box(R.x0 + 0.15, (R.z0 + R.z1) / 2, 0.3, R.z1 - R.z0, Y, Y + CH, '#5b6f7f'); box(R.x1 - 0.15, (R.z0 + R.z1) / 2, 0.3, R.z1 - R.z0, Y, Y + CH, '#7a4a33');
+  box(R.mid, (R.z0 + R.z1) / 2, 0.3, R.z1 - R.z0, Y, Y + CH, '#e6ddcc');
+  wall(R.x0 - 0.3, R.z0, R.x0 + 0.3, R.z1 + 0.3); wall(R.x1 - 0.3, R.z0, R.x1 + 0.3, R.z1 + 0.3); wall(R.x0, R.z1 - 0.3, R.x1, R.z1 + 0.3); wall(R.mid - 0.15, R.z0, R.mid + 0.15, R.z1);
+  const tbl = (x, z, r = 0.38, col = '#5b4030') => { add(new THREE.CylinderGeometry(r, r, 0.05, 12).translate(x, Y + 0.74, z), col); add(new THREE.CylinderGeometry(0.04, 0.14, 0.74, 6).translate(x, Y + 0.37, z), '#26292b'); wall(x - r, z - r, x + r, z + r, Y + 0.8); };
+  const chair = (x, z, a, col) => { box(x, z, 0.42, 0.42, Y + 0.44, Y + 0.49, col, a); box(x + Math.cos(a + Math.PI / 2) * 0.2, z + Math.sin(a + Math.PI / 2) * 0.2, 0.42, 0.05, Y + 0.49, Y + 0.9, col, a); box(x, z, 0.05, 0.05, Y, Y + 0.44, '#26292b'); };
+  const sofa = (x, z, w, a, col) => { const ca = Math.cos(a), sa = Math.sin(a), bx = -sa * 0.35, bz = ca * 0.35;
+    box(x, z, w, 0.9, Y, Y + 0.45, col, a); box(x + bx, z + bz, w, 0.2, Y + 0.45, Y + 0.9, col, a); for (const s of [-1, 1]) box(x + ca * s * (w / 2 - 0.1), z + sa * s * (w / 2 - 0.1), 0.2, 0.9, Y + 0.45, Y + 0.65, col, a);
+    const hw = Math.abs(ca) * w / 2 + Math.abs(sa) * 0.45, hd = Math.abs(sa) * w / 2 + Math.abs(ca) * 0.45; wall(x - hw, z - hd, x + hw, z + hd, Y + 0.7); };
+  // the Lion's Den: a long maroon counter at the back, the espresso machines and grinders, chalk menu boards over it,
+  // a pastry case, shelves of mugs and beans, high stools at a window bar, small tables and a corner of sofas
+  { const zc = -646.6, x0 = 1678, x1 = 1688.6;
+    box((x0 + x1) / 2, zc, x1 - x0, 0.8, Y, Y + 1.0, '#7a2230'); box((x0 + x1) / 2, zc, x1 - x0 + 0.1, 0.95, Y + 1.0, Y + 1.07, '#c79a63'); wall(x0, zc - 0.45, x1, zc + 0.45, Y + 1.1);
+    box((x0 + x1) / 2, R.z1 - 0.6, x1 - x0, 0.6, Y, Y + 0.95, '#3c3a37'); box((x0 + x1) / 2, R.z1 - 0.6, x1 - x0, 0.65, Y + 0.95, Y + 1.0, '#d8d2c4'); wall(x0, R.z1 - 1, x1, R.z1, Y + 1.1);
+    for (const [x, c, w] of [[1680, '#c9cdd0', 1.0], [1682.2, '#c9cdd0', 1.0], [1684.2, '#2b2f33', 0.3], [1684.8, '#2b2f33', 0.3]]) box(x, R.z1 - 0.6, w, 0.5, Y + 1.0, Y + 1.5, c);
+    box(1687, zc, 1.4, 0.7, Y + 1.07, Y + 1.6, '#e8ecee'); for (let i = 0; i < 5; i++) add(new THREE.SphereGeometry(0.08, 6, 4).translate(1686.5 + i * 0.25, Y + 1.2, zc), '#d9a25a');
+    box(1681.5, zc - 0.2, 0.3, 0.2, Y + 1.07, Y + 1.3, '#26292b');                                 // the till
+    face(sheet(1024, 320, (c, w, h) => { c.fillStyle = '#1e2326'; c.fillRect(0, 0, w, h); c.fillStyle = '#f3e3c0'; c.textAlign = 'left'; const items = [['ESPRESSO', 'LATTE', 'CAPPUCCINO', 'MOCHA'], ['COLD BREW', 'CHAI', 'MATCHA', 'TEA'], ['BAGELS', 'MUFFINS', 'COOKIES', 'SMOOTHIES']];
+      items.forEach((col, i) => { c.font = '700 34px Georgia, serif'; col.forEach((t, j) => c.fillText(t, 40 + i * 330, 70 + j * 66)); }); }), 6, 1.875, (x0 + x1) / 2, Y + 2.3, R.z1 - 0.32);
+    for (const y of [1.4, 1.85]) { box(1675.8, R.z1 - 0.3, 2.4, 0.3, Y + y, Y + y + 0.04, '#8a6446'); for (let i = 0; i < 6; i++) box(1674.9 + i * 0.36, R.z1 - 0.3, 0.16, 0.2, Y + y + 0.04, Y + y + 0.24, ['#e9e2d0', '#7a2230', '#2f3d5c'][i % 3]); }
+    box(1683, FACE + 0.5, 9.4, 0.4, Y + 1.0, Y + 1.05, '#8a6446'); for (let x = 1679; x < 1688; x += 1.1) { add(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 10).translate(x, Y + 0.7, FACE + 1.05), '#7a2230'); box(x, FACE + 1.05, 0.05, 0.05, Y, Y + 0.7, '#26292b'); }
+    wall(1678.3, FACE + 0.25, 1687.8, FACE + 0.75, Y + 1.1);
+    for (const [x, z] of [[1679.5, -650.6], [1682.6, -650.2], [1685.8, -650.6]]) { tbl(x, z); for (let j = 0; j < 3; j++) { const q = j * 2.09 + 0.5; chair(x + Math.cos(q) * 0.75, z + Math.sin(q) * 0.75, q - Math.PI / 2, '#a3263b'); } }
+    sofa(1676.6, -649.5, 2.2, Math.PI / 2, '#3f5a55'); sofa(1676.6, -653.2, 1.8, Math.PI / 2, '#8e3a32'); tbl(1677.8, -651.4, 0.45, '#6b4a35');
+    face(words("THE LION'S DEN", 72, '#7a2230', '#f3e3c0'), 3.4, 0.53, R.mid + 0.2, Y + 2.5, -650, true); g.children[g.children.length - 1].rotation.y = Math.PI / 2; }
+  // the Living Room: the student lounge next door, with a low stage and mic at the back, sofas round a rug, a TV,
+  // bookshelves and board games
+  { box(1667, R.z1 - 1.6, 8, 3.2, Y, Y + 0.35, '#4a3a2e'); wall(1663, R.z1 - 3.2, 1671, R.z1, Y + 0.4);
+    box(1667, R.z1 - 0.32, 7.6, 0.05, Y + 0.35, Y + CH - 0.2, '#3a2a40'); face(words('THE LIVING ROOM', 64, '#3a2a40', '#f3ead9', 'Georgia, serif', 'OPEN MIC · GAME NIGHT · STUDY'), 4.6, 0.72, 1667, Y + 2.4, R.z1 - 0.38);
+    box(1667.6, R.z1 - 1.6, 0.03, 0.03, Y + 0.35, Y + 1.85, '#1f2226'); add(new THREE.SphereGeometry(0.06, 6, 4).translate(1667.6, Y + 1.9, R.z1 - 1.6), '#444'); box(1665.5, R.z1 - 1.2, 0.5, 0.4, Y + 0.35, Y + 0.9, '#2b2b2b');
+    box(1666.5, -650, 5.4, 3.6, Y + 0.01, Y + 0.02, '#8f6a8f');
+    sofa(1666.5, -652.3, 3, 0, '#3f5a74'); sofa(1663.4, -650, 2.4, -Math.PI / 2, '#9e3b3b'); sofa(1669.6, -650, 2.4, Math.PI / 2, '#c9a25a');
+    box(1666.5, -650, 1.6, 0.8, Y, Y + 0.4, '#6b4a35'); wall(1665.7, -650.4, 1667.3, -649.6, Y + 0.5); for (let i = 0; i < 3; i++) box(1666 + i * 0.4, -650, 0.3, 0.3, Y + 0.4, Y + 0.45, ['#c8392b', '#2f3d5c', '#e9b23f'][i]);
+    for (const z of [-653.5, -648.5]) { box(R.x0 + 0.5, z, 0.4, 2.2, Y, Y + 2, '#6b4a35'); for (let s = 0; s < 4; s++) box(R.x0 + 0.55, z, 0.42, 2, Y + 0.2 + s * 0.45, Y + 0.5 + s * 0.45, ['#7a2e2e', '#2f4e7a', '#3d6b4a', '#b08a3e'][(s + (z > -650)) % 4]); wall(R.x0, z - 1.1, R.x0 + 0.75, z + 1.1, Y + 2); }
+    box(R.mid - 0.2, -650.5, 0.06, 1.6, Y + 1.4, Y + 2.3, '#15181b'); }
   add(new THREE.BoxGeometry(14.4, 0.08, 1.7).rotateX(-0.3).translate(1681.5, Y + 3.2, FACE - 0.85), '#8e2d3c'); for (let i = 0; i < 12; i += 2) add(new THREE.BoxGeometry(1.2, 0.085, 1.71).rotateX(-0.3).translate(1674.9 + i * 1.2, Y + 3.205, FACE - 0.85), '#f0e6d2'); // the striped awning
   face(words("THE LION'S DEN", 88, '#2a2320', '#f3e3c0', 'Georgia, serif', 'STUDENT-RUN COFFEE'), 7.4, 1.15, 1681.5, Y + 4.15, FACE - 0.2); box(1681.5, FACE - 0.05, 7.6, 0.2, Y + 3.5, Y + 4.8, '#2a2320');
   face(words('THE LIVING ROOM', 76, '#2f3d5c', '#f3ead9'), 5.4, 0.84, 1666.7, Y + 3.8, FACE - 0.2); box(1666.7, FACE - 0.05, 5.6, 0.2, Y + 3.3, Y + 4.3, '#2f3d5c');
@@ -81,6 +152,10 @@ export function buildLionsDen(heightAt, material, grid) {
   // --- QDOBA, in Malone's south-east corner under the pergola on Palm Walk
   { const y = hy(1711, -594); box(1711, -594.98, 9.5, 0.14, y, y + 2.7, '#2b2f33'); face(sheet(768, 256, (c, w, h) => { c.fillStyle = '#7a4a32'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9893f'; c.fillRect(0, h * 0.72, w, h * 0.28); c.fillStyle = '#f0c98a'; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(70 + i * 126, 46, 15, 0, 7); c.fill(); } c.fillStyle = '#20262a'; for (let i = 0; i < 3; i++) c.fillRect(120 + i * 190, 84, 160, 56); }), 9, 2.3, 1711, y + 1.35, -594.88, true);
     for (let x = 1706.5; x <= 1715.6; x += 1.5) box(x, -594.84, 0.07, 0.07, y, y + 2.6, '#2b2f33'); face(words('QDOBA', 96, '#f4efe4', '#a6202c', 'Helvetica, Arial, sans-serif'), 3.3, 0.52, 1714.35, y + 2.7, -591.68, true); }
+  const rec = { id: 'x_den_rooms', rings: [rect(R.x0, R.z0 - 0.2, R.x1, R.z1)], base: Y - 1, top: Y + 5.1, h: 6, solids: walls, floors: [{ x0: R.x0, x1: R.x1, z0: R.z0 - 0.2, z1: R.z1, y: Y }], ceiling: Y + CH - 0.3 };
+  grid.add(rec, R.x0, R.z0 - 0.2, R.x1, R.z1);
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(glassPos, 3)); gg.computeVertexNormals();
+  g.add(new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: '#9fb6c2', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: true })));
   g.add(k.mesh(material, 0)); g.name = 'lions-den';
   return g;
 }

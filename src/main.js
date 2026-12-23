@@ -25,7 +25,7 @@ import { FILM_EAST } from './landmarks/campusHalls.js';
 import { PLANTED } from './planting.js';
 import { BRIDGE } from './landmarks/leaveyBridge.js';
 import { buildPerimeter } from './perimeter.js';
-import { DEN_AREAS, buildLionsDen } from './lionsDen.js';
+import { DEN_AREAS, withDenHole, notchMalone, buildLionsDen } from './lionsDen.js';
 import { GROUNDS, UH_AREAS, UH_HOLES, trimGaragePaths } from './landmarks/universityHall.js';
 import { prepareGrounds, buildGrounds } from './grounds.js';
 import { prepareLeavey } from './leaveyArea.js';
@@ -81,9 +81,10 @@ async function main() {
   const garageHole = name === 'lmu' ? prepareDriveway(field) : null;
   const { heightAt } = field;
   const ground = paintGround(data, field, renderer);
-  scene.add(buildTerrain(field, ground.texture, data.terrain.sea, name === 'lmu' ? [garageHole, ...UH_HOLES, SG_HOLE] : [], ground.fine));
+  scene.add(buildTerrain(field, ground.texture, data.terrain.sea, name === 'lmu' ? [garageHole, ...UH_HOLES, withDenHole(SG_HOLE)] : [], ground.fine));
 
   bar(0.6, 'Buildings'); await tick();
+  if (name === 'lmu') notchMalone(data); // the Den and the Living Room are rooms you can walk into (lionsDen.js)
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)), ROOFS, STYLES);
   const landmarks = buildLandmarks(buildings.records, heightAt);
   scene.add(buildings.group, landmarks.group);
