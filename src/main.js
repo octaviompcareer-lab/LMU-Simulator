@@ -20,8 +20,12 @@ import { buildEntrance, ENTRANCE_AREAS } from './entrance.js';
 import { prepareCore, buildCore } from './campusCore.js';
 import { buildSullivan } from './sullivan.js';
 import { buildStrubWalk } from './strubWalk.js';
+import { CHAPEL_TOWER } from './landmarks/sacredHeartChapel.js';
+import { FILM_EAST } from './landmarks/campusHalls.js';
+import { PLANTED } from './planting.js';
 import { BRIDGE } from './landmarks/leaveyBridge.js';
 import { GROUNDS, UH_AREAS, UH_HOLES } from './landmarks/universityHall.js';
+import { prepareGrounds, buildGrounds } from './grounds.js';
 import { prepareLeavey } from './leaveyArea.js';
 import { buildParking, EXTRA_LOTS } from './parking.js';
 import { createMinimap } from './minimap.js';
@@ -31,7 +35,7 @@ import { setOpenArea } from './look.js';
 import { createPlayer } from './player.js';
 import { RIDES, ORDER } from './rides.js';
 import { installDebug } from './debug.js';
-import { LANDMARKS, ROOFS, buildLandmarks } from './landmarks/index.js';
+import { LANDMARKS, ROOFS, STYLES, buildLandmarks } from './landmarks/index.js';
 import { toPts, inside, area } from './geom.js';
 
 const $ = id => document.getElementById(id);
@@ -60,7 +64,7 @@ async function main() {
   const data = await load(name);
   data.areas.push(...(EXTRA_LOTS[name] || []), ...(EXTRA[name]?.areas || []));
   data.trees.push(...(EXTRA[name]?.trees || []));
-  if (name === 'lmu') { data.buildings.push(DROLLINGER, GROUNDS, BRIDGE); data.areas.push(...UH_AREAS, ...ENTRANCE_AREAS); prepareLeavey(data); prepareCore(data); }
+  if (name === 'lmu') { data.buildings.push(DROLLINGER, GROUNDS, BRIDGE, CHAPEL_TOWER, FILM_EAST); data.areas.push(...UH_AREAS, ...ENTRANCE_AREAS); prepareLeavey(data); prepareCore(data); prepareGrounds(data); data.planted = PLANTED; }
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
   const slow = setTimeout(() => bar(0.6, 'Still building: big campuses take a while'), 12000);
@@ -75,13 +79,13 @@ async function main() {
   const garageHole = name === 'lmu' ? prepareDriveway(field) : null;
   const { heightAt } = field;
   const ground = paintGround(data, field, renderer);
-  scene.add(buildTerrain(field, ground.texture, data.terrain.sea, name === 'lmu' ? [garageHole, ...UH_HOLES, SG_HOLE] : []));
+  scene.add(buildTerrain(field, ground.texture, data.terrain.sea, name === 'lmu' ? [garageHole, ...UH_HOLES, SG_HOLE] : [], ground.fine));
 
   bar(0.6, 'Buildings'); await tick();
-  const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)), ROOFS);
+  const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)), ROOFS, STYLES);
   const landmarks = buildLandmarks(buildings.records, heightAt);
   scene.add(buildings.group, landmarks.group);
-  if (name === 'lmu') scene.add(buildSunkenGarden(field, landmarks.material, data.paths), buildEntrance(heightAt, landmarks.material, data.paths), buildCore(heightAt, landmarks.material), buildSullivan(heightAt, landmarks.material), buildStrubWalk(heightAt, landmarks.material),
+  if (name === 'lmu') scene.add(buildSunkenGarden(field, landmarks.material, data.paths), buildEntrance(heightAt, landmarks.material, data.paths), buildCore(heightAt, landmarks.material), buildSullivan(heightAt, landmarks.material), buildStrubWalk(heightAt, landmarks.material), buildGrounds(heightAt, landmarks.material),
     buildRoadside(heightAt, landmarks.material, data.paths, (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z))));
 
   bar(0.8, 'Trees and sky'); await tick();
@@ -104,7 +108,9 @@ async function main() {
     const now = performance.now(); if (now - toastAt < 2500) return; toastAt = now;
     $('toast').textContent = text; $('toast').classList.add('on'); setTimeout(() => $('toast').classList.remove('on'), 2200);
   };
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, bounds: bounds?.test, onBlocked: () => toast('Off-campus areas are closed for now') });
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, bounds: bounds?.test, onBlocked: () => toast('Off-campus areas are closed for now'),
+    onStick(at, off) { const s = $('stick'); s.hidden = !at; if (!at) return; s.style.left = `${at[0]}px`; s.style.top = `${at[1]}px`; s.firstElementChild.style.transform = `translate(${off[0]}px, ${off[1]}px)`; } });
+  $('jump').addEventListener('pointerdown', e => { e.preventDefault(); player.jump(); });
   scene.add(player.rig);
   // ride picker: one button per ride, kept in step with the 1-4 keys
   const buttons = ORDER.map((k, i) => {

@@ -55,6 +55,7 @@ export default function foley({ building, material }) {
   for (let x = rx0 + 0.6; x < rx1 - 0.4; x += 0.62) for (const z of [rz0 - 0.16, rz1 + 0.16]) box(x, z, 0.32, 0.04, H - 0.25, H + 0.55, '#a9b3b8');
   for (let z = rz0 + 0.6; z < rz1 - 0.4; z += 0.62) for (const x of [rx0 - 0.16, rx1 + 0.16]) box(x, z, 0.04, 0.32, H - 0.25, H + 0.55, '#a9b3b8');
 
+  box(cx, cz, rx1 - rx0 - 0.5, rz1 - rz0 - 0.5, H + 0.3, H + 0.42, '#b9b7b0');                                                   // the roof itself: grey concrete
   return k.mesh(material, building.base);
 }
 
@@ -83,12 +84,12 @@ export function coffeeStand({ building, material }) {
 // Foley Annex: a flat-roofed block clad in grey panels with small square windows (Street View)
 export function foleyAnnex({ building, material }) {
   const k = kit(), { box, prism } = k, ring = building.rings[0], H = 6.2;
-  prism(ring, 0, H, '#b4b8b4'); prism(ring, H, H + 0.25, '#9fa3a0');
+  prism(ring, 0, H, '#ebe8e0'); prism(ring, H, H + 0.25, '#f3f1ea');
   for (let i = 0; i < ring.length; i++) {
     const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length], L = Math.hypot(bx - ax, bz - az), a = Math.atan2(bz - az, bx - ax);
     if (L < 1) continue;
-    for (let t = 1.4; t < L - 0.3; t += 1.4) box(ax + (bx - ax) * t / L, az + (bz - az) * t / L, 0.06, 0.12, 0.3, H, '#9a9e9b', a); // panel seams
-    box((ax + bx) / 2, (az + bz) / 2, L, 0.12, 3.05, 3.15, '#9a9e9b', a);                                                           // floor line
+    for (let t = 1.4; t < L - 0.3; t += 1.4) box(ax + (bx - ax) * t / L, az + (bz - az) * t / L, 0.06, 0.12, 0.3, H, '#cfccc4', a); // panel seams
+    box((ax + bx) / 2, (az + bz) / 2, L, 0.12, 3.05, 3.15, '#cfccc4', a);                                                           // floor line
     if (L > 4) for (let t = 2.2; t < L - 1.5; t += 4.2) for (const y of [1.2, 4.2])
       box(ax + (bx - ax) * t / L, az + (bz - az) * t / L, 1.1, 0.16, y, y + 1.1, '#3c4549', a);                                    // windows
   }

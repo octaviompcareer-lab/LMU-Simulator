@@ -7,7 +7,7 @@ import { kit, offset } from './kit.js';
 import { inside, centroid, hash } from '../geom.js';
 import residenceHall from './residenceHall.js';
 
-const TILE = '#b05a3c', TILE_DARK = '#99492f', LEAF = ['#5b7a40', '#4d6b38', '#66804a'];
+const TILE = '#8f6552', TILE_DARK = '#7f5847', LEAF = ['#5b7a40', '#4d6b38', '#66804a'];
 
 export default function tileHall(ctx) {
   const { building, material } = ctx, k = kit(), { add } = k, H = building.h;

@@ -42,7 +42,7 @@ export function kit() {
   const gable = (x, z, L, W, y, rise, col, a = 0, ov = 0.5) => {
     const l = L / 2 + ov, w = W / 2 + ov, k = rise * (w / (W / 2)), yE = y + rise - k;
     const v = [[-l, yE, -w], [l, yE, -w], [l, y + rise, 0], [-l, y + rise, 0], [l, yE, w], [-l, yE, w]];
-    const pos = [0, 1, 2, 0, 2, 3, 4, 5, 3, 4, 3, 2].flatMap(i => v[i]);
+    const pos = [0, 2, 1, 0, 3, 2, 4, 3, 5, 4, 2, 3].flatMap(i => v[i]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.rotateY(-a).translate(x, 0, z); g.computeVertexNormals();
     // triangular gable walls (end faces) are added by the caller where the wall colour is known

@@ -32,7 +32,8 @@ export function makeHeightField(t) {
 // holes: optional rings [[x, z], ...] (up to 4 of them, 64 points in all) where the ground is not drawn, so a
 // structure built into the ground (the Drollinger parking levels, University Hall's plaza and garage ramp) can be
 // seen and entered; each structure closes the gap with its own walls.
-export function buildTerrain(field, groundTex, sea, holes = []) {
+// fine: { rect, texture }, an optional sharper sheet over part of the ground (the campus, ground.js).
+export function buildTerrain(field, groundTex, sea, holes = [], fine = null) {
   const hv = Array.from({ length: 64 }, () => new THREE.Vector2()), hn = [0, 0, 0, 0];
   let hk = 0;
   holes.slice(0, 4).forEach((r, i) => { for (const [x, z] of r) if (hk < 64) { hv[hk++].set(x, z); hn[i]++; } });
@@ -68,12 +69,13 @@ export function buildTerrain(field, groundTex, sea, holes = []) {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...U, uHole: { value: hv }, uHoleN: { value: hn }, uMap: { value: groundTex }, uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uEdge: { value: new THREE.Color(palette.ground) } },
+    uniforms: { ...U, uHole: { value: hv }, uHoleN: { value: hn }, uMap: { value: groundTex }, uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uEdge: { value: new THREE.Color(palette.ground) },
+      uFine: { value: fine?.texture ?? null }, uFineRect: { value: fine ? new THREE.Vector4(fine.rect.x0, fine.rect.z0, fine.rect.W, fine.rect.D) : new THREE.Vector4(0, 0, 0, 0) } },
     vertexShader: /* glsl */`
       varying vec3 vWorld, vN;
       void main() { vWorld = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
-      uniform sampler2D uMap; uniform vec4 uRect; uniform vec3 uEdge; uniform vec2 uHole[64]; uniform int uHoleN[4];
+      uniform sampler2D uMap, uFine; uniform vec4 uRect, uFineRect; uniform vec3 uEdge; uniform vec2 uHole[64]; uniform int uHoleN[4];
       varying vec3 vWorld, vN;
       void main() {
         int s0 = 0; vec2 p = vWorld.xz;
@@ -92,6 +94,11 @@ export function buildTerrain(field, groundTex, sea, holes = []) {
         vec2 uv = (vWorld.xz - uRect.xy) / uRect.zw;
         bool off = any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)));
         vec3 albedo = off ? uEdge : texture2D(uMap, vec2(uv.x, 1.0 - uv.y)).rgb;
+        if (uFineRect.z > 0.0) { // the campus sheet, blended in over its outer few metres
+          vec2 f = (vWorld.xz - uFineRect.xy) / uFineRect.zw, e = min(f, 1.0 - f) * uFineRect.zw;
+          vec3 c = texture2D(uFine, vec2(f.x, 1.0 - f.y)).rgb;
+          albedo = mix(albedo, c, smoothstep(0.0, 6.0, min(e.x, e.y)));
+        }
         gl_FragColor = vec4(fog(twoTone(albedo, normalize(vN), 1.0), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,

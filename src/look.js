@@ -18,15 +18,16 @@ export const palette = {
   wallJitter: 0.045,
   roof: '#cdbfa6',        // flat roofs: sun-bleached gravel and membrane
   roofPitched: '#b4583a', // clay tile
+  shingles: ['#8b847b', '#77726d', '#9a8c7c', '#86776a', '#a0968a', '#6f6b69', '#94705c', '#a9654a'], // the neighbourhood's houses: mostly grey and brown
   trim: '#f6eedc',        // parapet / cornice band
   base: '#cdb795',        // base course along the ground
   glass: '#4e6578',       // dusky blue glass
   // ground paint
-  ground: '#a8a56c', grass: '#8fa35a', park: '#87a056', wood: '#7b8a4b', pitch: '#7fa04a',
+  ground: '#a8a56c', grass: '#7f9f50', lawn: '#86a254', bed: '#6f8748', scrub: '#a39d66', curb: '#e4ddcf', gutter: '#8d8780', walkEdge: '#b3ab98', park: '#87a056', wood: '#7b8a4b', pitch: '#7fa04a',
   water: '#3f7f96', sand: '#e6cf9f', path: '#d8d1c3', road: '#5f5b58', steps: '#d6cfc1', paving: '#d0c9ba', lot: '#77716c',
   ocean: '#3d7891', oceanFar: '#7f9db4',
   // trees: crowns pick one of these, then jitter hue and value per tree (olive coastal greens)
-  crowns: ['#6f7f45', '#5f7440', '#7d8a4e'], conifer: '#4f6b3a', palm: '#6d8040', trunk: '#8a735a',
+  crowns: ['#6f7f45', '#5f7440', '#7d8a4e'], conifer: '#4f6b3a', palm: '#6d8040', pine: '#56713f', eucalyptus: '#7f8d62', trunk: '#8a735a',
   // the player
   body: '#f3e6d2', accent: '#8e2d3c',     // LMU crimson pack
   // sky and light

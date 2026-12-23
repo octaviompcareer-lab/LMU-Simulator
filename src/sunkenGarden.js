@@ -78,10 +78,11 @@ export function buildSunkenGarden(field, material, paths) {
     return Math.hypot(x - ax - dx * t, z - az - dz * t) < w;
   });
   const g1 = new THREE.Color(palette.grass).offsetHSL(0, 0.04, 0.03), g2 = new THREE.Color(palette.grass).offsetHSL(0, 0.02, -0.03);
-  const walk = new THREE.Color(palette.path), edge = new THREE.Color(palette.paving);
+  const walk = new THREE.Color('#b9705a'), edge = new THREE.Color(palette.paving);
+  const joint = new THREE.Color('#a8634f');
   const colAt = (x, z) => {
     if (!inside(rings, x, z) || arcR(x, z) < ARC.rl) return edge;
-    if (near(x, z)) return walk;
+    if (near(x, z)) return (Math.floor(x) + Math.floor(z)) % 5 ? walk : joint;
     return Math.floor((x - 1490) / 4.5) % 2 ? g1 : g2;
   };
   const pos = [], col = [], C = 1;
@@ -107,7 +108,7 @@ export function buildSunkenGarden(field, material, paths) {
     const lo = orig(cx, s.zb) - DEPTH - 0.6;
     for (let i = 0; i < s.n; i++) {
       const z0 = s.zb + dir * i * run, z1 = z0 + dir * run, y = stepY(s, cx, (z0 + z1) / 2);
-      box(cx, (z0 + z1) / 2, w, run + 0.02, lo, y, i % 2 ? stone : '#dcd3c0');
+      box(cx, (z0 + z1) / 2, w, run + 0.02, lo, y, i % 2 ? '#bd7560' : '#c67f69');
       box(cx, z0 + dir * 0.06, w, 0.12, y - 0.04, y + 0.005, nose);
     }
     const top = stepY(s, cx, s.zt) + (s.n > 10 ? 0.55 : 0.35);
@@ -119,6 +120,12 @@ export function buildSunkenGarden(field, material, paths) {
         for (let j = 0; j < 4; j++) add(new THREE.IcosahedronGeometry(0.5, 0).scale(1, 0.7, 1).translate(x + (j % 2 - 0.5) * 0.9, top + 0.55, s.zt - dir * (1.4 + j * 1.0)), j % 2 ? '#5d7e3e' : '#6e8d45');
       }
     }
+  }
+  // the brick corner plazas on Ignatian Circle, each with a low white wall curling round the lawn side
+  for (const [cx, cz, a0] of [[1524.5, -722.5, 0.4], [1682.5, -722, 2.75], [1604, -737, null]]) {
+    if (a0 === null) { for (const s of [-1, 1]) for (const [dx, dz, w, d] of [[7, 0, 0.45, 6], [8, -3, 2.4, 0.45]]) { const x = cx + s * dx, z = cz + dz, y = orig(x, z); box(x, z, w, d, y - 1.6, y + 0.7, '#ece6da'); } continue; }
+    for (let i = 0; i < 9; i++) { const t = a0 - 1.1 + i * 0.27, x = cx + Math.cos(t) * 7.4, z = cz + Math.sin(t) * 7.4; if (near(x, z)) continue; const y = orig(x, z); box(x, z, 2.1, 0.45, y - 1.6, y + 0.65, '#ece6da', t + Math.PI / 2); }
+    add(new THREE.CylinderGeometry(6, 6, 0.1, 24).translate(cx, orig(cx, cz) + 0.05, cz), '#bd7560');
   }
   // the half-round at the south end: each step a chord-cut disc, the inner (higher) ones standing on the outer ones,
   // in the terrace's pink concrete with darker noses; a retaining wall along the chord under the terrace's edge

@@ -1,10 +1,11 @@
 // Sacred Heart Chapel (1953-55): the white Spanish Gothic chapel and clock tower at the head of the Sunken Garden,
 // built to be walked into. Proportions and details from photos; positions from the OSM footprint (w420830503).
 //
-// Outside: a tall white centre gable between two round pilasters topped with pinnacle spires, a rose window over three
-// pointed arches, lower side-aisle fronts with clay-tile lean-to roofs, a red tile nave roof, a cross on the gable,
-// clerestory lancets, the apse and sacristy wing to the north and the clock tower on the east flank. A raised terrace
-// with steps and flower planters in front, and the three doors stand open.
+// Outside (Street View and satellite): a broad white front stepping down on both sides, its middle block closed by a
+// carved band and a crest that hides all but the tip of the roof gable, two slim round pilasters with pinnacles, a small
+// rose window over three pointed arches with wooden doors, a wide flight of steps down to a paved forecourt between low
+// white walls. Red tile covers everything: the long roof, the wings along both sides and the rounded apse. The slim white
+// clock tower stands apart to the east (chapelTower, its own record in the data), joined by a low tiled link.
 // Inside: a checkered terrazzo aisle between rows of wooden pews, arcades of white columns with carved capitals carrying
 // a moulded ledge, stained-glass clerestory lancets, a ribbed pointed vault, hanging lanterns, and the sanctuary: a
 // wooden platform with the IHS sunburst inlay, the altar table and ambo, a stone altar, and the carved wooden Gothic
@@ -70,9 +71,9 @@ function sunburst() {
 
 export default function sacredHeartChapel({ building, material, heightAt }) {
   const k = kit(), { box, prism, plate, pointed, circle, gable, gableEnd, add } = k;
-  const X0 = 1178.5, X1 = 1194.5, cx = (X0 + X1) / 2, ZN = -825, F = -774;   // F: the facade's outer face
+  const X0 = 1178.5, X1 = 1194.5, cx = (X0 + X1) / 2, ZN = -825, F = -767.5;   // F: the facade's outer face
   const NW = 10, NX0 = cx - NW / 2, NX1 = cx + NW / 2;                         // nave between the arcades
-  const FL = 1.5, EAVE = 14, RISE = 7.5, AISLE_EAVE = 8.2;                     // floor level, eaves
+  const FL = 1.5, EAVE = 12.6, RISE = 4.6;                                      // floor level, eaves, roof
   const ZI = F - 1, ZR = -822;                                                  // inside: facade inner face, reredos face
   const walls = [], floors = [];
   const solid = (x0, z0, x1, z1, top = 40) => walls.push({ ring: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], top });
@@ -81,60 +82,75 @@ export default function sacredHeartChapel({ building, material, heightAt }) {
   // ---------- shell
   box(cx, (ZN + F) / 2, X1 - X0 + 0.8, F - ZN + 0.8, -2, FL, C.base);          // plinth and floor slab
   box(cx, (ZI + ZR) / 2, X1 - X0 - 1, ZI - ZR, FL - 0.02, FL, C.terrazzo);     // terrazzo
-  for (const [x0, x1] of [[X0, X0 + 0.5], [X1 - 0.5, X1]]) {                  // aisle outer walls
-    box((x0 + x1) / 2, (ZN + F) / 2, x1 - x0, F - ZN, 0, AISLE_EAVE, C.wall); solid(x0 - 0.2, ZN, x1, F);
+  for (const [x0, x1] of [[X0, X0 + 0.5], [X1 - 0.5, X1]]) {                  // the long outer walls, up to the eaves
+    box((x0 + x1) / 2, (ZN + F) / 2, x1 - x0, F - ZN, 0, EAVE, C.wall); solid(x0 - 0.2, ZN, x1, F);
   }
-  for (const [x0, x1] of [[NX0 - 0.5, NX0], [NX1, NX1 + 0.5]]) {              // clerestory walls over the arcades
-    box((x0 + x1) / 2, (ZN + F) / 2, x1 - x0, F - ZN, 7.4, EAVE, C.wall);
+  for (const [x0, x1] of [[NX0 - 0.5, NX0], [NX1, NX1 + 0.5]]) {              // walls over the arcades, seen inside
+    box((x0 + x1) / 2, (ZN + F) / 2, x1 - x0, F - ZN - 0.4, 7.4, EAVE, C.wall);
   }
-  for (const s of [-1, 1]) {                                                    // aisle lean-to roofs, tiled
-    const xo = s < 0 ? X0 - 0.5 : X1 + 0.5, xi = s < 0 ? NX0 - 0.5 : NX1 + 0.5, run = Math.abs(xi - xo), rise = 2.2;
-    add(new THREE.BoxGeometry(Math.hypot(run, rise) + 0.3, 0.3, F - ZN - 0.6).rotateZ(-s * Math.atan2(rise, run)).translate((xo + xi) / 2, AISLE_EAVE + rise / 2 + 0.15, (ZN + F - 0.6) / 2), C.roof);
-  }
-  gable(cx, (ZN + F - 1) / 2, F - 1 - ZN, NW + 1, EAVE, RISE, C.roof, Math.PI / 2, 0.6);
-  box(cx, (ZN + F) / 2, NW + 1.6, F - ZN, EAVE - 0.5, EAVE, C.trim);          // eave band
-  gableEnd(cx, ZN, NW + 1, EAVE, RISE, C.wall, Math.PI);
-  box(cx, (ZN + ZR) / 2, X1 - X0, ZR - ZN, 0, EAVE, C.wall); solid(X0 - 0.2, ZN - 7, X1 + 0.2, ZR); // north end (apse behind)
+  const W = X1 - X0;
+  gable(cx, (ZN + F - 1.4) / 2, F - 1.4 - ZN, W, EAVE, RISE, C.roof, Math.PI / 2, 0.45);
+  for (const s of [-1, 1]) box(cx + s * (W / 2 + 0.12), (ZN + F - 1) / 2, 0.35, F - 1 - ZN, EAVE - 0.55, EAVE - 0.1, C.trim); // eave band
+  gableEnd(cx, ZN + 0.3, W, EAVE, RISE, C.wall, Math.PI);
+  gableEnd(cx, F - 1.6, W, EAVE, RISE, C.wall, 0);
+  box(cx, (ZN + ZR) / 2, W, ZR - ZN, 0, EAVE, C.wall); solid(X0 - 0.2, ZN - 7, X1 + 0.2, ZR); // north end (apse behind)
+  // tall lancets high on the long walls
+  for (let z = F - 12; z > ZN + 4; z -= 5) for (const s of [-1, 1]) plate(pointed(1.4, 4.0, 3.1), 0.08, cx + s * (W / 2 + 0.01), 8.2, z, s * Math.PI / 2, C.glass);
 
-  // outside of the long walls: buttresses, aisle lancets, clerestory lancets
-  for (let z = ZN + 4; z <= F - 4; z += 6.2) {
-    for (const [x, xc, a] of [[X1, NX1 + 0.5, Math.PI / 2], [X0, NX0 - 0.5, -Math.PI / 2]]) {
-      const o = Math.sign(x - cx);
-      box(x + o * 0.5, z, 1.0, 1.2, 0, AISLE_EAVE - 0.8, C.trim);
-      plate(pointed(1.4, 4.2, 3.4), 0.08, x + o * 0.01, 2.6, z + 3.1, a, C.glass);
-      plate(pointed(1.5, 4.6, 3.6), 0.08, xc + o * 0.01, 8.8, z + 3.1, a, C.glass);
-    }
+  // the wings: [side, inner offset is the long wall, outer offset, z from, z to, eave, tiled]. A tiled wing has a lean-to
+  // roof up to the long wall; the aisles between them are flat and white with small lancets.
+  const wing = (s, xo, z0, z1, h, tiled) => {
+    const xa = cx + s * W / 2, xb = cx + s * xo, xm = (xa + xb) / 2, w = Math.abs(xb - xa);
+    box(xm, (z0 + z1) / 2, w, z1 - z0, -2, h, C.wall);
+    solid(Math.min(xa, xb), z0, Math.max(xa, xb), z1, 60);
+    if (tiled) {
+      const rise = Math.min(2.6, w * 0.36);
+      add(new THREE.BoxGeometry(Math.hypot(w + 0.5, rise), 0.28, z1 - z0 + 0.8).rotateZ(-s * Math.atan2(rise, w + 0.5)).translate(xm + s * 0.2, h + rise / 2 - 0.05, (z0 + z1) / 2), C.roof);
+      for (const [z, a] of [[z0, Math.PI], [z1 - 0.2, 0]]) plate(s * Math.cos(a) > 0 ? [[-w / 2, 0], [w / 2, 0], [-w / 2, rise - 0.15]] : [[-w / 2, 0], [w / 2, 0], [w / 2, rise - 0.15]], 0.2, xm, h, z + (a ? 0.2 : 0), a, C.wall);
+    } else box(xm, (z0 + z1) / 2, w + 0.3, z1 - z0, h, h + 0.35, C.trim);
+    for (let z = z0 + 2.4; z < z1 - 1.5; z += 4.2) plate(pointed(1.1, 3.0, 2.3), 0.08, xb + s * 0.01, 2.2, z, s * Math.PI / 2, C.glass);
+  };
+  for (const s of [-1, 1]) {
+    wing(s, 10.6, -795, F - 8, 5.6, false);          // aisles
+    wing(s, 12.8, -812, -795, 7, true);              // side chapels
   }
+  wing(-1, 19.5, ZN - 0.2, -812, 6.4, true); wing(1, 14.6, ZN - 0.2, -812, 6.4, true); // sacristy and east transept
+  { const x0 = cx + 12.8, x1 = cx + 19.6; box((x0 + x1) / 2, -809.2, x1 - x0, 3.4, -1, 4.2, C.wall);  // the link to the tower
+    gable((x0 + x1) / 2, -809.2, x1 - x0, 3.4, 4.2, 1.1, C.roof, 0, 0.3); solid(x0, -810.9, x1, -807.5, 60); }
 
-  // apse: a half drum with a cone roof; sacristy wing to the north-west
-  add(new THREE.CylinderGeometry(6.2, 6.2, 11, 14, 1, false, Math.PI / 2, Math.PI).translate(cx, 5.5, ZN), C.wall);
-  add(new THREE.ConeGeometry(6.8, 4, 14, 1, false, Math.PI / 2, Math.PI).translate(cx, 13, ZN), C.roof);
-  const wing = [[1165, -816], [1178.5, -816], [1178.5, -825], [1165, -825]];
-  prism(wing, -1, 7, C.wall); prism(wing.map(([x, z]) => [x + (x < 1170 ? -0.2 : 0), z + (z > -820 ? 0.2 : -0.2)]), 7, 7.6, C.trim);
-  walls.push({ ring: wing, top: 40 });
+  // apse: a half drum with a half-cone roof of tile meeting the long roof
+  add(new THREE.CylinderGeometry(W / 2 - 0.3, W / 2 - 0.3, EAVE, 20, 1, false, Math.PI / 2, Math.PI).translate(cx, EAVE / 2, ZN + 0.3), C.wall);
+  add(new THREE.ConeGeometry(W / 2 + 0.4, RISE + 0.2, 20, 1, false, Math.PI / 2, Math.PI).translate(cx, EAVE + RISE / 2, ZN + 0.3), C.roof);
 
   // ---------- facade
-  const arches = [-3.1, 0, 3.1], AW = 2.5, AH = 5.6, AS = 3.9;                 // three doorways: width, apex, springing
+  const arches = [-2.85, 0, 2.85], AW = 2.4, AH = 5.7, AS = 3.9;               // three doorways: width, apex, springing
   const holes = arches.map(u => pointed(AW, AH, AS).map(([a, b]) => [a + u, b + FL]));
-  plate([[-5.4, 0], [5.4, 0], [5.4, 15.2], [0, 22.4], [-5.4, 15.2]], 1.0, cx, 0, F - 1, 0, C.wall, holes); // centre gable
+  const TOP = 14.3, MB = 6.3;                                                    // the middle block: height, half width
+  plate([[-MB, 0], [MB, 0], [MB, TOP], [-MB, TOP]], 1.0, cx, 0, F - 1, 0, C.wall, holes);
+  box(cx, F - 0.45, 2 * MB + 0.2, 1.3, TOP - 0.25, TOP, C.trim);
+  box(cx, F + 0.04, 2 * MB - 1, 0.1, TOP - 1.75, TOP - 0.55, C.trim);            // the carved band
+  for (let u = -MB + 0.9; u < MB - 0.6; u += 0.42) box(cx + u, F + 0.1, 0.22, 0.08, TOP - 1.5, TOP - 0.8, C.cap);
+  for (let u = -MB + 0.7; u < MB - 0.5; u += 0.55) add(new THREE.ConeGeometry(0.2, 0.42, 4).translate(cx + u, TOP + 0.2, F - 0.4), C.trim); // crest
+  plate([[-4.6, 0], [4.6, 0], [0, 2.2]], 0.4, cx, TOP, F - 2.6, 0, C.wall);      // the tip of the gable behind it
+  for (const sg of [-1, 1]) add(new THREE.BoxGeometry(5.3, 0.26, 1.3).rotateZ(-sg * Math.atan2(2.2, 4.6)).translate(cx + sg * 2.32, TOP + 1.2, F - 2.4), C.roof);
   for (const sg of [-1, 1]) {
-    add(new THREE.BoxGeometry(8.6, 0.55, 1.3).rotateZ(-sg * Math.atan2(7.2, 5.4)).translate(cx + sg * 2.7, 18.95, F - 0.45), C.trim); // raking cornice
-    box(cx + sg * 2.7, F + 0.02, 5.0, 0.12, 14.4, 15.0, C.trim);              // frieze under the gable
-    const ax0 = sg < 0 ? X0 : cx + 5.4, ax1 = sg < 0 ? cx - 5.4 : X1;          // aisle fronts with their tile roof edge
-    const lo = AISLE_EAVE + 0.2, hi = AISLE_EAVE + 2.6, ux = sg < 0 ? [ax0, ax1] : [ax1, ax0];  // outer edge low, nave side high
-    plate([[ux[0] - cx, 0], [ux[1] - cx, 0], [ux[1] - cx, hi], [ux[0] - cx, lo]], 1.0, cx, 0, F - 1, 0, C.wall);
-    const run = ax1 - ax0 + 1.2, slope = Math.atan2(hi - lo, ax1 - ax0);
-    add(new THREE.BoxGeometry(Math.hypot(run, run * Math.tan(slope)), 0.3, 1.6).rotateZ(-sg * slope).translate((ax0 + ax1) / 2 - sg * 0.3, (lo + hi) / 2 + 0.2, F - 0.5), C.roof); // tile coping
-    box((ax0 + ax1) / 2, F + 0.02, 0.9, 0.08, 4.8, 6.2, C.dark);               // grille window
-    for (let i = 0; i < 4; i++) box((ax0 + ax1) / 2 - 0.34 + i * 0.226, F + 0.07, 0.05, 0.04, 4.8, 6.2, C.trim);
-    // round pilaster with a pinnacle spire
-    const px = cx + sg * 5.5;
-    add(new THREE.CylinderGeometry(0.75, 0.8, 17.6, 14).translate(px, 8.8, F - 0.35), C.trim);
-    for (const y of [FL + 0.4, 9.5, 17.6]) add(new THREE.CylinderGeometry(0.92, 0.92, 0.35, 14).translate(px, y, F - 0.35), C.trim);
-    add(new THREE.CylinderGeometry(0.55, 0.7, 1.2, 8).translate(px, 18.4, F - 0.35), C.cap);
-    add(new THREE.ConeGeometry(0.55, 3.6, 8).translate(px, 20.8, F - 0.35), C.cap);
-    for (const y of [19.6, 20.6, 21.6]) add(new THREE.CylinderGeometry(0.62 - (y - 19.6) * 0.18, 0.62 - (y - 19.6) * 0.18, 0.14, 8).translate(px, y, F - 0.35), C.cap);
-    walls.push({ ring: [[px - 0.8, F - 1.1], [px + 0.8, F - 1.1], [px + 0.8, F + 0.5], [px - 0.8, F + 0.5]], top: 40 });
+    for (const [x0, x1, h, d, tile] of [[MB, 9.6, 10.7, 6, 0.3], [9.6, 13, 6.5, 8, 0.9]]) { // the two steps down on each side
+      const xm = cx + sg * (x0 + x1) / 2, w = x1 - x0;
+      if (x0 < 9) box(xm, F - 0.5, w, 1, 0, h, C.wall); else { box(xm, F - d / 2, w, d, 0, h, C.wall); solid(Math.min(cx + sg * 7.8, cx + sg * x1), F - d, Math.max(cx + sg * 7.8, cx + sg * x1), F, 60); }
+      if (x0 < 9) box(cx + sg * 8.8, F - d / 2, 1.6, d, 0, h, C.wall);
+      box(xm, F - 0.45, w + 0.15, 1.3, h - 0.3, h, C.trim);
+      add(new THREE.BoxGeometry(w + 0.5, 0.24, d + 0.7).rotateZ(-sg * tile / w).translate(xm + sg * 0.15, h + tile / 2 + 0.1, F - d / 2 + 0.2), C.roof);
+    }
+    const gx = cx + sg * 7.9, wx = cx + sg * 11.4;                               // grille window; a small window low on the end
+    box(gx, F + 0.02, 0.8, 0.08, 6.6, 7.9, C.dark);
+    for (let i = 0; i < 4; i++) { box(gx - 0.3 + i * 0.2, F + 0.07, 0.04, 0.04, 6.6, 7.9, C.trim); box(gx, F + 0.07, 0.8, 0.04, 6.75 + i * 0.3, 6.79 + i * 0.3, C.trim); }
+    box(wx, F + 0.02, 1.1, 0.08, 2.9, 4.5, C.dark); box(wx, F + 0.12, 1.3, 0.25, 2.75, 2.9, C.trim);
+    // slim round pilaster with a pinnacle
+    const px = cx + sg * (MB - 0.15), pz = F + 0.05, cyl = (r0, r1, h, y, col, n = 12) => add(new THREE.CylinderGeometry(r0, r1, h, n).translate(px, y + h / 2, pz), col);
+    cyl(0.5, 0.52, TOP, 0, C.trim, 14); for (const y of [FL + 0.2, TOP - 1.9, TOP - 0.1]) cyl(0.64, 0.64, 0.28, y, C.trim, 14);
+    cyl(0.62, 0.5, 0.7, TOP + 0.2, C.cap, 8); cyl(0.04, 0.4, 2.6, TOP + 0.9, C.cap, 8);
+    for (const [y, r] of [[1.2, 0.44], [1.8, 0.35], [2.4, 0.24]]) cyl(r, r, 0.12, TOP + y, C.trim, 8);
+    walls.push({ ring: [[px - 0.55, F - 0.8], [px + 0.55, F - 0.8], [px + 0.55, F + 0.6], [px - 0.55, F + 0.6]], top: 40 });
   }
   // archivolts and paired colonnettes round each doorway, then the open doors swung in against the reveals
   for (const u of arches) {
@@ -152,34 +168,36 @@ export default function sacredHeartChapel({ building, material, heightAt }) {
   let xa = X0 - 0.2;
   for (const u of arches) { solid(xa, F - 1.05, cx + u - AW / 2 + 0.05, F + 0.05); xa = cx + u + AW / 2 - 0.05; }
   solid(xa, F - 1.05, X1 + 0.2, F + 0.05);
-  // rose window, lancet niche and cross
-  plate(circle(2.15, 24), 0.18, cx, 11.6, F + 0.01, 0, C.trim);
-  plate(circle(1.75, 24), 0.24, cx, 11.6, F + 0.01, 0, C.glass);
-  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 6; add(new THREE.BoxGeometry(3.5, 0.14, 0.1).rotateZ(a).translate(cx, 11.6, F + 0.27), C.trim); }
-  plate(circle(0.45, 12), 0.3, cx, 11.6, F + 0.01, 0, C.trim);
-  box(cx, F - 0.45, 0.32, 0.32, 22.2, 25.2, C.gold); box(cx, F - 0.45, 1.6, 0.32, 24.0, 24.32, C.gold);
+  // rose window and cross
+  plate(circle(1.75, 28), 0.16, cx, 9.7, F + 0.01, 0, C.cap); plate(circle(1.5, 28), 0.2, cx, 9.7, F + 0.01, 0, C.trim);
+  plate(circle(1.2, 28), 0.24, cx, 9.7, F + 0.01, 0, C.glass);
+  for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(2.4, 0.07, 0.06).rotateZ(i * Math.PI / 4).translate(cx, 9.7, F + 0.26), C.trim);
+  box(cx, F - 1.4, 0.26, 0.26, TOP + 1.6, TOP + 4.1, C.trim); box(cx, F - 1.4, 1.3, 0.26, TOP + 3.1, TOP + 3.36, C.trim);
 
-  // terrace, steps and planters in front
-  const TZ0 = F, TZ1 = F + 5.6, TX0 = X0 - 4, TX1 = X1 + 4;
-  box(cx, (TZ0 + TZ1) / 2, TX1 - TX0, TZ1 - TZ0, -1.5, FL, C.stone);
-  floor(TX0, TZ0 - 0.1, TX1, TZ1, FL);
-  floor(X0 + 0.5, ZR + 0.01, X1 - 0.5, F + 0.05, FL);                   // runs out through the doorways                        // the nave floor
-  // steps down to where the walk actually is (the pad is level, the garden slopes away): risers of at most 0.3 m
-  const ox0 = building.box[0] - 1165, oz0 = building.box[1] + 830;
-  const drop = FL - (heightAt(cx + ox0, TZ1 + 3 + oz0) - building.base), nSteps = Math.max(1, Math.ceil(drop / 0.3));
+  // the landing before the doors, a wide flight down to the forecourt, and white planters stepping down beside it
+  const TZ0 = F, TZ1 = F + 2.6, SW = 8;                                          // landing, half width of the steps
+  box(cx, (TZ0 + TZ1) / 2, 2 * SW + 1.2, TZ1 - TZ0, -1.5, FL, C.stone);
+  floor(cx - SW - 0.6, TZ0 - 0.1, cx + SW + 0.6, TZ1, FL);
+  floor(X0 + 0.5, ZR + 0.01, X1 - 0.5, F + 0.05, FL);                            // the nave floor, out through the doorways
+  // steps down to where the ground actually is (the pad is level, the garden slopes away): risers of at most 0.22 m
+  const ox0 = building.box[0] - 1165, oz0 = building.box[1] + 830, gy = (x, z) => heightAt(x + ox0, z + oz0) - building.base;
+  const drop = FL - gy(cx, TZ1 + 3), nSteps = Math.max(1, Math.ceil(drop / 0.22)), TR = 0.5, foot = TZ1 + (nSteps - 1) * TR;
   for (let i = 1; i < nSteps; i++) {
-    const y = FL - i * drop / nSteps, z0 = TZ1 + (i - 1) * 0.42, z1 = z0 + 0.42;
-    box(cx, (z0 + z1) / 2, 13, z1 - z0, -2, y, C.stone); floor(cx - 6.5, z0, cx + 6.5, z1, y);
+    const y = FL - i * drop / nSteps, z0 = TZ1 + (i - 1) * TR, z1 = z0 + TR;
+    box(cx, (z0 + z1) / 2, 2 * SW, z1 - z0, -2.5, y, C.stone); box(cx, z1 - 0.05, 2 * SW, 0.1, y, y + 0.012, C.cap); floor(cx - SW, z0, cx + SW, z1, y);
   }
-  for (const s of [-1, 1]) {                                                    // terrace edges: low walls and planters
-    const pxx = cx + s * 9.2;
-    box(pxx, TZ1 - 1.5, 3.8, 2.4, FL, FL + 0.8, C.planter); solid(pxx - 1.9, TZ1 - 2.7, pxx + 1.9, TZ1 - 0.3, 40);
-    for (let i = 0; i < 9; i++) add(new THREE.IcosahedronGeometry(0.32, 0).translate(pxx - 1.5 + (i % 5) * 0.75, FL + 1.0, TZ1 - 2.1 + Math.floor(i / 5) * 1.1), i % 3 ? C.flower : C.leaf);
-    const ex = s < 0 ? TX0 : TX1;
-    box(ex - s * 0.15, (TZ0 + TZ1) / 2, 0.3, TZ1 - TZ0, FL, FL + 0.9, C.iron);
-    solid(Math.min(ex, ex - s * 0.4), TZ0, Math.max(ex, ex - s * 0.4), TZ1, 40);  // rail
-    solid(s < 0 ? TX0 : cx + 6.5, TZ1 - 0.2, s < 0 ? cx - 6.5 : TX1, TZ1 + 0.3, FL - 0.4); // terrace face beside the steps
-    walls.push({ ring: [[ex - 0.5, TZ0], [ex + 0.5, TZ0], [ex + 0.5, TZ1], [ex - 0.5, TZ1]], top: FL - 0.4 });
+  for (const s of [-1, 1]) {
+    const px = cx + s * (SW + 1.5);
+    for (const [z0, z1, y] of [[F + 0.1, F + 2.4, FL + 0.7], [F + 2.4, foot + 0.3, FL - 0.1]]) {
+      box(px, (z0 + z1) / 2, 2.6, z1 - z0, -2.5, y, C.wall); box(px, (z0 + z1) / 2, 2.7, z1 - z0 + 0.1, y, y + 0.1, C.trim); solid(px - 1.3, z0, px + 1.3, z1, 40);
+      for (let i = 0; i < 10; i++) add(new THREE.IcosahedronGeometry(0.36, 0).translate(px - 0.95 + (i % 5) * 0.48, y + 0.32, (z0 + z1) / 2 - 0.5 + Math.floor(i / 5) * 0.9), i % 3 ? C.flower : C.leaf);
+    }
+    box(cx + s * (SW - 2.2), TZ1 + foot / 2 - TZ1 / 2, 0.06, 0.06, FL - 0.4, FL + 0.9, C.iron);
+    // clipped shrubs against the front and the low white walls that open out round the forecourt
+    for (const [u, z, r] of [[11.6, F + 1.6, 1.5], [12.9, F + 3, 1.2]]) add(new THREE.IcosahedronGeometry(r, 1).scale(1, 1.15, 1).translate(cx + s * u, gy(cx + s * u, z) + r * 0.8, z), C.leaf);
+    let prev = [cx + s * 10.9, foot + 0.4];
+    for (let i = 1; i <= 8; i++) { const t = i / 8, q = [cx + s * (10.9 + 3.6 * t), foot + 0.4 + 4.6 * Math.sin(t * Math.PI / 2)], L = Math.hypot(q[0] - prev[0], q[1] - prev[1]), a = Math.atan2(q[1] - prev[1], q[0] - prev[0]), mx = (q[0] + prev[0]) / 2, mz = (q[1] + prev[1]) / 2, y = gy(mx, mz);
+      box(mx, mz, L + 0.08, 0.45, y - 0.6, y + 1.0, C.wall, a); walls.push({ ring: [[mx - 0.35, mz - 0.35], [mx + 0.35, mz - 0.35], [mx + 0.35, mz + 0.35], [mx - 0.35, mz + 0.35]], top: y + 1.0 }); prev = q; }
   }
 
   // ---------- interior
@@ -205,13 +223,12 @@ export default function sacredHeartChapel({ building, material, heightAt }) {
   for (let z = ZI - 3.6; z > ZR + 3; z -= 6.2) for (const [x, a] of [[NX0 + 0.01, Math.PI / 2], [NX1 - 0.01, -Math.PI / 2]]) glassAt.push([x, z, a]);
   for (const [x, z] of glassAt) box(x + Math.sign(cx - x) * 0.05, z, 0.1, 1.5, 7.9, 8.6, C.cap);
   // the vault: a pointed barrel shell springing from the eaves, with a rib every bay
-  plate(archBand(NW, 4.2, 0.5), ZI - ZR, cx, EAVE - 0.2, ZR, 0, C.vault);
-  for (let z = ZI - 0.4; z > ZR; z -= 5) plate(archBand(NW - 0.7, 3.95, 0.35), 0.4, cx, EAVE - 0.2, z - 0.2, 0, C.rib);
-  box(cx, (ZI + ZR) / 2, NW, ZI - ZR, EAVE - 0.6, EAVE - 0.2, C.vault);       // closes the gap at the springing
+  plate(archBand(NW, 5.05, 0.3), ZI - ZR, cx, 10.6, ZR, 0, C.vault);
+  for (let z = ZI - 0.4; z > ZR; z -= 5) plate(archBand(NW - 0.7, 4.7, 0.35), 0.4, cx, 10.6, z - 0.2, 0, C.rib);
   // hanging lanterns
   for (let z = ZI - 6; z > ZR + 6; z -= 7.5) for (const s of [-1, 1]) {
     const x = cx + s * 2.6;
-    box(x, z, 0.06, 0.06, 9.8, 17.8, C.iron);
+    box(x, z, 0.06, 0.06, 9.8, 14.4, C.iron);
     add(new THREE.CylinderGeometry(0.55, 0.3, 0.3, 8).translate(x, 9.8, z), C.iron);
     add(new THREE.CylinderGeometry(0.3, 0.3, 1.3, 10).translate(x, 9.0, z), C.lamp);
     add(new THREE.CylinderGeometry(0.75, 0.75, 0.12, 10).translate(x, 8.3, z), C.iron);
@@ -263,37 +280,14 @@ export default function sacredHeartChapel({ building, material, heightAt }) {
   add(new THREE.SphereGeometry(0.17, 8, 6).translate(cx, FL + 8.95, ZR + 0.85), C.corpus);
   for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.95, 0.12, 0.12).rotateZ(s * 0.22).translate(cx + s * 0.55, FL + 8.85, ZR + 0.82), C.corpus);
 
-  // ---------- bell tower on the east flank
-  const tx = 1199, tz = -801.5, S = 8, SH = 26;
-  box(tx, tz, S + 0.6, S + 0.6, -2, 1, C.base);
-  box(tx, tz, S, S, 0, SH, C.wall);
-  walls.push({ ring: [[tx - S / 2, tz - S / 2], [tx + S / 2, tz - S / 2], [tx + S / 2, tz + S / 2], [tx - S / 2, tz + S / 2]], top: 60 });
-  for (const y of [12, SH]) box(tx, tz, S + 0.4, S + 0.4, y, y + 0.5, C.trim);
-  for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 2, nx = Math.sin(a), nz = Math.cos(a), r = S / 2;
-    plate(circle(1.75, 20), 0.12, tx + nx * r, 21.5, tz + nz * r, a, C.trim);
-    plate(circle(1.5, 20), 0.18, tx + nx * r, 21.5, tz + nz * r, a, C.clock);
-    box(tx + nx * (r + 0.22), tz + nz * (r + 0.22), 0.12, 0.12, 21.5, 22.7, C.hand, a);
-    box(tx + nx * (r + 0.24), tz + nz * (r + 0.24), 0.9, 0.12, 21.44, 21.56, C.hand, a);
-    plate(pointed(1.0, 3.5, 2.9), 0.08, tx + nx * r, 15, tz + nz * r, a, C.dark);
-  }
-  const BY = SH + 0.5, BH = 6;
-  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(tx + sx * (S / 2 - 0.9), tz + sz * (S / 2 - 0.9), 1.8, 1.8, BY, BY + BH, C.wall);
-  box(tx, tz, S - 3.6, S - 3.6, BY, BY + BH, C.dark);
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; plate(pointed(S - 3.6, BH - 0.6, BH - 2.4), 0.3, tx + Math.sin(a) * (S / 2 - 0.9), BY, tz + Math.cos(a) * (S / 2 - 0.9), a, C.dark); }
-  box(tx, tz, S + 0.7, S + 0.7, BY + BH, BY + BH + 0.7, C.trim);
-  const roofH = 37.8 - (BY + BH + 0.7);
-  add(new THREE.ConeGeometry((S + 0.6) * Math.SQRT1_2, roofH, 4, 1).rotateY(Math.PI / 4).translate(tx, BY + BH + 0.7 + roofH / 2, tz), C.roof);
-  box(tx, tz, 0.3, 0.3, 37.6, 40.2, C.gold); box(tx, tz, 1.4, 0.3, 39.1, 39.4, C.gold);
-
   // ---------- assemble: the merged shell, the stained glass and the sunburst floor (two textured planes)
   const g = new THREE.Group();
   g.add(k.mesh(material, building.base));
   const sg = [];
   for (const [x, z, a] of glassAt) {
-    const geo = new THREE.ShapeGeometry(new THREE.Shape(pointed(1.5, 4.6, 3.6).map(([u, v]) => new THREE.Vector2(u, v))));
-    const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + 0.75) / 1.5, uv.getY(i) / 4.6);
-    sg.push(geo.rotateY(a).translate(x, building.base + 8.8, z + (a > 0 ? 0 : 0)));
+    const geo = new THREE.ShapeGeometry(new THREE.Shape(pointed(1.5, 4.0, 3.1).map(([u, v]) => new THREE.Vector2(u, v))));
+    const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + 0.75) / 1.5, uv.getY(i) / 4.0);
+    sg.push(geo.rotateY(a).translate(x, building.base + 8.1, z + (a > 0 ? 0 : 0)));
   }
   const back = new THREE.ShapeGeometry(new THREE.Shape(pointed(2.0, 6.6, 5.0).map(([u, v]) => new THREE.Vector2(u, v))));
   { const uv = back.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + 1) / 2, uv.getY(i) / 6.6); }
@@ -313,6 +307,34 @@ export default function sacredHeartChapel({ building, material, heightAt }) {
     ceiling: building.base + EAVE - 0.8,
   };
   return g;
+}
+
+// The clock tower, 22 m east of the chapel's centre line: a slim white shaft with a clock on each face, a cornice, a
+// narrower open belfry and a small grey-green cupola with a spire.
+const TX = 1624, TZ = -809.7, TS = 2.6;
+export const CHAPEL_TOWER = { id: 'x_chapel_tower', name: 'Sacred Heart Chapel', h: 37.8, noMap: true, rings: [[TX - TS, TZ - TS, TX + TS, TZ - TS, TX + TS, TZ + TS, TX - TS, TZ + TS]] };
+export function chapelTower({ building, material }) {
+  const k = kit(), { box, plate, pointed, circle, add } = k, S = 5.2, copper = '#8fa595';
+  box(TX, TZ, S + 0.5, S + 0.5, -2, 1, C.base); box(TX, TZ, S, S, 0, 28.6, C.wall);
+  box(TX, TZ, S + 0.3, S + 0.3, 20.4, 20.7, C.trim);
+  box(TX, TZ, S + 0.5, S + 0.5, 28.0, 28.6, C.trim); box(TX, TZ, S + 1.0, S + 1.0, 28.6, 29.0, C.trim);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2, nx = Math.sin(a), nz = Math.cos(a), r = S / 2;
+    plate(circle(1.35, 24), 0.1, TX + nx * r, 24, TZ + nz * r, a, C.clock);
+    for (let h = 0; h < 12; h++) { const t = h / 12 * Math.PI * 2, u = Math.cos(t) * 1.1; box(TX + nx * (r + 0.1) + nz * u, TZ + nz * (r + 0.1) - nx * u, 0.1, 0.1, 24 + Math.sin(t) * 1.1 - 0.14, 24 + Math.sin(t) * 1.1 + 0.14, C.hand); }
+    box(TX + nx * (r + 0.14), TZ + nz * (r + 0.14), 0.1, 0.1, 24, 25, C.hand); box(TX + nx * (r + 0.14), TZ + nz * (r + 0.14), nx ? 0.1 : 0.8, nx ? 0.8 : 0.1, 23.95, 24.06, C.hand);
+    for (const y of [6, 13]) plate(pointed(0.7, 2.6, 2), 0.06, TX + nx * r, y, TZ + nz * r, a, C.dark);
+    box(TX + nx * (r + 0.05), TZ + nz * (r + 0.05), nx ? 0.1 : 1.2, nx ? 1.2 : 0.1, 26.4, 27.5, C.cap);
+    // belfry: an arched opening in each face, four corner turrets
+    plate([[-1.5, 0], [1.5, 0], [1.5, 4.2], [-1.5, 4.2]], 0.35, TX + nx * 1.15, 29, TZ + nz * 1.15, a, C.wall, [pointed(1.5, 3.4, 2.4).map(([u, v]) => [u, v + 0.3])]);
+    const cx = (i & 1 ? 1 : -1) * 2.35, cz = (i & 2 ? 1 : -1) * 2.35;
+    box(TX + cx, TZ + cz, 0.55, 0.55, 29, 30.1, C.trim); add(new THREE.ConeGeometry(0.36, 0.9, 4).rotateY(Math.PI / 4).translate(TX + cx, 30.55, TZ + cz), C.trim);
+  }
+  add(new THREE.CylinderGeometry(0.5, 0.75, 1.1, 10).translate(TX, 31, TZ), C.iron);       // the bell
+  box(TX, TZ, 3.5, 3.5, 33.2, 33.55, C.trim);
+  add(new THREE.CylinderGeometry(0.75, 1.75, 1.3, 8).translate(TX, 34.2, TZ), copper); add(new THREE.CylinderGeometry(0.6, 0.7, 0.8, 8).translate(TX, 35.2, TZ), copper);
+  add(new THREE.ConeGeometry(0.72, 2.2, 8).translate(TX, 36.7, TZ), copper); box(TX, TZ, 0.08, 0.08, 37.6, 39.4, C.iron); box(TX, TZ, 0.6, 0.08, 38.7, 38.8, C.iron);
+  return k.mesh(material, building.base);
 }
 
 function mergeAll(geos) {
