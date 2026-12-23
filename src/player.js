@@ -117,6 +117,7 @@ export function createPlayer({ camera, dom, heightAt, buildings, bounds = null, 
   const floorY = (f, x, z) => {
     if (f.ring) {
       if (!inside([f.ring], x, z) || f.holes?.some(h => inside([h], x, z))) return null;
+      if (f.ground) return heightAt(x, z); // the natural ground, over a tunnel
       if (f.y1 === undefined) return f.y;
       // a sloped ring (stairs, a ramp): y at f.from, y1 at f.from + f.dir * f.len
       const t = Math.max(0, Math.min(1, ((x - f.from[0]) * f.dir[0] + (z - f.from[1]) * f.dir[1]) / f.len));

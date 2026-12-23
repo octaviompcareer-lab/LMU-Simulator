@@ -1,6 +1,6 @@
 // sullivan.js: the back of campus along Loyola Blvd down to W 80th St (Street View, aerials, 2025).
 // - The back gate: a guard booth with a dark hipped roof on the median, black steel gates across both carriageways
-//   between white stucco walls, a light pole hung with LMU banners, and big shade trees and clipped hedges lining the
+//   between white stucco walls (one of them across the median, joining the gates), a light pole hung with LMU banners, and big shade trees and clipped hedges lining the
 //   boulevard up to the campus.
 // - Sullivan Field: an artificial-turf soccer pitch with its markings and goals, a covered grandstand along its east
 //   side, tall light towers, and a black fence with windscreen round it.
@@ -38,7 +38,8 @@ function bannerTexture(i) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-export function buildSullivan(heightAt, material) {
+export function buildSullivan(heightAt, material, grid) {
+  const block = (ring, base, top) => grid.add({ id: 'x_back_gate', rings: [ring], base, top, h: top - base }, Math.min(...ring.map(p => p[0])), Math.min(...ring.map(p => p[1])), Math.max(...ring.map(p => p[0])), Math.max(...ring.map(p => p[1])));
   const k = kit(), { box, add } = k, g = new THREE.Group(), hy = (x, z) => heightAt(x, z);
   const tree = (x, z, s) => { const y = hy(x, z);
     add(new THREE.CylinderGeometry(0.3 * s, 0.45 * s, 3.4 * s, 7).translate(x, y + 1.7 * s, z), '#6b5a46');
@@ -48,27 +49,33 @@ export function buildSullivan(heightAt, material) {
     for (let t = 0; t < L; t += 4) { const x = x0 + (x1 - x0) * (t + 2) / L, z = z0 + (z1 - z0) * (t + 2) / L; box(x, z, Math.min(4, L - t) + 0.05, w, hy(x, z) - 0.2, hy(x, z) + hgt, '#4a6a35', a); } };
 
   // --- the back gate at W 80th St
-  { const zb = -100, xm = 1595.1, y = hy(xm, zb);
+  { const zb = -130, xm = 1596, y = hy(xm, zb);
     box(xm, zb - 4, 3.4, 16, y - 0.2, y + 0.18, '#d6d0c4');                                           // the median's curbed island
     box(xm, zb, 2.6, 2.6, y + 0.18, y + 0.5, '#d8d2c6'); box(xm, zb, 2.4, 2.4, y + 0.5, y + 2.9, '#f1eee8');   // the booth
     for (const [dx, dz, w, d] of [[1.22, 0, 0.06, 1.8], [-1.22, 0, 0.06, 1.8], [0, 1.22, 1.8, 0.06], [0, -1.22, 1.8, 0.06]]) box(xm + dx, zb + dz, w || 0.06, d || 0.06, y + 1.4, y + 2.5, '#3c4d59');
     add(new THREE.ConeGeometry(2.3, 1.2, 4).rotateY(Math.PI / 4).translate(xm, y + 3.5, zb), '#3a3f44'); box(xm, zb, 2.8, 2.8, y + 2.9, y + 3.0, '#e8e4dc');
     // a light pole with two LMU banners
-    const lp = [xm, zb + 9], ly = hy(...lp);
+    const lp = [xm + 0.6, zb + 14], ly = hy(...lp);
     add(new THREE.CylinderGeometry(0.1, 0.14, 9, 8).translate(lp[0], ly + 4.5, lp[1]), '#5f6368'); box(lp[0] + 0.8, lp[1], 1.8, 0.25, ly + 8.8, ly + 9.05, '#5f6368');
     const gates = [];
     // black slatted gates across each carriageway, white stucco walls and pillars at their ends, black fence beyond
-    for (const [xa, xb] of [[1584.6, 1592.2], [1598.2, 1606.4]]) { const zg = -88, yg = hy((xa + xb) / 2, zg);
+    for (const [xa, xb] of [[1583.4, 1592.9], [1600.3, 1608.3]]) { const zg = -88, yg = hy((xa + xb) / 2, zg);
       for (let x = xa + 0.2; x < xb; x += 0.22) box(x, zg, 0.05, 0.05, yg + 0.1, yg + 2.1, '#1d2023');
       for (const yy of [0.15, 1.1, 2.05]) box((xa + xb) / 2, zg, xb - xa, 0.08, yg + yy, yg + yy + 0.08, '#1d2023');
       for (const x of [xa, xb]) box(x, zg, 0.5, 0.5, yg - 0.1, yg + 2.5, '#1d2023'); }
-    for (const [x0, x1] of [[1576, 1584.3], [1606.7, 1616]]) { const yw = hy((x0 + x1) / 2, -88);
-      box((x0 + x1) / 2, -88, x1 - x0, 0.5, yw - 0.2, yw + 1.9, '#efebe3'); box((x0 + x1) / 2, -88, x1 - x0 + 0.2, 0.6, yw + 1.9, yw + 2.05, '#d8d2c6'); }
-    for (const [x0, x1] of [[1560, 1576]]) for (let x = x0; x <= x1; x += 2.2) { const yf = hy(x, -86);
-      box(x, -86, 0.06, 0.06, yf, yf + 2.1, '#1d2023'); if (x + 2.2 <= x1) box(x + 1.1, -86, 2.2, 0.05, yf + 1.95, yf + 2.02, '#1d2023'); }
+    // white stucco walls (satellite): one either side of the gates, the east one turning toward the corner, and one
+    // across the median that joins the two gates, with a bed of red flowers in front of it
+    const wall = (x0, z0, x1, z1, h = 1.9) => { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(z1 - z0, x1 - x0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, yw = hy(cx, cz), nx = -Math.sin(a) * 0.3, nz = Math.cos(a) * 0.3;
+      box(cx, cz, L, 0.5, yw - 0.4, yw + h, '#efebe3', a); box(cx, cz, L + 0.2, 0.62, yw + h, yw + h + 0.15, '#d8d2c6', a); block([[x0 + nx, z0 + nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz], [x0 - nx, z0 - nz]], yw - 0.5, yw + h); };
+    wall(1570.4, -88, 1583.1, -88); wall(1608.6, -88, 1628.7, -88); wall(1628.7, -88, 1634.7, -83.4); wall(1593.2, -88, 1600, -88);
+    const bed = (x0, x1, z0, z1) => { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, yb = hy(cx, cz); box(cx, cz, x1 - x0, z1 - z0, yb - 0.3, yb + 0.16, '#6b4a38');
+      for (let x = x0 + 0.5, i = 0; x < x1 - 0.2; x += 0.85) for (let z = z0 + 0.5; z < z1 - 0.2; z += 0.85, i++) add(new THREE.IcosahedronGeometry(0.36 + (i % 3) * 0.07, 0).scale(1, 0.8, 1).translate(x, yb + 0.4, z), ['#a8323c', '#5c7440', '#c4473f', '#4f6a36'][(i * 7) % 4]); };
+    bed(1593.6, 1599.6, -87.6, -81.8); bed(1571.5, 1577, -87.6, -84.6); bed(1611.5, 1626, -87.6, -84.8);
+    // striped barrier arms beside the booth
+    for (const [x, d, L] of [[1599.2, 1, 6.6], [1592.8, -1, 6.6]]) { const yb = hy(x, -138); box(x, -138, 0.35, 0.35, yb, yb + 1.1, '#d9a441'); for (let i = 0; i < 8; i++) box(x + d * (i + 0.5) * L / 8, -138, L / 8, 0.09, yb + 0.95, yb + 1.05, i % 2 ? '#f4f2ec' : '#c8332f'); }
     g.userData.banners = [[lp[0] + 0.25, ly + 6.2, lp[1] - 0.5, 0], [lp[0] + 0.25, ly + 6.2, lp[1] + 0.5, 1]];
     // traffic cones by the booth
-    for (const dz of [-3.5, -5, -6.5]) add(new THREE.ConeGeometry(0.18, 0.6, 8).translate(1592.4, hy(1592.4, zb + dz) + 0.3, zb + dz), '#e86a2c'); }
+    for (const dz of [-3.5, -5, -6.5]) add(new THREE.ConeGeometry(0.18, 0.6, 8).translate(1599.6, hy(1599.6, zb + dz) + 0.3, zb + dz), '#e86a2c'); }
 
   // --- Loyola Blvd: big shade trees down both sides and in the median, tall clipped hedges behind them
   for (let z = -104; z > -300; z -= 11) { tree(1581.6, z, 1 + ((z * 7) % 3) * 0.08); if (z > -205) tree(1612.4, z - 5, 0.95); }

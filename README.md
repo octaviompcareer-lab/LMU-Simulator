@@ -24,6 +24,9 @@ on the left half of the screen to walk (push it all the way to run) and drag on 
 - **Controls**: WASD moves, the arrow keys look around (like the mouse). Off-campus areas are closed for now; a glowing band marks the edge.
 - **Leavey side**: Leavey 4–6, O'Malley, McCarthy and Rains Halls with clay-tile roof bands, planted courtyards, terracotta walks and the central lawn.
 - **Drollinger Field**: the turf pitch on top of a walkable three-level parking structure (P1 blue, P2 green, P3 orange), with an entrance on Leavey Rd and switchback ramps along the east wall.
+- **University Hall's garage**: two ramps from LMU Drive run in under the lawn to a walkable parking level below the building.
+- **The Lion's Den**: the student-run coffee shop on Malone's garden side, with its terrace, the Living Room next door and QDOBA round the corner. The shopfronts are a likely version, not copied from photos.
+- **The campus edge**: the picket fence and gate at W 78th St, the back gate's walls, the block wall and hedge behind McConnell Ave, W 80th St's hedges and windscreen fence, and the fences round Lot H and along the bluff (`src/perimeter.js`). The bluff fence between O'Malley and Xavier is partly inferred.
 - **Grounds** matched to the satellite photo: mown lawns, planting beds, curbs, sidewalks and lane lines (`src/ground.js`),
   five kinds of trees laid out by building, walk and road (`src/campusTrees.js`, single trees in `src/planting.js`), and
   plazas, hedges, small courts and the bluff path behind the chapel (`src/grounds.js`).

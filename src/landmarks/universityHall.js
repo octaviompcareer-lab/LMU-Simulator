@@ -5,9 +5,9 @@
 // - the main entrance at the north end of the west front: a paved plaza with three flagpoles, a round raised planter,
 //   a granite "University Hall" sign in a flower bed, bollards, golf carts, and a hedge-covered slope with stairs;
 //   through the glass front into a double-height lobby you can walk around in;
-// - the garage entrance further south: a ramp between concrete walls with railings, down to the garage door.
+// - the garage: two ramps from LMU Drive between concrete walls with railings, in under the lawn to a parking level.
 //
-// Two landmarks share this file: the building itself (OSM w364867684) and its grounds (the plaza and the ramp, a
+// Two landmarks share this file: the building itself (OSM w364867684) and its grounds (the plaza and the ramps, a
 // synthetic record, GROUNDS, added to the data by main.js). Both cut the terrain away (terrain.js holes, player.js
 // `cut`) so their floors sit level whatever the slope.
 import * as THREE from 'three';
@@ -24,16 +24,32 @@ const rect = (a0, a1, b0, b1) => [at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)
 // the layout, in frame metres (a along U from the north end, b along V from the west front; negative b is outside)
 const LOBBY = { a0: 26, a1: 56, b1: 20, doors: [38, 44], ch: 5.6 };
 const PLAZA = [at(12, -36), at(60, -36), at(60, 0), at(22, 0), at(22, -30), at(12, -30)];
-const RAMP = { a0: 100, a1: 128, end: 134, b0: -25, b1: -17 };
+// the garage under the south half, and its two ways in from LMU Drive (satellite, Street View): wide concrete ramps between
+// retaining walls that run in under the lawn. Each ramp goes from p to q (its mouth and its portal), w wide.
+const GAR = { a0: 104, a1: BL - 0.4, b0: 0.4, b1: 66, y: 1.6, top: 4.2 };
+const RAMPS = [
+  { p: [121.25, -32], q: [121.25, -9], w: 16, tunnel: [[113.25, -9], [129.25, -9], [129.25, 0.4], [113.25, 0.4]] },
+  { p: [263.7, -58.8], q: [276, -34], w: 8.6, tunnel: [[272.15, -32.1], [279.85, -35.9], [289, -14], [289, 10], [BL - 0.4, 10], [BL - 0.4, 1.4], [273, 1.4]] },
+].map(r => { const L = Math.hypot(r.q[0] - r.p[0], r.q[1] - r.p[1]), d = [(r.q[0] - r.p[0]) / L, (r.q[1] - r.p[1]) / L], n = [d[1], -d[0]];
+  const to = (t, s) => [r.p[0] + d[0] * t + n[0] * s, r.p[1] + d[1] * t + n[1] * s]; // along the ramp, and across it
+  return { ...r, L, to, ang: Math.atan2(U[1] * d[0] + V[1] * d[1], U[0] * d[0] + V[0] * d[1]), ring: [to(0, -r.w / 2), to(L, -r.w / 2), to(L, r.w / 2), to(0, r.w / 2)].map(p => at(...p)), under: r.tunnel.map(p => at(...p)) }; });
 export const UH_HOLES = [ // where the terrain is cut away: the plaza (with the lobby behind it) and the ramp
   [at(12, -36), at(60, -36), at(60, LOBBY.b1), at(22, LOBBY.b1), at(22, -30), at(12, -30)],
-  rect(RAMP.a0, RAMP.end + 0.6, RAMP.b0 - 0.2, RAMP.b1 + 0.2),
+  // both ramps in one hole: the ring runs out to the second ramp and back along the same line
+  [...RAMPS[0].ring, RAMPS[0].ring[0], ...RAMPS[1].ring, RAMPS[1].ring[0]],
 ];
-export const GROUNDS = { id: 'x_uh_grounds', name: 'University Hall Plaza', h: 1, rings: [PLAZA.flat(), rect(RAMP.a0, RAMP.end + 0.6, RAMP.b0 - 0.2, RAMP.b1 + 0.2).flat()], noMap: true };
+export const GROUNDS = { id: 'x_uh_grounds', name: 'University Hall Plaza', h: 1, rings: [PLAZA.flat(), ...RAMPS.flatMap(r => [r.ring.flat(), r.under.flat()])], noMap: true };
 // painted ground for the data (main.js): the front lawn, the ramp's driveway and the sidewalk along the front
 export const UH_AREAS = [
-  { k: 'paving', rings: [rect(93, RAMP.a0, -37, RAMP.b1).flat()] },
+  { k: 'paving', rings: [rect(113, 129.5, -47, -31.5).flat()] },
+  { k: 'paving', rings: [[at(257.5, -63), at(266, -67), at(268, -60), at(260, -56)].flat()] },
 ];
+
+// the map draws both driveways as paths that go on under the building; keep the part outside
+export function trimGaragePaths(data) {
+  const near = (p, x, z) => Math.abs(p[0] - x) < 3 && Math.abs(p[1] - z) < 3;
+  data.paths = data.paths.filter(p => !(near(p.p, 1020, -208) && near(p.p.slice(-2), 1029, -204)) && !(near(p.p, 932, -79) && near(p.p.slice(-2), 947, -66)));
+}
 
 const C = { stone: '#c4c1ba', stone2: '#b5b2ab', dark: '#3e4a57', frame: '#6b6f73', roof: '#a9a69f', solar: '#2c3d63', floor: '#e6e0d3',
   ceil: '#f1ede4', wall: '#ddd6c8', wood: '#8a6446', steel: '#9aa0a6', concrete: '#c8c2b6', hedge: '#4f6e37', hedge2: '#5c7c40',
@@ -146,13 +162,26 @@ export default function universityHall({ building, material, heightAt }) {
   // collision: the rest of the building is solid; above the lobby too; the lobby is open
   solid(rect(0, L.a0, 0, BW), yb, RT); solid(rect(L.a1, BL, 0, BW), yb, RT); solid(rect(L.a0, L.a1, L.b1, BW), yb, RT);
   solid(rect(L.a0, L.a1, 0, L.b1), G + CH - 0.2, RT);
+  // the parking level under the south half: walls, columns, lights, stalls and parked cars; open to the two ramps
+  { const { a0, a1, b0, b1, y, top } = GAR, ring = rect(a0, a1, b0, b1), [m, e] = RAMPS;
+    k.prism(ring, y - 0.4, y, '#8a857e'); k.prism(ring, top, top + 0.2, '#a49d92'); floors.push({ ring, y }); solid(ring, top, top + 0.3);
+    const wall = (p0, q0, p1, q1) => { const la = Math.max(0.4, p1 - p0), lb = Math.max(0.4, q1 - q0); fbox((p0 + p1) / 2, (q0 + q1) / 2, la, lb, y, top, '#d2cabb'); fbox((p0 + p1) / 2, (q0 + q1) / 2, la + 0.03, lb + 0.03, y + 0.9, y + 1.3, '#3d6fb0'); solid(rect((p0 + p1 - la) / 2, (p0 + p1 + la) / 2, (q0 + q1 - lb) / 2, (q0 + q1 + lb) / 2), y - 1, top); };
+    wall(a0, b0, m.tunnel[0][0], b0); wall(m.tunnel[1][0], b0, a1, b0); wall(a0, b1, a1, b1); wall(a0, b0, a0, b1); wall(a1, 10, a1, b1);
+    const lane = (a, b) => (a > 112 && a < 130.5 && b < 14) || (a > 244 && b < 14); // turning room inside the two ways in
+    for (let a = a0 + 9; a < a1 - 4; a += 10.8) for (const b of [16.5, 33, 49.5]) { fbox(a, b, 0.6, 0.6, y, top, C.concrete); fbox(a, b, 0.64, 0.64, y + 0.9, y + 1.5, '#3d6fb0'); solid(rect(a - 0.3, a + 0.3, b - 0.3, b + 0.3), y - 1, top); }
+    for (let a = a0 + 5; a < a1; a += 10.8) for (const b of [9, 25, 41, 57]) fbox(a, b, 1.6, 0.25, top - 0.1, top - 0.02, '#fff2cc');
+    let seed = 23; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, paintCol = ['#e9e7e2', '#2b2f36', '#8d939a', '#3d5a80', '#9a2a2a', '#c9c4b8'];
+    for (const b of [3.2, 19.6, 30, 36.2, 46.4, 52.6, 63.2]) for (let a = a0 + 2, i = 0; a < a1 - 2; a += 2.7, i++) { if (lane(a, b) || i % 4 === 3 && b > 15 && b < 60) continue;
+      fbox(a - 1.35, b, 0.1, 5, y + 0.005, y + 0.02, '#f1ede4'); if (r() > 0.55) continue; const c = paintCol[Math.floor(r() * 6)];
+      fbox(a, b, 1.78, 4.4, y + 0.3, y + 0.92, c); fbox(a, b + 0.15, 1.6, 2.3, y + 0.92, y + 1.44, '#2a3342'); fbox(a, b + 0.15, 1.62, 2.1, y + 1.43, y + 1.49, c); } }
+
   const g = new THREE.Group();
   g.add(k.mesh(material, 0), glass, mark);
   g.userData = { walls, floors, ceiling: G + CH - 0.3, cut: true, keepClear: [[...at(la, -10), 22]] };
   return g;
 }
 
-// the grounds: the plaza (north) and the garage ramp (south)
+// the grounds: the plaza (north) and the garage ramps (south)
 export function universityHallGrounds({ material, heightAt }) {
   const k = kit(), { box, add } = k;
   const fbox = (a, b, la, lb, y0, y1, col) => box(...at(a, b), la, lb, y0, y1, col, AU);
@@ -228,34 +257,36 @@ export function universityHallGrounds({ material, heightAt }) {
   };
   const s1 = sign(66, -29, [['UNIVERSITY HALL', 120]]);
 
-  // garage ramp: down between concrete walls to the garage door
-  const R = RAMP, yT = heightAt(...at(R.a0, (R.b0 + R.b1) / 2)), yB = yT - 3.8;
-  const rb = (R.b0 + R.b1) / 2, rw = R.b1 - R.b0;
-  const n = 14;
-  for (let i = 0; i < n; i++) { // the sloped deck, as short flat-topped pieces
-    const a0 = R.a0 + (R.a1 - R.a0) * i / n, a1 = R.a0 + (R.a1 - R.a0) * (i + 1) / n, y = yT + (yB - yT) * (i + 0.5) / n;
-    fbox((a0 + a1) / 2, rb, a1 - a0 + 0.02, rw, y - 0.6, y, '#9a948a');
-  }
-  fbox((R.a1 + R.end) / 2, rb, R.end - R.a1, rw, yB - 0.6, yB, '#9a948a');
-  floors.push({ ring: rect(R.a0, R.a1, R.b0, R.b1), y: yT, y1: yB, from: at(R.a0, rb), dir: U.slice(), len: R.a1 - R.a0 });
-  floors.push({ ring: rect(R.a1, R.end, R.b0, R.b1), y: yB });
-  for (const b of [R.b0 - 0.2, R.b1 + 0.2]) {
-    const wt = span(heightAt, at(R.a0, b), at(R.end, b), Math.max) + 0.55;
-    fbox((R.a0 + R.end) / 2, b, R.end - R.a0, 0.4, yB - 0.7, wt, C.concrete);
-    solid(rect(R.a0, R.end, b - 0.2, b + 0.2), yB - 1, wt);
-    for (let a = R.a0; a <= R.end; a += 2.4) fbox(a, b, 0.07, 0.07, wt, wt + 1.05, C.rail);
-    for (const y of [wt + 0.5, wt + 1.05]) fbox((R.a0 + R.end) / 2, b, R.end - R.a0, 0.06, y - 0.05, y, C.rail);
-  }
-  const pt = yT + 0.9;
-  fbox(R.end + 0.3, rb, 0.6, rw + 0.8, yB - 0.7, pt, C.concrete);           // the portal wall...
-  fbox(R.end - 0.02, rb, 0.08, rw - 2.4, yB, yB + 2.7, C.black);              // ...and the dark garage door opening
-  fbox(R.end - 0.1, rb, 0.1, rw - 2.4, yB + 2.7, yB + 2.95, '#e8c84a');        // clearance bar
-  solid(rect(R.end - 0.3, R.end + 0.6, R.b0 - 0.4, R.b1 + 0.4), yB - 1, pt);
-  const s2 = sign(R.a0 - 3, R.b1 + 2.2, [['UNIVERSITY HALL', 86], ['PARKING', 86]], 1.6, 1.1);
+  // the garage's two ramps: concrete decks between retaining walls with railings, a header over the mouth of the tunnel
+  for (const r of RAMPS) { const yT = heightAt(...at(...r.to(0, 0))) + 0.04, yB = GAR.y, m = (t, s0, l, w, y0, y1, col) => { const [x, z] = at(...r.to(t, s0)); box(x, z, l, w, y0, y1, col, r.ang); };
+    const pitch = Math.atan2(yB - yT, r.L), [cx, cz] = at(...r.to(r.L / 2, 0));
+    add(new THREE.BoxGeometry(Math.hypot(r.L, yB - yT) + 0.1, 0.5, r.w).rotateZ(pitch).rotateY(-r.ang).translate(cx, (yT + yB) / 2 - 0.25, cz), '#b3aca0');
+    const o = at(...r.p), e = at(...r.q); floors.push({ ring: r.ring, y: yT, y1: yB, from: o, dir: [(e[0] - o[0]) / r.L, (e[1] - o[1]) / r.L], len: r.L });
+    m(-0.6, 0, 1.4, r.w, yT - 0.6, yT, '#b3aca0');
+    for (const s of [-r.w / 2 - 0.2, r.w / 2 + 0.2]) for (let i = 0, n = Math.round(r.L / 2.4); i < n; i++) { const t0 = i * r.L / n, t1 = (i + 1) * r.L / n, top = Math.max(heightAt(...at(...r.to(t0, s))), heightAt(...at(...r.to(t1, s))), yT + 0.1) + 0.35, tm = (t0 + t1) / 2;
+      m(tm, s, r.L / n + 0.02, 0.4, yB - 0.7, top, C.concrete); solid([r.to(t0, s - 0.2), r.to(t1, s - 0.2), r.to(t1, s + 0.2), r.to(t0, s + 0.2)].map(p => at(...p)), yB - 1, top + 0.9);
+      if (i > 1) { m(t0, s, 0.07, 0.07, top, top + 1, C.rail); for (const y of [0.5, 1]) m(tm, s, r.L / n, 0.05, top + y - 0.05, top + y, C.rail); } }
+    // a line down the middle and arrows: in on the right, out on the left
+    for (let t = 1.5; t < r.L - 1; t += 3) { const y = yT + (yB - yT) * (t + 0.9) / r.L; const [x, z] = at(...r.to(t + 0.9, 0)); add(new THREE.BoxGeometry(1.8, 0.02, 0.12).rotateZ(pitch).rotateY(-r.ang).translate(x, y + 0.02, z), '#f1ede4'); }
+    const H = Math.max(heightAt(...at(...r.to(r.L, -r.w / 2))), heightAt(...at(...r.to(r.L, r.w / 2)))) + 0.55;
+    m(r.L + 0.25, 0, 0.5, r.w + 0.8, GAR.top - 0.1, H, C.concrete); m(r.L - 0.05, 0, 0.1, r.w, GAR.top - 0.12, GAR.top + 0.1, '#e8c84a'); // header and clearance bar
+    for (const s of [-r.w / 2, 0, r.w / 2]) m(r.L, s, 0.07, 0.07, H, H + 1, C.rail); m(r.L, 0, 0.06, r.w, H + 0.95, H + 1, C.rail);
+    solid([r.to(r.L, -r.w / 2), r.to(r.L + 0.5, -r.w / 2), r.to(r.L + 0.5, r.w / 2), r.to(r.L, r.w / 2)].map(p => at(...p)), GAR.top - 0.1, H + 0.8);
+    // the tunnel under the lawn: floor, ceiling, side walls (open at the ramp and at the garage), and the lawn over it
+    k.prism(r.under, yB - 0.4, yB, '#8a857e'); k.prism(r.under, GAR.top, GAR.top + 0.2, '#a49d92'); floors.push({ ring: r.under, y: yB }, { ring: r.under, ground: true });
+    solid(r.under, GAR.top, GAR.top + 0.3);
+    r.tunnel.forEach((p, i) => { const q = r.tunnel[(i + 1) % r.tunnel.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (i === 0 || (p[1] === q[1] && p[1] === GAR.b0) || (p[0] === q[0] && p[0] === GAR.a1)) return;
+      const a = at(...p), b = at(...q), g = Math.atan2(b[1] - a[1], b[0] - a[0]), nx = -Math.sin(g) * 0.2, nz = Math.cos(g) * 0.2; box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L + 0.3, 0.4, yB - 0.3, GAR.top, '#cfc7b8', g);
+      solid([[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]], yB - 1, GAR.top); });
+    for (let t = r.L + 3; t < r.L + (r.w > 10 ? 9 : 30); t += 5) { const [x, z] = at(...r.to(t, 0)); box(x, z, 0.25, 1.6, GAR.top - 0.1, GAR.top - 0.02, '#fff2cc', r.ang); } }
+  const s2 = sign(108.5, -29, [['UNIVERSITY HALL', 86], ['PARKING', 86]], 1.6, 1.1);
+
+  const s3 = sign(257, -48, [['UNIVERSITY HALL', 86], ['PARKING', 86]], 1.6, 1.1);
 
   const g = new THREE.Group();
-  g.add(k.mesh(material, 0), flagGroup, s1, s2);
-  g.userData = { walls, floors, cut: true, keepClear: [[...at(40, -18), 22], [...at(R.a0 + 15, rb), 20]] };
+  g.add(k.mesh(material, 0), flagGroup, s1, s2, s3);
+  g.userData = { walls, floors, cut: true, keepClear: [[...at(40, -18), 22], ...RAMPS.map(r => [...at(...r.to(r.L / 2, 0)), r.L / 2 + 4])] };
   return g;
 }
 
