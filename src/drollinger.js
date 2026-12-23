@@ -125,7 +125,7 @@ export default function drollinger({ building, material, heightAt }) {
   // ramps: sloped plates, with floors that rise along z
   const ramp = (x0, x1, yN, yS) => {
     const L = RZ1 - RZ0, a = Math.atan2(yN - yS, L);
-    add(new THREE.BoxGeometry(x1 - x0, T, Math.hypot(L, yN - yS)).rotateX(-a).translate((x0 + x1) / 2, (yN + yS) / 2 - T / 2, (RZ0 + RZ1) / 2), C.floor);
+    add(new THREE.BoxGeometry(x1 - x0, T, Math.hypot(L, yN - yS)).rotateX(a).translate((x0 + x1) / 2, (yN + yS) / 2 - T / 2, (RZ0 + RZ1) / 2), C.floor);
     floors.push({ x0, x1, z0: RZ0, z1: RZ1, y: yN, y1: yS });
   };
   ramp(A[0], A[1], P2, P1);   // north end at P2, south end at P1
@@ -137,6 +137,15 @@ export default function drollinger({ building, material, heightAt }) {
   box((A[0] + A[1]) / 2, RZ1 + 0.15, A[1] - A[0], 0.3, P2, P1 - 0.1, C.wall); solid(rect(A[0], A[1], RZ1, RZ1 + 0.3), P2, P1 - 0.3);
   box((Bx[0] + Bx[1]) / 2, RZ0 - 0.15, Bx[1] - Bx[0], 0.3, P3, P2 - 0.1, C.wall); solid(rect(Bx[0], Bx[1], RZ0 - 0.3, RZ0), P3, P2 - 0.3);
   box((A[0] + A[1]) / 2, RZ0 - 0.15, A[1] - A[0], 0.3, P1, P1 + 1.0, C.wall); solid(rect(A[0], A[1], RZ0 - 0.3, RZ0), P1, P1 + 1.0);   // P1 railing at the drop
+
+  box((Bx[0] + Bx[1]) / 2, RZ1 + 0.15, Bx[1] - Bx[0], 0.3, P2, P2 + 1.0, C.wall); solid(rect(Bx[0], Bx[1], RZ1, RZ1 + 0.3), P2, P2 + 1.0); // P2 railing at the drop onto ramp B
+  // arrows up and down the ramps, yellow edge lines, a light strip on the divider and a sign over each way in
+  { const G1 = -Math.atan2(P1 - P2, RZ1 - RZ0), onRamp = (x, z, w, l, col, turn = 0, yN = P2, yS = P1) => { const t = (z - RZ0) / (RZ1 - RZ0); add(new THREE.BoxGeometry(w, 0.02, l).rotateY(turn).rotateX(yS > yN ? G1 : -G1).translate(x, yN + (yS - yN) * t + 0.03, z), col); };
+    for (const [R, yS, down] of [[A, P1, -1], [Bx, P3, 1]]) { const m = (R[0] + R[1]) / 2;
+      for (const x of [R[0] + 0.35, R[1] - 0.35]) onRamp(x, (RZ0 + RZ1) / 2, 0.12, RZ1 - RZ0 - 0.6, '#e8c04a', 0, P2, yS);
+      onRamp(m, (RZ0 + RZ1) / 2, 0.1, RZ1 - RZ0 - 0.6, C.line, 0, P2, yS);
+      for (const z of [-417, -405, -393]) for (const [x, d] of [[m - 1.45, down], [m + 1.45, -down]]) { onRamp(x, z, 0.16, 2.2, C.line, 0, P2, yS); for (const s of [-1, 1]) onRamp(x + s * 0.32, z + d * 0.8, 0.16, 1.0, C.line, -s * d * Math.PI / 4, P2, yS); } }
+    for (let z = RZ0 + 3; z < RZ1; z += 6) { box(dividerX - 0.2, z, 0.08, 2.4, P2 + 1.7, P2 + 1.85, C.lamp); box(dividerX + 0.2, z, 0.08, 2.4, P1 + 0.55, P1 + 0.7, C.lamp); } }
 
   // perimeter walls, outside the footprint, up to the deck (or to the ground where the ground is higher), with the
   // vehicle entrance cut into the Leavey Rd wall at P1
@@ -259,9 +268,10 @@ export default function drollinger({ building, material, heightAt }) {
   // columns (one tall pier per bay, through every level) with a band in each level's colour, ceiling lights, stalls
   // and parked cars on every level
   const inner = (x, z, m) => inside([ring], x, z) && [[m, 0], [-m, 0], [0, m], [0, -m]].every(([a, b]) => inside([ring], x + a, z + b));
+  const approach = (x, z) => x > Bx[0] - 1.5 && ((z > RZ0 - 13 && z <= RZ0) || (z >= RZ1 && z < RZ1 + 13)); // turning space at both ends of the ramps
   const cols = [];
   for (let x = 1258; x < 1396; x += 9.5) for (let z = -482; z < -340; z += 16) {
-    if (!inner(x, z, 3) || inRamp(x, z, 1.5)) continue;
+    if (!inner(x, z, 3) || inRamp(x, z, 1.5) || approach(x, z)) continue;
     if (Math.abs(x - ex) < half + 0.5 && z < ez + 10) continue; // turning space inside the portal
     cols.push([x, z]);
     box(x, z, 0.6, 0.6, P3, YF - T, C.concrete);
@@ -278,7 +288,7 @@ export default function drollinger({ building, material, heightAt }) {
     // stall rows: pairs of rows facing an aisle, 16 m apart, stalls 2.7 m wide along x
     for (let zr = -470; zr < -346; zr += 16) for (const side of [-1, 1]) for (let x = 1256; x < 1395; x += 2.7) {
       const zc = zr + side * 5.4, zs = zc;
-      if (!inner(x, zs, 3.2) || inRamp(x, zs, 3) || cols.some(([cx, cz]) => Math.abs(cx - x) < 1.6 && Math.abs(cz - zs) < 3)) continue;
+      if (!inner(x, zs, 3.2) || inRamp(x, zs, 3) || approach(x, zs) || cols.some(([cx, cz]) => Math.abs(cx - x) < 1.6 && Math.abs(cz - zs) < 3)) continue;
       if (li === 0 && Math.hypot(x - ex, zs - ez) < 14) continue; // keep the entrance clear
       box(x - 1.35, zs, 0.1, 5.2, y + 0.005, y + 0.02, C.line);
       if (r() < 0.6) {
@@ -318,6 +328,9 @@ export default function drollinger({ building, material, heightAt }) {
 
   const g = new THREE.Group();
   g.add(k.mesh(material, 0), field, sign);
+  const over = (text, x, y, z, south) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.72), new THREE.MeshBasicMaterial({ map: signTexture(text), toneMapped: false, fog: true })); m.position.set(x, y, z); if (!south) m.rotation.y = Math.PI; g.add(m); };
+  over('DOWN TO P2  P3', (A[0] + A[1]) / 2, YF - T - 0.42, RZ1 + 0.4, true); over('UP TO P1  EXIT', (A[0] + A[1]) / 2, P1 - T - 0.42, RZ0 - 0.4, false);
+  over('DOWN TO P3', (Bx[0] + Bx[1]) / 2, P1 - T - 0.42, RZ0 - 0.4, false); over('UP TO P2  P1', (Bx[0] + Bx[1]) / 2, P2 - T - 0.42, RZ1 + 0.4, true);
 
   g.userData = { walls, floors, slabs, cut: true, topY: YF, topName: 'Drollinger Field', keepClear: [[ex + nx * 8, ez + nz * 8, 13]], levels: { P1, P2, P3, deck: YF, entrance: [ex, ez] }, cars };
   return g;

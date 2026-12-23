@@ -52,7 +52,7 @@ export function buildGrounds(heightAt, material) {
   // --- the hedge that screens Tenderich and Parking Lot A from Fordham Road and W 80th Street
   const hedge = (x0, z0, x1, z1, h) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 2.4), a = Math.atan2(z1 - z0, x1 - x0);
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = hy(x, z); box(x, z, L / n + 0.05, 1.6, y - 0.2, y + h + ((i * 7) % 3) * 0.12, leaf[i % 3], a); } };
-  hedge(1416.5, -330, 1416.5, -92, 2.8); hedge(1420, -84.5, 1572, -84.5, 2.6);
+  hedge(1417, -330, 1417, -92, 2.8); hedge(1420, -84.5, 1538, -84.5, 1.5); hedge(1540, -85, 1569, -85, 0.9);
 
   // --- the two small basketball half courts beside the Loft: blue keys, white lines, hoops
   { const { x0, x1, z0, z1 } = COURT, cx = (x0 + x1) / 2, zm = (z0 + z1) / 2, w = '#f4f2ec';

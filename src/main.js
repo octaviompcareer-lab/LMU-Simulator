@@ -24,7 +24,9 @@ import { CHAPEL_TOWER } from './landmarks/sacredHeartChapel.js';
 import { FILM_EAST } from './landmarks/campusHalls.js';
 import { PLANTED } from './planting.js';
 import { BRIDGE } from './landmarks/leaveyBridge.js';
-import { GROUNDS, UH_AREAS, UH_HOLES } from './landmarks/universityHall.js';
+import { buildPerimeter } from './perimeter.js';
+import { DEN_AREAS, buildLionsDen } from './lionsDen.js';
+import { GROUNDS, UH_AREAS, UH_HOLES, trimGaragePaths } from './landmarks/universityHall.js';
 import { prepareGrounds, buildGrounds } from './grounds.js';
 import { prepareLeavey } from './leaveyArea.js';
 import { buildParking, EXTRA_LOTS } from './parking.js';
@@ -64,7 +66,7 @@ async function main() {
   const data = await load(name);
   data.areas.push(...(EXTRA_LOTS[name] || []), ...(EXTRA[name]?.areas || []));
   data.trees.push(...(EXTRA[name]?.trees || []));
-  if (name === 'lmu') { data.buildings.push(DROLLINGER, GROUNDS, BRIDGE, CHAPEL_TOWER, FILM_EAST); data.areas.push(...UH_AREAS, ...ENTRANCE_AREAS); prepareLeavey(data); prepareCore(data); prepareGrounds(data); data.planted = PLANTED; }
+  if (name === 'lmu') { data.buildings.push(DROLLINGER, GROUNDS, BRIDGE, CHAPEL_TOWER, FILM_EAST); data.areas.push(...UH_AREAS, ...ENTRANCE_AREAS, ...DEN_AREAS); trimGaragePaths(data); prepareLeavey(data); prepareCore(data); prepareGrounds(data); data.planted = PLANTED; }
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
   const slow = setTimeout(() => bar(0.6, 'Still building: big campuses take a while'), 12000);
@@ -85,7 +87,7 @@ async function main() {
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)), ROOFS, STYLES);
   const landmarks = buildLandmarks(buildings.records, heightAt);
   scene.add(buildings.group, landmarks.group);
-  if (name === 'lmu') scene.add(buildSunkenGarden(field, landmarks.material, data.paths), buildEntrance(heightAt, landmarks.material, data.paths), buildCore(heightAt, landmarks.material), buildSullivan(heightAt, landmarks.material), buildStrubWalk(heightAt, landmarks.material), buildGrounds(heightAt, landmarks.material),
+  if (name === 'lmu') scene.add(buildSunkenGarden(field, landmarks.material, data.paths), buildEntrance(heightAt, landmarks.material, data.paths), buildCore(heightAt, landmarks.material), buildPerimeter(heightAt, landmarks.material, buildings.grid), buildLionsDen(heightAt, landmarks.material, buildings.grid), buildSullivan(heightAt, landmarks.material, buildings.grid), buildStrubWalk(heightAt, landmarks.material), buildGrounds(heightAt, landmarks.material),
     buildRoadside(heightAt, landmarks.material, data.paths, (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z))));
 
   bar(0.8, 'Trees and sky'); await tick();
