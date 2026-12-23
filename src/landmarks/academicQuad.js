@@ -35,6 +35,27 @@ export function hipRoof(add, x0, z0, x1, z1, y, rise, col, colDark, over = 0.6) 
   add(new THREE.BoxGeometry(x1 - x0, 0.35, z1 - z0).translate((x0 + x1) / 2, y - 0.17, (z0 + z1) / 2), colDark);
 }
 
+// Hilton's walls: a white concrete grid (slim piers every 1.6 m, deep floor spandrels, a heavy cornice) standing proud of
+// dark recessed glass, on a low stone base. Wrapped round every edge of the footprint, just outside the extrusion.
+function gridFacade(k, ring, H) {
+  const { box } = k, floors = 4, fh = (H - 1.6) / floors;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
+    if (L < 0.3) continue;
+    const ang = Math.atan2(dz, dx), nx = dz / L, nz = -dx / L, at = (t, o) => [a[0] + dx * t + nx * o, a[1] + dz * t + nz * o];
+    box(...at(0.5, 0.06), L, 0.1, 0.6, H - 1.0, '#33475a', ang);                         // the recessed glass
+    box(...at(0.5, 0.35), L + 0.5, 0.7, -0.6, 0.6, '#b9b0a2', ang);                       // stone base
+    box(...at(0.5, 0.45), L + 0.9, 0.9, H - 1.0, H + 0.35, C.white, ang);                 // cornice
+    box(...at(0.5, 0.52), L + 1.0, 1.0, H + 0.35, H + 0.5, '#dcd6cb', ang);
+    for (let f = 1; f < floors; f++) box(...at(0.5, 0.3), L + 0.5, 0.6, 0.6 + f * fh - 0.45, 0.6 + f * fh + 0.35, C.white, ang); // spandrels
+    box(...at(0.5, 0.3), L + 0.5, 0.6, 0.6, 1.1, C.white, ang);
+    if (L < 2.2) { box(...at(0.5, 0.3), L + 0.5, 0.6, 0.6, H - 1.0, C.white, ang); continue; } // short returns: solid white
+    const n = Math.max(1, Math.round(L / 1.6));
+    for (let j = 0; j <= n; j++) box(...at(j / n, 0.3), j % n ? 0.32 : 0.7, 0.6, 0.6, H - 1.0, C.white, ang); // piers
+    for (let j = 0; j < n; j++) for (let f = 0; f < floors; f++) box(...at((j + 0.5) / n, 0.15), L / n - 0.3, 0.06, 0.6 + f * fh + 1.0, 0.6 + f * fh + 1.06, '#8e9aa3', ang); // sills
+  }
+}
+
 // Conrad Hilton Center: a lighter penthouse strip down the middle, rows of rooftop units and duct runs
 export function hiltonCenter({ building, material }) {
   const k = kit(), { box, add } = k, ring = building.rings[0], H = building.h;
@@ -49,6 +70,20 @@ export function hiltonCenter({ building, material }) {
   }
   box(cx, z0 + 6, (x1 - x0) * 0.8, 0.7, H, H + 0.7, C.duct);
   box(cx, z1 - 6, (x1 - x0) * 0.8, 0.7, H, H + 0.7, C.duct);
+  gridFacade(k, ring, H);
+  // the two entrances are the rounded bays in the middle of the north and south fronts: glass doors in a dark frame, a
+  // flat white canopy on slim posts, and steps; a name band over the south one
+  for (const [zf, s, zb] of [[z0, -1, -648.6], [z1, 1, -616.0]]) {             // zb: the back of the recessed bay
+    const ex = 1428.4, ez = zb + s * 0.3, zo = zf + s * 3.2;
+    box(ex, ez, 7.6, 0.4, 0, 3.4, '#2b3640'); for (const dx of [-2.4, -0.8, 0.8, 2.4]) box(ex + dx, ez + s * 0.22, 1.4, 0.05, 0.1, 3.0, '#6f8797');
+    box(ex, (zb + zo) / 2, 9.4, Math.abs(zo - zb), 3.8, 4.1, C.white); for (const dx of [-4.4, 4.4]) box(ex + dx, zo - s * 0.3, 0.25, 0.25, 0, 3.8, C.white);
+    for (let i = 0; i < 3; i++) box(ex, zf + s * (0.6 + i * 0.45), 8.4, 0.45, -0.6, -0.15 - i * 0.15, '#cfc8bb');
+  }
+  // planted beds with clipped shrubs along the south front, either side of the doors
+  for (const [xa, xb] of [[1410, 1423.5], [1433.5, 1458.5]]) {
+    box((xa + xb) / 2, z1 + 1.9, xb - xa, 2.4, -0.3, 0.35, '#cfc8bb'); box((xa + xb) / 2, z1 + 1.9, xb - xa - 0.3, 2.1, 0.35, 0.4, '#4d3c2e');
+    for (let x = xa + 0.8; x < xb - 0.5; x += 1.3) { const j = hash(`h${x}`); add(new THREE.IcosahedronGeometry(0.55 + j * 0.25, 0).scale(1, 0.8, 1).translate(x, 0.75 + j * 0.2, z1 + 1.9 + (j - 0.5) * 0.6), j < 0.5 ? C.shrub : '#6c8248'); }
+  }
   return k.mesh(material, building.base);
 }
 
@@ -62,6 +97,7 @@ export function hiltonEast({ building, material }) {
     add(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 8).translate(cx, H + 1.9, z), C.unitDark);
   }
   box(cx, z1 - 6, 6, 5, H, H + 2.2, C.unitDark);
+  gridFacade(k, building.rings[0], H);
   return k.mesh(material, building.base);
 }
 

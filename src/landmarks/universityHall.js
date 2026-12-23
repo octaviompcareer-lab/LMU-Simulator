@@ -23,6 +23,10 @@ const rect = (a0, a1, b0, b1) => [at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)
 
 // the layout, in frame metres (a along U from the north end, b along V from the west front; negative b is outside)
 const LOBBY = { a0: 26, a1: 56, b1: 20, doors: [38, 44], ch: 5.6 };
+// behind the lobby, a corridor leads to the north atrium: a four-storey court under the glass roof, with balconies on
+// every upper floor (the second-floor one you can walk round, up the stair), a café, planters and seating
+const COR = { a0: 38, a1: 50, b0: LOBBY.b1, b1: 26 };
+const ATR = { a0: 34.2, a1: 61.8, b0: 26.2, b1: 53.8, bal: 3 };
 const PLAZA = [at(12, -36), at(60, -36), at(60, 0), at(22, 0), at(22, -30), at(12, -30)];
 // the garage under the south half, and its two ways in from LMU Drive (satellite, Street View): wide concrete ramps between
 // retaining walls that run in under the lawn. Each ramp goes from p to q (its mouth and its portal), w wide.
@@ -34,7 +38,7 @@ const RAMPS = [
   const to = (t, s) => [r.p[0] + d[0] * t + n[0] * s, r.p[1] + d[1] * t + n[1] * s]; // along the ramp, and across it
   return { ...r, L, to, ang: Math.atan2(U[1] * d[0] + V[1] * d[1], U[0] * d[0] + V[0] * d[1]), ring: [to(0, -r.w / 2), to(L, -r.w / 2), to(L, r.w / 2), to(0, r.w / 2)].map(p => at(...p)), under: r.tunnel.map(p => at(...p)) }; });
 export const UH_HOLES = [ // where the terrain is cut away: the plaza (with the lobby behind it) and the ramp
-  [at(12, -36), at(60, -36), at(60, LOBBY.b1), at(22, LOBBY.b1), at(22, -30), at(12, -30)],
+  [at(12, -36), at(60, -36), at(60, LOBBY.b1), at(62.5, LOBBY.b1), at(62.5, 54.5), at(33.5, 54.5), at(33.5, LOBBY.b1), at(22, LOBBY.b1), at(22, -30), at(12, -30)],
   // both ramps in one hole: the ring runs out to the second ramp and back along the same line
   [...RAMPS[0].ring, RAMPS[0].ring[0], ...RAMPS[1].ring, RAMPS[1].ring[0]],
 ];
@@ -117,13 +121,14 @@ export default function universityHall({ building, material, heightAt }) {
     piece(0, f.L, 0, 0.6, RT - 0.6, RT, C.stone2); // cornice
   }
   // roof: membrane, solar arrays in rows, a few mechanical units
-  fbox(BL / 2, BW / 2, BL, BW, RT - 0.4, RT - 0.1, C.roof);
+  { const A = ATR; fbox(A.a0 / 2, BW / 2, A.a0, BW, RT - 0.4, RT - 0.1, C.roof); fbox((A.a1 + BL) / 2, BW / 2, BL - A.a1, BW, RT - 0.4, RT - 0.1, C.roof);
+    fbox((A.a0 + A.a1) / 2, A.b0 / 2, A.a1 - A.a0, A.b0, RT - 0.4, RT - 0.1, C.roof); fbox((A.a0 + A.a1) / 2, (A.b1 + BW) / 2, A.a1 - A.a0, BW - A.b1, RT - 0.4, RT - 0.1, C.roof); }
   for (let a = 10; a < BL - 10; a += 6.2) {
     if (Math.abs(a - BL / 2) < 5) continue;
     for (const [b0, b1] of [[4, 23], [57, 68]]) fbox(a, (b0 + b1) / 2, 4.2, b1 - b0, RT, RT + 0.6, C.solar);
   }
   // down the middle, the glass roofs of the atriums: white-framed squares with solar louvres and strips of clear glass
-  for (let a = BL - 15; a > 20; a -= 33) { fbox(a, 40, 27.6, 27.6, RT - 0.1, RT + 0.9, '#efede6'); fbox(a, 40, 26.6, 26.6, RT + 0.9, RT + 1, '#a9c6d6');
+  for (let a = BL - 15; a > 20; a -= 33) { if (Math.abs(a - 48) < 1) continue; fbox(a, 40, 27.6, 27.6, RT - 0.1, RT + 0.9, '#efede6'); fbox(a, 40, 26.6, 26.6, RT + 0.9, RT + 1, '#a9c6d6');
     for (let i = 0; i < 8; i++) fbox(a, 28.6 + i * 3.26, 26, 2.1, RT + 1, RT + 1.3, C.solar); for (const d of [-13.6, 0, 13.6]) fbox(a + d, 40, 0.3, 27, RT + 1, RT + 1.5, '#f6f4ee'); }
   for (const [a, b] of [[BL / 2, 18], [BL / 2, 50], [30, 36], [230, 36]]) fbox(a, b, 3.5, 5, RT - 0.1, RT + 2.1, '#d0ccc4');
 
@@ -134,7 +139,8 @@ export default function universityHall({ building, material, heightAt }) {
   floors.push({ ring: rect(L.a0, L.a1, -0.5, L.b1), y: G });
   fbox(la, L.b1 / 2, L.a1 - L.a0, L.b1, G + CH, G + CH + 0.3, C.ceil);
   for (let a = L.a0 + 4; a < L.a1 - 2; a += 6) for (const b of [5, 12]) fbox(a, b, 2.4, 0.6, G + CH - 0.05, G + CH, '#fff6d8');
-  fbox(la, L.b1 + 0.2, L.a1 - L.a0, 0.4, G, G + CH, C.wall);
+  fbox((L.a0 + COR.a0) / 2, L.b1 + 0.2, COR.a0 - L.a0, 0.4, G, G + CH, C.wall); fbox((COR.a1 + L.a1) / 2, L.b1 + 0.2, L.a1 - COR.a1, 0.4, G, G + CH, C.wall);
+  fbox((COR.a0 + COR.a1) / 2, L.b1 + 0.2, COR.a1 - COR.a0, 0.4, G + 3.6, G + CH, C.wall);
   fbox(L.a0 + 0.2, L.b1 / 2, 0.4, L.b1, G, G + CH, C.wall); fbox(L.a1 - 0.2, L.b1 / 2, 0.4, L.b1, G, G + CH, C.wall);
   for (const a of [L.a0 + 5, L.a0 + 8.5]) { fbox(a, L.b1 - 0.05, 2.6, 0.12, G, G + 2.8, C.steel); fbox(a, L.b1 - 0.1, 0.04, 0.12, G, G + 2.8, '#6d7378'); }
   fbox(la, 13.5, 7, 1.2, G, G + 1.1, C.wood); fbox(la, 13.5, 7.3, 1.4, G + 1.1, G + 1.16, '#efe9dd'); // reception
@@ -156,12 +162,14 @@ export default function universityHall({ building, material, heightAt }) {
     g.position.set(x, G + CH / 2, z); g.rotation.y = -AU; glass.add(g);
     solid(rect(a0, a1, -0.25, 0.15), G - 1, G + CH);
   }
-  const mark = textPlane([['LOYOLA MARYMOUNT UNIVERSITY', 70], ['University Hall', 96]], 9, 2.2, '#2b3a55', '#f3ead9');
-  { const [x, z] = at(la + 6, L.b1 - 0.02); mark.position.set(x, G + 3.6, z); mark.rotation.y = Math.atan2(-V[0], -V[1]); }
+  const mark = textPlane([['LOYOLA MARYMOUNT UNIVERSITY', 70], ['University Hall', 96]], 5.4, 1.4, '#2b3a55', '#f3ead9');
+  { const [x, z] = at(L.a1 - 3, L.b1 - 0.02); mark.position.set(x, G + 3.6, z); mark.rotation.y = Math.atan2(-V[0], -V[1]); }
 
   // collision: the rest of the building is solid; above the lobby too; the lobby is open
-  solid(rect(0, L.a0, 0, BW), yb, RT); solid(rect(L.a1, BL, 0, BW), yb, RT); solid(rect(L.a0, L.a1, L.b1, BW), yb, RT);
-  solid(rect(L.a0, L.a1, 0, L.b1), G + CH - 0.2, RT);
+  const A = ATR;
+  for (const r of [[0, L.a0, 0, BW], [A.a1, BL, 0, BW], [L.a1, A.a1, 0, A.b0], [L.a0, COR.a0, L.b1, A.b0], [COR.a1, L.a1, L.b1, A.b0], [L.a0, A.a0, A.b0, BW], [A.a0, A.a1, A.b1, BW]]) solid(rect(...r), yb, RT);
+  solid(rect(L.a0, L.a1, 0, L.b1), G + CH - 0.2, RT); solid(rect(COR.a0, COR.a1, COR.b0, COR.b1), G + 3.4, RT);
+  atrium({ k, fbox, add, solid, floors, G, FL, NF, RT, glassGroup: null });
   // the parking level under the south half: walls, columns, lights, stalls and parked cars; open to the two ramps
   { const { a0, a1, b0, b1, y, top } = GAR, ring = rect(a0, a1, b0, b1), [m, e] = RAMPS;
     k.prism(ring, y - 0.4, y, '#8a857e'); k.prism(ring, top, top + 0.2, '#a49d92'); floors.push({ ring, y }); solid(ring, top, top + 0.3);
@@ -176,9 +184,118 @@ export default function universityHall({ building, material, heightAt }) {
       fbox(a, b, 1.78, 4.4, y + 0.3, y + 0.92, c); fbox(a, b + 0.15, 1.6, 2.3, y + 0.92, y + 1.44, '#2a3342'); fbox(a, b + 0.15, 1.62, 2.1, y + 1.43, y + 1.49, c); } }
 
   const g = new THREE.Group();
-  g.add(k.mesh(material, 0), glass, mark);
-  g.userData = { walls, floors, ceiling: G + CH - 0.3, cut: true, keepClear: [[...at(la, -10), 22]] };
+  g.add(k.mesh(material, 0), glass, mark, ...atriumExtras(G, FL, NF, RT));
+  g.userData = { walls, floors, ceiling: RT - 1.2, cut: true, keepClear: [[...at(la, -10), 22]] };
   return g;
+}
+
+// --- inside: the corridor behind the lobby and the north atrium (frame metres, see ATR / COR above)
+const STAIR = { a0: 42, a1: 51, b0: 48.5, b1: 50.8 }, LAND = { a0: 51, a1: 53 };
+function atrium({ k, fbox, add, solid, floors, G, FL, NF, RT }) {
+  const A = ATR, B = A.bal, V0 = { a0: A.a0 + B, a1: A.a1 - B, b0: A.b0 + B, b1: A.b1 - B }, am = (A.a0 + A.a1) / 2, bm = (A.b0 + A.b1) / 2;
+  const cyl = (a, b, r, y0, y1, col, n = 14) => { const [x, z] = at(a, b); add(new THREE.CylinderGeometry(r, r, y1 - y0, n).translate(x, (y0 + y1) / 2, z), col); };
+  // the corridor: stone floor, a lower ceiling with downlights, wood-panelled walls hung with framed photographs
+  { const c = COR, cm = (c.a0 + c.a1) / 2, bc = (c.b0 + c.b1) / 2;
+    fbox(cm, bc, c.a1 - c.a0, c.b1 - c.b0 + 0.8, G - 0.4, G, C.floor); fbox(cm, bc, c.a1 - c.a0, c.b1 - c.b0, G + 3.4, G + 3.6, C.ceil);
+    floors.push({ ring: rect(c.a0, c.a1, c.b0 - 0.3, c.b1 + 0.3), y: G });
+    for (const a of [c.a0 + 0.1, c.a1 - 0.1]) { fbox(a, bc, 0.2, c.b1 - c.b0, G, G + 3.4, '#b08a63'); for (const b of [c.b0 + 1.6, c.b0 + 4.2]) fbox(a + (a < cm ? 0.12 : -0.12), b, 0.04, 1.4, G + 1.4, G + 2.4, b < bc ? '#3f5f7a' : '#7a5236'); }
+    for (const b of [c.b0 + 1.5, c.b0 + 4.5]) fbox(cm, b, 1.6, 0.4, G + 3.38, G + 3.4, '#fff6d8'); }
+  // the atrium floor: pale stone in a big grid
+  fbox(am, bm, A.a1 - A.a0, A.b1 - A.b0, G - 0.4, G, C.floor);
+  for (let a = A.a0 + 3; a < A.a1; a += 3) fbox(a, bm, 0.05, A.b1 - A.b0, G, G + 0.004, '#d3ccbd');
+  for (let b = A.b0 + 3; b < A.b1; b += 3) fbox(am, b, A.a1 - A.a0, 0.05, G, G + 0.004, '#d3ccbd');
+  floors.push({ ring: rect(A.a0, A.a1, A.b0, A.b1), y: G });
+  // the four inner walls, every floor: office fronts of glass and wood doors; the ground floor fully glazed
+  const sides = [ // [along a?, fixed, from, to, inward sign]
+    [true, A.b0, A.a0, A.a1, 1], [true, A.b1, A.a0, A.a1, -1], [false, A.a0, A.b0, A.b1, 1], [false, A.a1, A.b0, A.b1, -1]];
+  for (const [alongA, fix, s0, s1, sg] of sides) {
+    const box2 = (s, t, ls, lt, y0, y1, col) => alongA ? fbox(s, fix + sg * t, ls, lt, y0, y1, col) : fbox(fix + sg * t, s, lt, ls, y0, y1, col);
+    if (alongA && fix === A.b0) { box2((s0 + COR.a0) / 2, -0.2, COR.a0 - s0, 0.4, G, RT - 0.4, C.wall); box2((COR.a1 + s1) / 2, -0.2, s1 - COR.a1, 0.4, G, RT - 0.4, C.wall); box2((COR.a0 + COR.a1) / 2, -0.2, COR.a1 - COR.a0, 0.4, G + 3.4, RT - 0.4, C.wall); }
+    else box2((s0 + s1) / 2, -0.2, s1 - s0, 0.4, G, RT - 0.4, C.wall);
+    for (let f = 0; f < NF; f++) { const y = G + f * FL, n = Math.round((s1 - s0) / 4.6), w = (s1 - s0) / n;
+      for (let i = 0; i < n; i++) { const c = s0 + (i + 0.5) * w;
+        if (f === 0 && alongA && fix === A.b0 && c > COR.a0 - 1 && c < COR.a1 + 1) continue;          // the corridor opening
+        if (f === 0) { box2(c, 0.03, w - 0.3, 0.06, y + 0.1, y + 3.2, '#5d7282'); box2(c - w / 2 + 0.15, 0.08, 0.12, 0.1, y, y + 3.4, C.frame); box2(c, 0.08, w, 0.12, y + 3.2, y + 3.4, C.frame); continue; }
+        if (i % 3 === 1) { box2(c, 0.04, 1.1, 0.08, y + 0.45, y + 2.6, '#8a6446'); box2(c + 0.38, 0.1, 0.05, 0.05, y + 1.4, y + 1.5, '#d8d2c4'); }
+        else box2(c, 0.03, w - 0.9, 0.06, y + 1.2, y + 2.9, '#55697a');
+      }
+      if (f > 0) box2((s0 + s1) / 2, 0.05, s1 - s0, 0.1, y + 3.7, y + 3.9, '#cfc8ba'); }
+  }
+  for (const [c, y] of [[A.a1 - 0.25, 0]]) { for (let f = 0; f < NF; f++) for (const b of [bm - 1.6, bm + 1.6]) fbox(c, b, 0.12, 1.4, G + f * FL + (f ? 0.45 : 0), G + f * FL + (f ? 0.45 : 0) + 2.6, C.steel); }   // lifts on the south wall
+  // the balconies: a 3 m deep slab at each upper floor, white fascia, steel handrail; the glass is in atriumExtras
+  for (let f = 1; f < NF; f++) { const y = G + f * FL;
+    for (const [a0, a1, b0, b1] of [[A.a0, A.a1, A.b0, V0.b0], [A.a0, A.a1, V0.b1, A.b1], [A.a0, V0.a0, V0.b0, V0.b1], [V0.a1, A.a1, V0.b0, V0.b1]]) {
+      fbox((a0 + a1) / 2, (b0 + b1) / 2, a1 - a0, b1 - b0, y - 0.45, y, C.ceil); fbox((a0 + a1) / 2, (b0 + b1) / 2, a1 - a0, b1 - b0, y - 0.02, y + 0.005, '#cbb89c'); }
+    for (const [a0, a1, b0, b1] of [[V0.a0, V0.a1, V0.b0, V0.b0], [V0.a0, V0.a1, V0.b1, V0.b1], [V0.a0, V0.a0, V0.b0, V0.b1], [V0.a1, V0.a1, V0.b0, V0.b1]]) {
+      const la = Math.max(0.15, a1 - a0), lb = Math.max(0.15, b1 - b0);
+      fbox((a0 + a1) / 2, (b0 + b1) / 2, la + 0.3, lb + 0.3, y - 0.55, y + 0.12, '#f4f2ec');                  // fascia
+      if (f === 1 && b0 === V0.b1 && b1 === V0.b1) { for (const [p, q] of [[V0.a0, LAND.a0], [LAND.a1, V0.a1]]) fbox((p + q) / 2, b0, q - p, 0.08, y + 1.05, y + 1.12, C.steel); }
+      else fbox((a0 + a1) / 2, (b0 + b1) / 2, la, lb, y + 1.05, y + 1.12, C.steel); }
+    for (let a = A.a0 + 2.5; a < A.a1 - 1; a += 5) for (const b of [A.b0 + 1.5, A.b1 - 1.5]) fbox(a, b, 1.2, 0.4, y - 0.47, y - 0.45, '#fff6d8'); }
+  // the second-floor balcony you can walk round: the floor, the railings (solid at that level only), a landing at the stair
+  { const y = G + FL, hole = [at(V0.a0, V0.b0), at(V0.a1, V0.b0), at(V0.a1, V0.b1), at(LAND.a1, V0.b1), at(LAND.a1, STAIR.b0), at(LAND.a0, STAIR.b0), at(LAND.a0, V0.b1), at(V0.a0, V0.b1)];
+    floors.push({ ring: rect(A.a0, A.a1, A.b0, A.b1), holes: [hole], y });
+    fbox((LAND.a0 + LAND.a1) / 2, (STAIR.b0 + V0.b1) / 2, LAND.a1 - LAND.a0, V0.b1 - STAIR.b0, y - 0.45, y, C.ceil); fbox((LAND.a0 + LAND.a1) / 2, (STAIR.b0 + V0.b1) / 2, LAND.a1 - LAND.a0, V0.b1 - STAIR.b0, y - 0.02, y + 0.005, '#cbb89c');
+    fbox(LAND.a1, (STAIR.b0 + V0.b1) / 2, 0.08, V0.b1 - STAIR.b0, y + 1.05, y + 1.12, C.steel); fbox((LAND.a0 + LAND.a1) / 2, STAIR.b0, LAND.a1 - LAND.a0, 0.08, y + 1.05, y + 1.12, C.steel);
+    const rail = (a0, a1, b0, b1) => solid(rect(a0, a1, b0, b1), y, y + 1.2);
+    rail(V0.a0, V0.a1, V0.b0 - 0.1, V0.b0 + 0.1); rail(V0.a0 - 0.1, V0.a0 + 0.1, V0.b0, V0.b1); rail(V0.a1 - 0.1, V0.a1 + 0.1, V0.b0, V0.b1);
+    rail(V0.a0, LAND.a0, V0.b1 - 0.1, V0.b1 + 0.1); rail(LAND.a1, V0.a1, V0.b1 - 0.1, V0.b1 + 0.1); rail(LAND.a1 - 0.1, LAND.a1 + 0.1, STAIR.b0, V0.b1); rail(LAND.a0 + 0.3, LAND.a1, STAIR.b0 - 0.1, STAIR.b0 + 0.1); }
+  // the stair from the atrium floor up to the second floor: 16 stone treads on a steel stringer, glass sides
+  { const S = STAIR, y1 = G + FL, n = 16, bc = (S.b0 + S.b1) / 2;
+    for (let i = 0; i < n; i++) { const a = S.a0 + (i + 0.5) * (S.a1 - S.a0) / n, y = G + (i + 1) * FL / n; fbox(a, bc, (S.a1 - S.a0) / n + 0.02, S.b1 - S.b0, y - 0.12, y, '#e1dacb'); fbox(a - (S.a1 - S.a0) / n * 0.45, bc, 0.04, S.b1 - S.b0, y - 0.12 - FL / n, y - 0.12, '#cfc8ba'); }
+    for (const b of [S.b0 - 0.05, S.b1 + 0.05]) { for (let i = 0; i < 6; i++) { const t0 = i / 6, t1 = (i + 1) / 6; fbox(S.a0 + (S.a1 - S.a0) * (t0 + t1) / 2, b, (S.a1 - S.a0) / 6 + 0.05, 0.12, G + FL * t0 - 0.6, G + FL * t1, '#7d8489'); fbox(S.a0 + (S.a1 - S.a0) * (t0 + t1) / 2, b, (S.a1 - S.a0) / 6 + 0.05, 0.06, G + FL * t1 + 0.95, G + FL * t1 + 1.02, C.steel); } }
+    floors.push({ ring: rect(S.a0, S.a1, S.b0, S.b1), y: G, y1, from: at(S.a0, bc), dir: U.slice(), len: S.a1 - S.a0 });
+    solid(rect(S.a0 + 4, S.a1, S.b0, S.b1), G - 1, G + 1.5);                                              // nobody walks under the high end
+    solid(rect(S.a0, S.a1, S.b0 - 0.25, S.b0 - 0.05), G + 0.2, y1 + 1.2); solid(rect(S.a0, S.a1, S.b1 + 0.05, S.b1 + 0.25), G + 0.2, y1 + 1.2); }
+  // columns at the corners and along the balcony edges, through every floor
+  for (const [a, b] of [[V0.a0, V0.b0], [V0.a1, V0.b0], [V0.a0, V0.b1], [V0.a1, V0.b1], [am, V0.b0], [am - 4.5, V0.b1], [V0.a0, bm], [V0.a1, bm]]) {
+    cyl(a, b, 0.36, G, RT - 0.4, '#e9e5dc'); const [x, z] = at(a, b); solid([[x - 0.4, z - 0.4], [x + 0.4, z - 0.4], [x + 0.4, z + 0.4], [x - 0.4, z + 0.4]], G - 1, RT); }
+  // the skylight frame: white beams over the open court, louvres between them
+  for (let a = A.a0; a <= A.a1 + 0.01; a += (A.a1 - A.a0) / 4) fbox(a, bm, 0.35, A.b1 - A.b0, RT - 0.4, RT + 0.6, '#f4f2ec');
+  for (let b = A.b0; b <= A.b1 + 0.01; b += (A.b1 - A.b0) / 4) fbox(am, b, A.a1 - A.a0, 0.35, RT - 0.4, RT + 0.6, '#f4f2ec');
+  for (let i = 0; i < 8; i++) fbox(am, A.b0 + 1.7 + i * 3.4, A.a1 - A.a0 - 1, 0.5, RT + 0.62, RT + 0.72, '#dcdad3');
+  // the café along the north wall: a long counter, a back bar with machines, stools; bistro tables in front
+  { const a = A.a0 + 1.4, b0 = 39, b1 = 50;
+    fbox(a, (b0 + b1) / 2, 1.0, b1 - b0, G, G + 1.05, '#6e4d33'); fbox(a, (b0 + b1) / 2, 1.2, b1 - b0 + 0.2, G + 1.05, G + 1.12, '#efe9dd');
+    fbox(A.a0 + 0.35, (b0 + b1) / 2, 0.5, b1 - b0, G, G + 0.95, '#3c3a37'); fbox(A.a0 + 0.35, (b0 + b1) / 2, 0.55, b1 - b0, G + 0.95, G + 1.0, '#d8d2c4');
+    for (const b of [41, 43.5, 47]) fbox(A.a0 + 0.45, b, 0.45, 0.6, G + 1.0, G + 1.55, b === 43.5 ? '#9aa0a6' : '#2f2f31');
+    solid(rect(A.a0, a + 0.6, b0, b1), G - 1, G + 1.2);
+    for (const b of [40, 42.5, 45, 47.5]) cyl(a + 1.1, b, 0.18, G, G + 0.75, '#2b2b2b', 8);
+    for (const [ta, tb] of [[40.5, 33], [40.5, 37.5], [44.5, 35.2], [44.5, 40], [40.5, 42], [48, 33]]) { cyl(ta, tb, 0.45, G + 0.72, G + 0.76, '#f2eee6', 14); cyl(ta, tb, 0.05, G, G + 0.72, '#333', 6);
+      for (const d of [[-0.75, 0], [0.75, 0], [0, -0.75], [0, 0.75]]) { fbox(ta + d[0], tb + d[1], 0.42, 0.42, G + 0.44, G + 0.48, '#7a1f2b'); fbox(ta + d[0] * 1.2, tb + d[1] * 1.2, d[0] ? 0.05 : 0.42, d[0] ? 0.42 : 0.05, G + 0.48, G + 0.9, '#7a1f2b'); }
+      const [x, z] = at(ta, tb); solid([[x - 0.5, z - 0.5], [x + 0.5, z - 0.5], [x + 0.5, z + 0.5], [x - 0.5, z + 0.5]], G - 1, G + 0.8); } }
+  // two big round planters with olive trees and underplanting, low sofas and a rug between them
+  for (const [a, b, s] of [[54, 34, 1], [53, 44, 0.9]]) { const [x, z] = at(a, b);
+    add(new THREE.CylinderGeometry(2.2, 2.3, 0.75, 24).translate(x, G + 0.375, z), '#cfc7b8'); add(new THREE.CylinderGeometry(2.05, 2.05, 0.1, 24).translate(x, G + 0.76, z), '#4b3a2c');
+    add(new THREE.CylinderGeometry(0.18 * s, 0.28 * s, 3.4 * s, 7).translate(x, G + 0.8 + 1.7 * s, z), '#77664f');
+    for (let i = 0; i < 7; i++) { const t = i * 0.9 + a; add(new THREE.IcosahedronGeometry(1.25 * s, 1).scale(1.2, 0.7, 1.2).translate(x + Math.cos(t) * 1.3 * s, G + 4.2 * s + (i % 3) * 0.5, z + Math.sin(t) * 1.3 * s), i % 2 ? '#7d8f5a' : '#6c7f4c'); }
+    for (let i = 0; i < 10; i++) { const t = i * 0.63; add(new THREE.IcosahedronGeometry(0.35, 0).translate(x + Math.cos(t) * 1.6, G + 0.95, z + Math.sin(t) * 1.6), i % 3 ? '#4f7a3e' : '#b3506a'); }
+    const poly = Array.from({ length: 10 }, (_, i) => [x + Math.cos(i / 10 * Math.PI * 2) * 2.35, z + Math.sin(i / 10 * Math.PI * 2) * 2.35]); solid(poly, G - 1, G + 0.8); }
+  fbox(48.5, 39, 6, 4.4, G, G + 0.01, '#8a6f8f');                                                         // the rug
+  for (const [a, b, la, lb] of [[48.5, 36.4, 4.2, 0.9], [48.5, 41.6, 4.2, 0.9]]) { fbox(a, b, la, lb, G, G + 0.42, '#3f4e5e'); fbox(a, b + (b < 39 ? -0.35 : 0.35), la, 0.2, G + 0.42, G + 0.85, '#3f4e5e'); solid(rect(a - la / 2, a + la / 2, b - lb / 2, b + lb / 2), G - 1, G + 0.6); }
+  fbox(48.5, 39, 1.8, 1.0, G, G + 0.4, '#8a6446'); solid(rect(47.6, 49.4, 38.5, 39.5), G - 1, G + 0.5);
+  // the information stand by the corridor and a bench along the south wall
+  fbox(44, A.b0 + 2.6, 0.12, 0.12, G, G + 1.3, '#555'); fbox(A.a1 - 0.9, 40, 0.6, 5, G, G + 0.45, C.wood); solid(rect(A.a1 - 1.2, A.a1, 37.5, 42.5), G - 1, G + 0.5);
+  // the banners hung from the skylight: crimson and blue, with a white stripe
+  for (const [a, b, i] of [[39, 31, 0], [44, 31, 1], [49, 31, 0], [54, 31, 1], [39, 46, 1], [56, 46, 0]]) { const y0 = RT - 9, y1 = RT - 1; fbox(a, b, 1.2, 0.04, y0, y1, i ? '#2f4e8f' : '#9e1b32'); fbox(a, b, 1.22, 0.05, y0 + 1, y0 + 1.25, '#f3ead9'); fbox(a, b, 1.5, 0.08, y1, y1 + 0.08, '#555'); }
+}
+// the see-through parts of the atrium: the balcony glass, the skylight, the directory and the café menu
+function atriumExtras(G, FL, NF, RT) {
+  const A = ATR, B = A.bal, V0 = { a0: A.a0 + B, a1: A.a1 - B, b0: A.b0 + B, b1: A.b1 - B }, out = [];
+  const gm = new THREE.MeshBasicMaterial({ color: '#bcd0db', transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide, fog: true });
+  const pane = (a0, b0, a1, b1, y0, y1, m = gm) => { const L = Math.hypot(a1 - a0, b1 - b0), [x, z] = at((a0 + a1) / 2, (b0 + b1) / 2), p = new THREE.Mesh(new THREE.PlaneGeometry(L, y1 - y0), m);
+    p.position.set(x, (y0 + y1) / 2, z); p.rotation.y = a1 !== a0 ? -AU : -AU - Math.PI / 2; out.push(p); };
+  for (let f = 1; f < NF; f++) { const y = G + f * FL;
+    pane(V0.a0, V0.b0, V0.a1, V0.b0, y, y + 1.05); pane(V0.a0, V0.b0, V0.a0, V0.b1, y, y + 1.05); pane(V0.a1, V0.b0, V0.a1, V0.b1, y, y + 1.05);
+    if (f === 1) { pane(V0.a0, V0.b1, LAND.a0, V0.b1, y, y + 1.05); pane(LAND.a1, V0.b1, V0.a1, V0.b1, y, y + 1.05); pane(LAND.a1, STAIR.b0, LAND.a1, V0.b1, y, y + 1.05); }
+    else pane(V0.a0, V0.b1, V0.a1, V0.b1, y, y + 1.05); }
+  { const [x, z] = at((A.a0 + A.a1) / 2, (A.b0 + A.b1) / 2);
+    out.push(new THREE.Mesh(new THREE.PlaneGeometry(A.a1 - A.a0, A.b1 - A.b0).rotateX(-Math.PI / 2).rotateY(-AU).translate(x, RT + 0.6, z), new THREE.MeshBasicMaterial({ color: '#cfe0ea', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: true }))); }
+  const dir = textPlane([['UNIVERSITY HALL', 64], ['Bellarmine College of Liberal Arts · Floors 3–4', 30], ['School of Education · Floor 2', 30], ['Administration · Floors 1–4', 30], ['Café · Atrium', 30]], 1.6, 1.3, '#2b3a55', '#f3ead9', 'Helvetica, Arial, sans-serif');
+  { const [x, z] = at(44, A.b0 + 2.6); dir.position.set(x, G + 1.95, z); dir.rotation.y = Math.atan2(-V[0], -V[1]); out.push(dir); }
+  const menu = textPlane([['CAFÉ', 90], ['Coffee · Tea · Pastries', 40], ['Sandwiches · Salads', 40]], 5, 1.4, '#1f2a24', '#efe6cf');
+  { const [x, z] = at(A.a0 + 0.22, 44.5); menu.position.set(x, G + 2.6, z); menu.rotation.y = Math.atan2(U[0], U[1]); out.push(menu); }
+  return out;
 }
 
 // the grounds: the plaza (north) and the garage ramps (south)
