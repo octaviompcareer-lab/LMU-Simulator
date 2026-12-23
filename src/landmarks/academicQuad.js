@@ -62,7 +62,7 @@ function gridFacade(k, ring, H, skip = () => false) {
 function signPlane(lines, w, h, bg, fg, font = 'Helvetica, Arial, sans-serif') {
   const c = document.createElement('canvas'); c.width = 1024; c.height = Math.max(64, Math.round(1024 * h / w));
   const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-  lines.forEach(([t, size], i) => { g.font = `600 ${size}px ${font}`; g.fillText(t, c.width / 2, c.height * (i + 1) / (lines.length + 1)); });
+  lines.forEach(([t, size], i) => { g.font = `600 ${size}px ${font}`; const mw = g.measureText(t).width; if (mw > c.width * 0.92) g.font = `600 ${Math.floor(size * c.width * 0.92 / mw)}px ${font}`; g.fillText(t, c.width / 2, c.height * (i + 1) / (lines.length + 1)); }); // shrunk to fit
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, fog: true }));
 }

@@ -65,7 +65,7 @@ function textPlane(lines, w, h, bg, fg, font = 'Georgia, serif') {
   const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w);
   const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-  lines.forEach(([t, size], i) => { g.font = `600 ${size}px ${font}`; g.fillText(t, c.width / 2, c.height * (i + 1) / (lines.length + 1)); });
+  lines.forEach(([t, size], i) => { g.font = `600 ${size}px ${font}`; const mw = g.measureText(t).width; if (mw > c.width * 0.92) g.font = `600 ${Math.floor(size * c.width * 0.92 / mw)}px ${font}`; g.fillText(t, c.width / 2, c.height * (i + 1) / (lines.length + 1)); }); // shrunk to fit
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, fog: true }));
 }
@@ -143,8 +143,10 @@ export default function universityHall({ building, material, heightAt }) {
   fbox((COR.a0 + COR.a1) / 2, L.b1 + 0.2, COR.a1 - COR.a0, 0.4, G + 3.6, G + CH, C.wall);
   fbox(L.a0 + 0.2, L.b1 / 2, 0.4, L.b1, G, G + CH, C.wall); fbox(L.a1 - 0.2, L.b1 / 2, 0.4, L.b1, G, G + CH, C.wall);
   for (const a of [L.a0 + 5, L.a0 + 8.5]) { fbox(a, L.b1 - 0.05, 2.6, 0.12, G, G + 2.8, C.steel); fbox(a, L.b1 - 0.1, 0.04, 0.12, G, G + 2.8, '#6d7378'); }
-  fbox(la, 13.5, 7, 1.2, G, G + 1.1, C.wood); fbox(la, 13.5, 7.3, 1.4, G + 1.1, G + 1.16, '#efe9dd'); // reception
-  solid(rect(la - 3.6, la + 3.6, 12.8, 14.2), G - 1, G + 1.2);
+  // reception, off to the north side so the way from the doors to the corridor stays clear
+  { const ra = L.a0 + 5.5, rb = 12; fbox(ra, rb, 5, 1.2, G, G + 1.1, C.wood); fbox(ra, rb, 5.3, 1.4, G + 1.1, G + 1.16, '#efe9dd');
+    for (const d of [-1.2, 1.2]) fbox(ra + d, rb + 0.15, 0.5, 0.05, G + 1.16, G + 1.5, '#222');
+    solid(rect(ra - 2.6, ra + 2.6, rb - 0.7, rb + 0.7), G - 1, G + 1.2); }
   for (const a of [L.a0 + 7, L.a1 - 7]) {
     add(new THREE.CylinderGeometry(0.45, 0.45, CH, 16).translate(...[at(a, 7)].map(([x, z]) => [x, G + CH / 2, z])[0]), C.stone);
     const [x, z] = at(a, 7); solid([[x - 0.5, z - 0.5], [x + 0.5, z - 0.5], [x + 0.5, z + 0.5], [x - 0.5, z + 0.5]], G - 1, G + CH);
@@ -261,7 +263,7 @@ function atrium({ k, fbox, add, solid, floors, G, FL, NF, RT }) {
     for (const b of [41, 43.5, 47]) fbox(A.a0 + 0.45, b, 0.45, 0.6, G + 1.0, G + 1.55, b === 43.5 ? '#9aa0a6' : '#2f2f31');
     solid(rect(A.a0, a + 0.6, b0, b1), G - 1, G + 1.2);
     for (const b of [40, 42.5, 45, 47.5]) cyl(a + 1.1, b, 0.18, G, G + 0.75, '#2b2b2b', 8);
-    for (const [ta, tb] of [[40.5, 33], [40.5, 37.5], [44.5, 35.2], [44.5, 40], [40.5, 42], [48, 33]]) { cyl(ta, tb, 0.45, G + 0.72, G + 0.76, '#f2eee6', 14); cyl(ta, tb, 0.05, G, G + 0.72, '#333', 6);
+    for (const [ta, tb] of [[39, 38.5], [41.8, 38.5], [39, 42], [41.8, 42], [39, 45.5], [41.8, 45.5]])  /* grouped in front of the café, clear of the way in */ { cyl(ta, tb, 0.45, G + 0.72, G + 0.76, '#f2eee6', 14); cyl(ta, tb, 0.05, G, G + 0.72, '#333', 6);
       for (const d of [[-0.75, 0], [0.75, 0], [0, -0.75], [0, 0.75]]) { fbox(ta + d[0], tb + d[1], 0.42, 0.42, G + 0.44, G + 0.48, '#7a1f2b'); fbox(ta + d[0] * 1.2, tb + d[1] * 1.2, d[0] ? 0.05 : 0.42, d[0] ? 0.42 : 0.05, G + 0.48, G + 0.9, '#7a1f2b'); }
       const [x, z] = at(ta, tb); solid([[x - 0.5, z - 0.5], [x + 0.5, z - 0.5], [x + 0.5, z + 0.5], [x - 0.5, z + 0.5]], G - 1, G + 0.8); } }
   // two big round planters with olive trees and underplanting, low sofas and a rug between them
@@ -275,7 +277,7 @@ function atrium({ k, fbox, add, solid, floors, G, FL, NF, RT }) {
   for (const [a, b, la, lb] of [[48.5, 36.4, 4.2, 0.9], [48.5, 41.6, 4.2, 0.9]]) { fbox(a, b, la, lb, G, G + 0.42, '#3f4e5e'); fbox(a, b + (b < 39 ? -0.35 : 0.35), la, 0.2, G + 0.42, G + 0.85, '#3f4e5e'); solid(rect(a - la / 2, a + la / 2, b - lb / 2, b + lb / 2), G - 1, G + 0.6); }
   fbox(48.5, 39, 1.8, 1.0, G, G + 0.4, '#8a6446'); solid(rect(47.6, 49.4, 38.5, 39.5), G - 1, G + 0.5);
   // the information stand by the corridor and a bench along the south wall
-  fbox(44, A.b0 + 2.6, 0.12, 0.12, G, G + 1.3, '#555'); fbox(A.a1 - 0.9, 40, 0.6, 5, G, G + 0.45, C.wood); solid(rect(A.a1 - 1.2, A.a1, 37.5, 42.5), G - 1, G + 0.5);
+  fbox(52, A.b0 + 1.6, 0.12, 0.12, G, G + 1.3, '#555'); solid(rect(51.8, 52.2, A.b0 + 1.4, A.b0 + 1.8), G - 1, G + 2.6); fbox(A.a1 - 0.9, 40, 0.6, 5, G, G + 0.45, C.wood); solid(rect(A.a1 - 1.2, A.a1, 37.5, 42.5), G - 1, G + 0.5);
   // the banners hung from the skylight: crimson and blue, with a white stripe
   for (const [a, b, i] of [[39, 31, 0], [44, 31, 1], [49, 31, 0], [54, 31, 1], [39, 46, 1], [56, 46, 0]]) { const y0 = RT - 9, y1 = RT - 1; fbox(a, b, 1.2, 0.04, y0, y1, i ? '#2f4e8f' : '#9e1b32'); fbox(a, b, 1.22, 0.05, y0 + 1, y0 + 1.25, '#f3ead9'); fbox(a, b, 1.5, 0.08, y1, y1 + 0.08, '#555'); }
 }
@@ -292,7 +294,7 @@ function atriumExtras(G, FL, NF, RT) {
   { const [x, z] = at((A.a0 + A.a1) / 2, (A.b0 + A.b1) / 2);
     out.push(new THREE.Mesh(new THREE.PlaneGeometry(A.a1 - A.a0, A.b1 - A.b0).rotateX(-Math.PI / 2).rotateY(-AU).translate(x, RT + 0.6, z), new THREE.MeshBasicMaterial({ color: '#cfe0ea', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: true }))); }
   const dir = textPlane([['UNIVERSITY HALL', 64], ['Bellarmine College of Liberal Arts · Floors 3–4', 30], ['School of Education · Floor 2', 30], ['Administration · Floors 1–4', 30], ['Café · Atrium', 30]], 1.6, 1.3, '#2b3a55', '#f3ead9', 'Helvetica, Arial, sans-serif');
-  { const [x, z] = at(44, A.b0 + 2.6); dir.position.set(x, G + 1.95, z); dir.rotation.y = Math.atan2(-V[0], -V[1]); out.push(dir); }
+  { const [x, z] = at(52, A.b0 + 1.6); dir.position.set(x, G + 1.95, z); dir.rotation.y = Math.atan2(-V[0], -V[1]); out.push(dir); }
   const menu = textPlane([['CAFÉ', 90], ['Coffee · Tea · Pastries', 40], ['Sandwiches · Salads', 40]], 5, 1.4, '#1f2a24', '#efe6cf');
   { const [x, z] = at(A.a0 + 0.22, 44.5); menu.position.set(x, G + 2.6, z); menu.rotation.y = Math.atan2(U[0], U[1]); out.push(menu); }
   return out;
